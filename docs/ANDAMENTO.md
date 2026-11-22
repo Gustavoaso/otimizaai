@@ -21,7 +21,7 @@ Fluxo: novo-projeto
 | 2. Dashboard — estrutura e tema | Concluída (testador: APROVADO) | 1 | 511bd11 |
 | 3. Coleta CPU (Windows + macOS) | Concluída (testador: APROVADO) | 1 | b2fbc1f |
 | 4. Coleta GPU (Windows + macOS) | Concluída (testador: APROVADO) | 1 | 292e5b3 |
-| 5. Coleta RAM e Swap | Pendente | | |
+| 5. Coleta RAM e Swap | Implementada, aguardando o testador | 1 | |
 | 6. Coleta Disco e S.M.A.R.T. | Pendente | | |
 | 7. Coleta Rede básica | Pendente | | |
 | 8. Histórico SQLite e gráficos de série temporal | Pendente | | |
@@ -78,6 +78,8 @@ Situações: Pendente · Implementada, aguardando o testador · Reprovada (tenta
 - Etapa 2: Telas de CPU, GPU, RAM, Disco, Rede e Configurações não implementadas (escopo das etapas 3–9); navegação via Sidebar muda o título mas exibe o Dashboard em todas
 - Design: mockups das telas principais (Dashboard e Detalhe de CPU) a serem criados antes da etapa 2
 - Etapa 3: App.test.tsx — aviso de act() por estado assíncrono do useMetricaCpu no Dashboard; corrigir ao implementar tela de detalhe CPU ou envolver Dashboard num provider de mock
+- Etapa 5: `cargo test` não verificado — Rust não está instalado na máquina; código inspecionado visualmente para erros de sintaxe
+- Etapa 5: status RAM derivado no Dashboard como `crit` se uso_pct > 90, `warn` se > 75, `ok` caso contrário (mesma lógica aplicada ao CPU nas etapas anteriores)
 - Etapa 4: `cargo test` não verificado — Rust não está instalado na máquina; código inspecionado visualmente para erros de sintaxe
 - Etapa 4: uso_pct e vram_usada_mb/vram_total_mb ficam None (sysinfo não expõe via GPU); integração com nvml (Windows NVIDIA) e Metal/IOKit (macOS) fica para Fase 4 conforme PREMISSA no gpu.rs
 - Etapa 4: nome da GPU também fica None por ora — sysinfo expõe componentes de temperatura mas não o nome da GPU diretamente

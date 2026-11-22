@@ -2,6 +2,7 @@ import { Cpu, Monitor, MemoryStick, HardDrive, Network, Thermometer } from 'luci
 import { MetricCard } from '../../components/MetricCard/MetricCard'
 import { useMetricaCpu } from '../../hooks/useMetricaCpu'
 import { useMetricaGpu } from '../../hooks/useMetricaGpu'
+import { useMetricaRam } from '../../hooks/useMetricaRam'
 import styles from './Dashboard.module.css'
 
 // Gera pontos aleatórios num intervalo — PREMISSA: dados estáticos para métricas ainda sem coleta Rust
@@ -86,6 +87,7 @@ function HealthScoreRing({ pontuacao }: { pontuacao: number }) {
 export function Dashboard() {
   const { metrica: metricaCpu, historico: historicoCpu } = useMetricaCpu()
   const { metrica: metricaGpu, historico: historicoGpu } = useMetricaGpu()
+  const { metrica: metricaRam, historico: historicoRam } = useMetricaRam()
 
   // Derivações de exibição a partir da métrica real (ou placeholder se Rust não disponível)
   const cpuValue = metricaCpu ? `${metricaCpu.uso_total.toFixed(0)}%` : '—'
@@ -94,6 +96,17 @@ export function Dashboard() {
     ? `${metricaCpu.temperatura_c?.toFixed(0) ?? '—'} °C`
     : '—'
   const cpuChartData = historicoCpu.length > 0 ? historicoCpu : DADOS_CPU_PLACEHOLDER
+
+  // Derivações de exibição a partir da métrica RAM real (ou placeholder se Rust não disponível)
+  const ramValue = metricaRam ? `${(metricaRam.usada_mb / 1024).toFixed(1)} GB` : '—'
+  const ramStatus = metricaRam
+    ? metricaRam.uso_pct > 90
+      ? 'crit' as const
+      : metricaRam.uso_pct > 75
+        ? 'warn' as const
+        : 'ok' as const
+    : 'ok' as const
+  const ramChartData = historicoRam.length > 0 ? historicoRam : DADOS_RAM
 
   // Derivações de exibição a partir da métrica GPU real (ou placeholder se Rust não disponível)
   const gpuValue = metricaGpu?.uso_pct != null ? `${metricaGpu.uso_pct.toFixed(0)}%` : '—'
@@ -138,13 +151,13 @@ export function Dashboard() {
         />
         <MetricCard
           label="RAM"
-          value="14.2 GB"
-          status="warn"
+          value={ramValue}
+          status={ramStatus}
           icon={<MemoryStick size={16} strokeWidth={1.5} />}
-          chartData={DADOS_RAM}
+          chartData={ramChartData}
           subValues={[
-            { label: 'Total', value: '16 GB' },
-            { label: 'Livre', value: '1.8 GB' },
+            { label: 'Uso', value: metricaRam ? `${metricaRam.uso_pct.toFixed(0)}%` : '—' },
+            { label: 'Swap', value: metricaRam ? `${metricaRam.swap_usada_mb} MB` : '—' },
           ]}
         />
         <MetricCard
