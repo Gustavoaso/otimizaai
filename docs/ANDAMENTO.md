@@ -27,7 +27,7 @@ Fluxo: novo-projeto
 | 8. Histórico SQLite e gráficos de série temporal | Concluída (testador: APROVADO) | 1 | 7583e3a |
 | 9. Health Score e alertas configuráveis | Concluída (testador: APROVADO) | 1 | 8568242 |
 | 10. Preparação para testes finais | Concluída (testador: APROVADO) | 1 | d3ad009 |
-| 11. Testes finais: correções | Pendente | | |
+| 11. Testes finais: correções | Implementada, aguardando o testador | 1 | |
 
 Situações: Pendente · Implementada, aguardando o testador · Reprovada (tentativa X) · Concluída (testador: APROVADO) · Bloqueada (<tipo>) · Feita fora do fluxo (<hash>)
 
@@ -68,6 +68,7 @@ Situações: Pendente · Implementada, aguardando o testador · Reprovada (tenta
 - Etapa 10: fixtures com 1440 pontos (1/min) em vez de 86400 (1/s) — arquivo ficaria ~6MB; 1440 cobre 24h com granularidade suficiente para validação
 - Etapa 10: `typecheck` já existia no package.json; nenhuma alteração necessária
 - Etapa 10: linha instancia-teste.sh já estava no AGENTS.md; nenhuma alteração necessária
+- Etapa 11: 4 correções de segurança aplicadas (banco SQLite, mutex, validação tipo, purgar) — lib.rs refatorado para usar .setup() do Tauri e obter app_data_dir; fallback para arquivo local em dev; mutex locks com unwrap_or_else para recuperar estado envenenado; registrar_metrica valida tipo.len() <= 64 e retorna Result<(), String>; purgar_antigos(86_400) chamada ao iniciar o app
 
 - Etapa 1: Template criado em diretório temporário e copiado (create-tauri-app rejeita diretório não-vazio sem --force; alternativa conservadora foi criar em temp e mover)
 - Etapa 1: React 19 (não 18) — versão instalada pelo template Tauri 2 mais recente; sem impacto funcional na fase atual
