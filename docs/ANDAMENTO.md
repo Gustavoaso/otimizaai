@@ -20,7 +20,7 @@ Fluxo: novo-projeto
 | 1. Fundação | Concluída (testador: APROVADO) | 1 | 465a97f |
 | 2. Dashboard — estrutura e tema | Concluída (testador: APROVADO) | 1 | 511bd11 |
 | 3. Coleta CPU (Windows + macOS) | Concluída (testador: APROVADO) | 1 | b2fbc1f |
-| 4. Coleta GPU (Windows + macOS) | Implementada, aguardando o testador | 1 | |
+| 4. Coleta GPU (Windows + macOS) | Implementada, aguardando o testador | 1 | 292e5b3 |
 | 5. Coleta RAM e Swap | Pendente | | |
 | 6. Coleta Disco e S.M.A.R.T. | Pendente | | |
 | 7. Coleta Rede básica | Pendente | | |
