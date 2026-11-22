@@ -1,0 +1,32 @@
+export const theme = {
+  colors: {
+    bg: '#050505',
+    surface: '#151515',
+    surfaceHover: '#1D1D1D',
+    border: '#262626',
+    divider: '#2C2C2C',
+    track: '#2E2E2E',
+    textPrimary: '#FFFFFF',
+    textSecondary: '#A1A1AA',
+    accent: '#C6F432',
+    onAccent: '#05080F',
+    ok: '#4CAF50',
+    warn: '#FF9800',
+    crit: '#F44336',
+    info: '#2196F3',
+    amber: '#D9B15B',
+  },
+  fonts: {
+    display: "'Anton', Impact, sans-serif",
+    body: "'Sora', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif",
+    mono: "'JetBrains Mono', 'Cascadia Code', Consolas, monospace",
+  },
+  spacing: {
+    cardRadius: '12px',
+    cardPadding: '16px',
+    cardGap: '12px',
+    sidebarWidth: '220px',
+    sidebarCollapsed: '56px',
+    footerHeight: '48px',
+  },
+} as const

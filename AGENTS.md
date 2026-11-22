@@ -11,10 +11,10 @@ Fluxo `novo-projeto`. Documentação: [PROJETO.md](docs/PROJETO.md) (regras), [V
 ## Stack
 
 - **Serviço de coleta:** Rust (stable), crate `sysinfo` (cross-platform), `rusqlite` (SQLite), IPC via Tauri commands/events
-- **UI:** Tauri 2.x + React 18 + TypeScript strict + Vite
+- **UI:** Tauri 2.x + React 19 + TypeScript strict + Vite
 - **Gráficos:** Recharts
 - **Ícones:** Lucide React
-- **Estilos:** CSS Modules ou Tailwind (a definir na etapa 1)
+- **Estilos:** CSS Modules
 - **Testes Rust:** `cargo test` (unitários e de integração por módulo)
 - **Testes UI:** Vitest + React Testing Library
 - **Windows extras:** `wmi` crate para sensores de temperatura (via LibreHardwareMonitor bindings futuros)

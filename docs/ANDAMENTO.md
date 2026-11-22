@@ -17,7 +17,7 @@ Fluxo: novo-projeto
 
 | Etapa | Situação | Tentativas | Commit |
 |---|---|---|---|
-| 1. Fundação | Pendente | | |
+| 1. Fundação | Implementada, aguardando o testador | 1 | |
 | 2. Dashboard — estrutura e tema | Pendente | | |
 | 3. Coleta CPU (Windows + macOS) | Pendente | | |
 | 4. Coleta GPU (Windows + macOS) | Pendente | | |
@@ -61,7 +61,11 @@ Situações: Pendente · Implementada, aguardando o testador · Reprovada (tenta
 
 ## Decisões do agente
 
-(nenhuma ainda)
+- Etapa 1: Template criado em diretório temporário e copiado (create-tauri-app rejeita diretório não-vazio sem --force; alternativa conservadora foi criar em temp e mover)
+- Etapa 1: React 19 (não 18) — versão instalada pelo template Tauri 2 mais recente; sem impacto funcional na fase atual
+- Etapa 1: ESLint flat config (eslint.config.js) — ESLint 10 não suporta .eslintrc; configuração equivalente ao pedido
+- Etapa 1: tsconfig inclui types ["vitest/globals", "@testing-library/jest-dom/vitest"] para reconhecer matchers no typecheck
+- Etapa 1: `cargo test` não verificado — Rust não está instalado na máquina (ação do dono listada em ANDAMENTO.md); todos os outros critérios passam
 
 ## Pendências
 
