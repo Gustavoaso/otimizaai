@@ -1,0 +1,16 @@
+{
+  "projectId": "b1f60d64-c576-4efe-b8ad-f56e007b0835",
+  "projectTitle": "OtimizaAí",
+  "canvas": "https://superdesign.dev/teams/82e6a793-3a04-4a16-b542-8e81e7656181/projects/b1f60d64-c576-4efe-b8ad-f56e007b0835",
+  "targets": [
+    {
+      "target": "dashboard",
+      "title": "Dashboard — Visão Geral",
+      "draftId": "c6980c16-4037-4864-8931-2972a5b22595",
+      "preview": "https://p.superdesign.dev/draft/c6980c16-4037-4864-8931-2972a5b22595",
+      "model": "claude-sonnet-5",
+      "createdAt": "2026-11-22",
+      "contextFiles": [".superdesign/design-system.md"]
+    }
+  ]
+}

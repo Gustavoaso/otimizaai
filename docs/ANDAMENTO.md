@@ -1,0 +1,68 @@
+# Andamento
+
+Fluxo: novo-projeto
+**Modo:** novo
+**Fase:** desenvolvimento
+**Branch:** agente/otimizaai (base: main)
+**Pasta:** /Users/gustavosoares/Documents/Projetos/OtimizaAi
+
+## Validações do dono
+
+| Validação | Data |
+|---|---|
+| 1. Documentação | 2026-11-22 |
+| 2. Plano | 2026-11-22 |
+
+## Etapas
+
+| Etapa | Situação | Tentativas | Commit |
+|---|---|---|---|
+| 1. Fundação | Pendente | | |
+| 2. Dashboard — estrutura e tema | Pendente | | |
+| 3. Coleta CPU (Windows + macOS) | Pendente | | |
+| 4. Coleta GPU (Windows + macOS) | Pendente | | |
+| 5. Coleta RAM e Swap | Pendente | | |
+| 6. Coleta Disco e S.M.A.R.T. | Pendente | | |
+| 7. Coleta Rede básica | Pendente | | |
+| 8. Histórico SQLite e gráficos de série temporal | Pendente | | |
+| 9. Health Score e alertas configuráveis | Pendente | | |
+| 10. Preparação para testes finais | Pendente | | |
+| 11. Testes finais: correções | Pendente | | |
+
+Situações: Pendente · Implementada, aguardando o testador · Reprovada (tentativa X) · Concluída (testador: APROVADO) · Bloqueada (<tipo>) · Feita fora do fluxo (<hash>)
+
+## Testes finais
+
+| Agente | Veredito | Rodadas | Observação |
+|---|---|---|---|
+| testador (completo) | | | |
+| seguranca | | | |
+| testador-usuario | | | |
+
+## Ações do dono
+
+- [ ] Instalar Rust stable (`rustup`) antes da etapa 1
+- [ ] Instalar Node.js LTS e Tauri CLI antes da etapa 1
+- [ ] Instalar dependências do Tauri para Windows (Build Tools) ou macOS (Xcode Command Line Tools)
+- [ ] (Fase 5 — futuro) Obter acesso ao NVML SDK para Windows se tiver GPU NVIDIA
+
+## Decisões do dono
+
+- 2026-11-22: Uso pessoal, sem distribuição pública por enquanto
+- 2026-11-22: Windows e macOS em paralelo desde a Fase 1
+- 2026-11-22: Stack: Rust (serviço) + Tauri 2 + React/TS (UI)
+- 2026-11-22: Fase 1 apenas (dashboard de monitoramento)
+- 2026-11-22: Referência visual: ResetExplode (minimalista preto e branco, cards arredondados, sidebar recolhível)
+- 2026-11-22: Paleta adotada: idêntica ao TreinaAI — fundo #050505, acento neon lime #C6F432, tipografia Anton + Sora + JetBrains Mono
+- 2026-11-22: Design aprovado no Superdesign canvas (draft c6980c16)
+- 2026-11-22: CSS: CSS Modules (sem Tailwind)
+- 2026-11-22: Segurança: somente análise estática (sem testes práticos locais)
+- 2026-11-22: Teste de usuário: navegador via Tauri web dev (Claude in Chrome)
+
+## Decisões do agente
+
+(nenhuma ainda)
+
+## Pendências
+
+- Design: mockups das telas principais (Dashboard e Detalhe de CPU) a serem criados antes da etapa 2
