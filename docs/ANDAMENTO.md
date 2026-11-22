@@ -22,7 +22,7 @@ Fluxo: novo-projeto
 | 3. Coleta CPU (Windows + macOS) | Concluída (testador: APROVADO) | 1 | b2fbc1f |
 | 4. Coleta GPU (Windows + macOS) | Concluída (testador: APROVADO) | 1 | 292e5b3 |
 | 5. Coleta RAM e Swap | Concluída (testador: APROVADO) | 1 | 9f4cbe9 |
-| 6. Coleta Disco e S.M.A.R.T. | Implementada, aguardando o testador | 1 | |
+| 6. Coleta Disco e S.M.A.R.T. | Concluída (testador: APROVADO) | 1 | 896c44a |
 | 7. Coleta Rede básica | Pendente | | |
 | 8. Histórico SQLite e gráficos de série temporal | Pendente | | |
 | 9. Health Score e alertas configuráveis | Pendente | | |
