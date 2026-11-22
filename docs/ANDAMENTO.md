@@ -35,8 +35,8 @@ Situações: Pendente · Implementada, aguardando o testador · Reprovada (tenta
 
 | Agente | Veredito | Rodadas | Observação |
 |---|---|---|---|
-| testador (completo) | | | |
-| seguranca | | | |
+| testador (completo) | INCOMPLETO | 1 | FALTOU: cargo test (Rust não instalado), testes de integração/e2e inexistentes, benchmark RN11 simbólico |
+| seguranca | INCOMPLETO | 1 | CORRIGIR: #2 banco SQLite caminho relativo, #3 unwrap em Mutex, #4 sem validação de tipo em registrar_metrica, #5 purgar_antigos nunca chamada · DECIDIR: #1 CSP da WebView · FALTOU: testes práticos não autorizados |
 | testador-usuario | | | |
 
 ## Ações do dono
