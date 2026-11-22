@@ -26,7 +26,7 @@ Fluxo: novo-projeto
 | 7. Coleta Rede básica | Concluída (testador: APROVADO) | 1 | 7e1a8e1 |
 | 8. Histórico SQLite e gráficos de série temporal | Concluída (testador: APROVADO) | 1 | 7583e3a |
 | 9. Health Score e alertas configuráveis | Concluída (testador: APROVADO) | 1 | 8568242 |
-| 10. Preparação para testes finais | Implementada, aguardando o testador | 1 | |
+| 10. Preparação para testes finais | Concluída (testador: APROVADO) | 1 | d3ad009 |
 | 11. Testes finais: correções | Pendente | | |
 
 Situações: Pendente · Implementada, aguardando o testador · Reprovada (tentativa X) · Concluída (testador: APROVADO) · Bloqueada (<tipo>) · Feita fora do fluxo (<hash>)
