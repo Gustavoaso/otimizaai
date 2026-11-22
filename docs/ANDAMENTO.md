@@ -26,7 +26,7 @@ Fluxo: novo-projeto
 | 7. Coleta Rede básica | Concluída (testador: APROVADO) | 1 | 7e1a8e1 |
 | 8. Histórico SQLite e gráficos de série temporal | Concluída (testador: APROVADO) | 1 | 7583e3a |
 | 9. Health Score e alertas configuráveis | Concluída (testador: APROVADO) | 1 | 8568242 |
-| 10. Preparação para testes finais | Pendente | | |
+| 10. Preparação para testes finais | Implementada, aguardando o testador | 1 | |
 | 11. Testes finais: correções | Pendente | | |
 
 Situações: Pendente · Implementada, aguardando o testador · Reprovada (tentativa X) · Concluída (testador: APROVADO) · Bloqueada (<tipo>) · Feita fora do fluxo (<hash>)
@@ -65,6 +65,9 @@ Situações: Pendente · Implementada, aguardando o testador · Reprovada (tenta
 - Etapa 9: `useHealthScore` recalcula sempre que qualquer métrica muda (useEffect com deps [cpu, gpu, ram, disco]); fallback score=85/Ok quando Rust indisponível (premissa conservadora)
 - Etapa 9: HealthScoreRing aceita `status` para colorir o arco: Ok=accent (neon lime), Warn=laranja, Crit=vermelho; estado indicado por cor E por rótulo de texto (acessibilidade)
 - Etapa 9: Configuracoes é somente leitura; edição de limiares fica para Fase 2 conforme plano
+- Etapa 10: fixtures com 1440 pontos (1/min) em vez de 86400 (1/s) — arquivo ficaria ~6MB; 1440 cobre 24h com granularidade suficiente para validação
+- Etapa 10: `typecheck` já existia no package.json; nenhuma alteração necessária
+- Etapa 10: linha instancia-teste.sh já estava no AGENTS.md; nenhuma alteração necessária
 
 - Etapa 1: Template criado em diretório temporário e copiado (create-tauri-app rejeita diretório não-vazio sem --force; alternativa conservadora foi criar em temp e mover)
 - Etapa 1: React 19 (não 18) — versão instalada pelo template Tauri 2 mais recente; sem impacto funcional na fase atual
