@@ -21,7 +21,7 @@ Fluxo: novo-projeto
 | 2. Dashboard — estrutura e tema | Concluída (testador: APROVADO) | 1 | 511bd11 |
 | 3. Coleta CPU (Windows + macOS) | Concluída (testador: APROVADO) | 1 | b2fbc1f |
 | 4. Coleta GPU (Windows + macOS) | Concluída (testador: APROVADO) | 1 | 292e5b3 |
-| 5. Coleta RAM e Swap | Implementada, aguardando o testador | 1 | |
+| 5. Coleta RAM e Swap | Implementada, aguardando o testador | 1 | 9f4cbe9 |
 | 6. Coleta Disco e S.M.A.R.T. | Pendente | | |
 | 7. Coleta Rede básica | Pendente | | |
 | 8. Histórico SQLite e gráficos de série temporal | Pendente | | |
