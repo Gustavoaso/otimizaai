@@ -19,7 +19,7 @@ Fluxo: novo-projeto
 |---|---|---|---|
 | 1. Fundação | Concluída (testador: APROVADO) | 1 | 465a97f |
 | 2. Dashboard — estrutura e tema | Concluída (testador: APROVADO) | 1 | 511bd11 |
-| 3. Coleta CPU (Windows + macOS) | Pendente | | |
+| 3. Coleta CPU (Windows + macOS) | Implementada, aguardando o testador | 1 | |
 | 4. Coleta GPU (Windows + macOS) | Pendente | | |
 | 5. Coleta RAM e Swap | Pendente | | |
 | 6. Coleta Disco e S.M.A.R.T. | Pendente | | |
@@ -69,8 +69,12 @@ Situações: Pendente · Implementada, aguardando o testador · Reprovada (tenta
 - Etapa 2: Logo "OtimizaAí" renderizado como texto inline + span (Otimiza + <span>Aí</span>); RTL `getByText` requer função matcher para texto distribuído entre nós — abordagem recomendada pela documentação do RTL
 - Etapa 2: GraficoArea usa contador global para IDs únicos de gradiente SVG (evita colisão quando vários MetricCards aparecem na mesma tela); alternativa seria useId do React 18+
 - Etapa 2: Dados do Dashboard são estáticos/aleatórios (placeholder); serão substituídos pela coleta Rust nas etapas 3–7
+- Etapa 3: `cargo test` não verificado — Rust não está instalado na máquina; código inspecionado visualmente para erros de sintaxe
+- Etapa 3: `components.refresh(true)` passa `force=true` conforme API sysinfo 0.32 (evita cache de sensor)
+- Etapa 3: App.test.tsx exibe aviso de act() pois Dashboard agora dispara atualizações de estado do hook; teste passa, aviso é cosmético — corrigir quando houver tela específica de CPU
 
 ## Pendências
 
 - Etapa 2: Telas de CPU, GPU, RAM, Disco, Rede e Configurações não implementadas (escopo das etapas 3–9); navegação via Sidebar muda o título mas exibe o Dashboard em todas
 - Design: mockups das telas principais (Dashboard e Detalhe de CPU) a serem criados antes da etapa 2
+- Etapa 3: App.test.tsx — aviso de act() por estado assíncrono do useMetricaCpu no Dashboard; corrigir ao implementar tela de detalhe CPU ou envolver Dashboard num provider de mock

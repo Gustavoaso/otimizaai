@@ -1,13 +1,13 @@
 import { Cpu, Monitor, MemoryStick, HardDrive, Network, Thermometer } from 'lucide-react'
 import { MetricCard } from '../../components/MetricCard/MetricCard'
+import { useMetricaCpu } from '../../hooks/useMetricaCpu'
 import styles from './Dashboard.module.css'
 
-// Gera pontos aleatórios num intervalo — PREMISSA: dados estáticos até a etapa 3
+// Gera pontos aleatórios num intervalo — PREMISSA: dados estáticos para métricas ainda sem coleta Rust
 function gerarPontos(qtd: number, min: number, max: number): number[] {
   return Array.from({ length: qtd }, () => Math.floor(Math.random() * (max - min + 1)) + min)
 }
-
-const DADOS_CPU = gerarPontos(60, 60, 80)
+const DADOS_CPU_PLACEHOLDER = gerarPontos(60, 60, 80)
 const DADOS_GPU = gerarPontos(60, 45, 70)
 const DADOS_RAM = gerarPontos(60, 70, 85)
 const DADOS_DISCO = gerarPontos(60, 30, 50)
@@ -83,6 +83,16 @@ function HealthScoreRing({ pontuacao }: { pontuacao: number }) {
 }
 
 export function Dashboard() {
+  const { metrica: metricaCpu, historico: historicoCpu } = useMetricaCpu()
+
+  // Derivações de exibição a partir da métrica real (ou placeholder se Rust não disponível)
+  const cpuValue = metricaCpu ? `${metricaCpu.uso_total.toFixed(0)}%` : '—'
+  const cpuFreq = metricaCpu ? `${metricaCpu.frequencia_mhz} MHz` : '—'
+  const cpuTemp = metricaCpu
+    ? `${metricaCpu.temperatura_c?.toFixed(0) ?? '—'} °C`
+    : '—'
+  const cpuChartData = historicoCpu.length > 0 ? historicoCpu : DADOS_CPU_PLACEHOLDER
+
   return (
     <div className={styles.dashboard}>
       {/* Health Score + título */}
@@ -98,13 +108,13 @@ export function Dashboard() {
       <div className={styles.grid}>
         <MetricCard
           label="CPU"
-          value="72%"
+          value={cpuValue}
           status="ok"
           icon={<Cpu size={16} strokeWidth={1.5} />}
-          chartData={DADOS_CPU}
+          chartData={cpuChartData}
           subValues={[
-            { label: 'Núcleos', value: '8 × 3.4 GHz' },
-            { label: 'Freq.', value: '3.2 GHz' },
+            { label: 'Freq.', value: cpuFreq },
+            { label: 'Temp.', value: cpuTemp },
           ]}
         />
         <MetricCard
