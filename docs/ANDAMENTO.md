@@ -18,7 +18,7 @@ Fluxo: novo-projeto
 | Etapa | Situação | Tentativas | Commit |
 |---|---|---|---|
 | 1. Fundação | Concluída (testador: APROVADO) | 1 | 465a97f |
-| 2. Dashboard — estrutura e tema | Implementada, aguardando o testador | 1 | |
+| 2. Dashboard — estrutura e tema | Concluída (testador: APROVADO) | 1 | 511bd11 |
 | 3. Coleta CPU (Windows + macOS) | Pendente | | |
 | 4. Coleta GPU (Windows + macOS) | Pendente | | |
 | 5. Coleta RAM e Swap | Pendente | | |
