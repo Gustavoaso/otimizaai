@@ -1,0 +1,166 @@
+import { Cpu, Monitor, MemoryStick, HardDrive, Network, Thermometer } from 'lucide-react'
+import { MetricCard } from '../../components/MetricCard/MetricCard'
+import styles from './Dashboard.module.css'
+
+// Gera pontos aleatórios num intervalo — PREMISSA: dados estáticos até a etapa 3
+function gerarPontos(qtd: number, min: number, max: number): number[] {
+  return Array.from({ length: qtd }, () => Math.floor(Math.random() * (max - min + 1)) + min)
+}
+
+const DADOS_CPU = gerarPontos(60, 60, 80)
+const DADOS_GPU = gerarPontos(60, 45, 70)
+const DADOS_RAM = gerarPontos(60, 70, 85)
+const DADOS_DISCO = gerarPontos(60, 30, 50)
+const DADOS_REDE = gerarPontos(60, 20, 60)
+const DADOS_TEMP = gerarPontos(60, 65, 78)
+
+function HealthScoreRing({ pontuacao }: { pontuacao: number }) {
+  const raio = 46
+  const circunferencia = 2 * Math.PI * raio
+  const progresso = (pontuacao / 100) * circunferencia
+  const offset = circunferencia - progresso
+
+  return (
+    <div className={styles.healthScoreContainer}>
+      <svg
+        width={120}
+        height={120}
+        viewBox="0 0 120 120"
+        aria-label={`Health Score: ${pontuacao} de 100`}
+        role="img"
+      >
+        {/* Trilha de fundo */}
+        <circle
+          cx={60}
+          cy={60}
+          r={raio}
+          fill="none"
+          stroke="var(--track)"
+          strokeWidth={6}
+        />
+        {/* Arco de progresso */}
+        <circle
+          cx={60}
+          cy={60}
+          r={raio}
+          fill="none"
+          stroke="var(--accent)"
+          strokeWidth={6}
+          strokeLinecap="round"
+          strokeDasharray={circunferencia}
+          strokeDashoffset={offset}
+          transform="rotate(-90 60 60)"
+        />
+        {/* Número central */}
+        <text
+          x={60}
+          y={56}
+          textAnchor="middle"
+          dominantBaseline="auto"
+          fill="var(--accent)"
+          fontFamily="var(--font-display)"
+          fontSize={28}
+        >
+          {pontuacao}
+        </text>
+        {/* Label abaixo */}
+        <text
+          x={60}
+          y={76}
+          textAnchor="middle"
+          dominantBaseline="auto"
+          fill="var(--text-secondary)"
+          fontFamily="var(--font-body)"
+          fontSize={9}
+          fontWeight={500}
+          letterSpacing="0.1em"
+        >
+          SAÚDE
+        </text>
+      </svg>
+    </div>
+  )
+}
+
+export function Dashboard() {
+  return (
+    <div className={styles.dashboard}>
+      {/* Health Score + título */}
+      <div className={styles.topoSaude}>
+        <HealthScoreRing pontuacao={85} />
+        <div className={styles.infoSaude}>
+          <span className={styles.saudeLabel}>Sistema saudável</span>
+          <span className={styles.saudeDesc}>2 alertas de atenção</span>
+        </div>
+      </div>
+
+      {/* Grid de cards */}
+      <div className={styles.grid}>
+        <MetricCard
+          label="CPU"
+          value="72%"
+          status="ok"
+          icon={<Cpu size={16} strokeWidth={1.5} />}
+          chartData={DADOS_CPU}
+          subValues={[
+            { label: 'Núcleos', value: '8 × 3.4 GHz' },
+            { label: 'Freq.', value: '3.2 GHz' },
+          ]}
+        />
+        <MetricCard
+          label="GPU"
+          value="58%"
+          status="ok"
+          icon={<Monitor size={16} strokeWidth={1.5} />}
+          chartData={DADOS_GPU}
+          subValues={[
+            { label: 'VRAM', value: '4.1 / 8 GB' },
+          ]}
+        />
+        <MetricCard
+          label="RAM"
+          value="14.2 GB"
+          status="warn"
+          icon={<MemoryStick size={16} strokeWidth={1.5} />}
+          chartData={DADOS_RAM}
+          subValues={[
+            { label: 'Total', value: '16 GB' },
+            { label: 'Livre', value: '1.8 GB' },
+          ]}
+        />
+        <MetricCard
+          label="Disco"
+          value="342 GB"
+          status="ok"
+          icon={<HardDrive size={16} strokeWidth={1.5} />}
+          chartData={DADOS_DISCO}
+          subValues={[
+            { label: 'Total', value: '1 TB' },
+            { label: 'Livre', value: '658 GB' },
+          ]}
+        />
+        <MetricCard
+          label="Rede"
+          value="↓ 45 Mbps"
+          status="info"
+          icon={<Network size={16} strokeWidth={1.5} />}
+          chartData={DADOS_REDE}
+          subValues={[
+            { label: 'Upload', value: '↑ 12 Mbps' },
+          ]}
+        />
+        <MetricCard
+          label="Temperatura"
+          value="71 °C"
+          status="warn"
+          icon={<Thermometer size={16} strokeWidth={1.5} />}
+          chartData={DADOS_TEMP}
+          subValues={[
+            { label: 'CPU', value: '71 °C' },
+            { label: 'GPU', value: '65 °C' },
+          ]}
+        />
+      </div>
+    </div>
+  )
+}

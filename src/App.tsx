@@ -1,51 +1,45 @@
-import { useState } from "react";
-import reactLogo from "./assets/react.svg";
-import { invoke } from "@tauri-apps/api/core";
-import "./App.css";
+import { useState, useEffect } from 'react'
+import { Sidebar } from './components/Sidebar/Sidebar'
+import { Header } from './components/Header/Header'
+import { Dashboard } from './screens/Dashboard/Dashboard'
+import styles from './App.module.css'
 
-function App() {
-  const [greetMsg, setGreetMsg] = useState("");
-  const [name, setName] = useState("");
-
-  async function greet() {
-    // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-    setGreetMsg(await invoke("greet", { name }));
-  }
-
-  return (
-    <main className="container">
-      <h1>Welcome to Tauri + React</h1>
-
-      <div className="row">
-        <a href="https://vite.dev" target="_blank">
-          <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-        </a>
-        <a href="https://tauri.app" target="_blank">
-          <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <p>Click on the Tauri, Vite, and React logos to learn more.</p>
-
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          greet();
-        }}
-      >
-        <input
-          id="greet-input"
-          onChange={(e) => setName(e.currentTarget.value)}
-          placeholder="Enter a name..."
-        />
-        <button type="submit">Greet</button>
-      </form>
-      <p>{greetMsg}</p>
-    </main>
-  );
+const TITULOS_TELA: Record<string, string> = {
+  'visao-geral': 'Visão Geral',
+  cpu: 'CPU',
+  gpu: 'GPU',
+  ram: 'RAM',
+  disco: 'Disco',
+  rede: 'Rede',
+  configuracoes: 'Configurações',
 }
 
-export default App;
+function App() {
+  const [itemAtivo, setItemAtivo] = useState('visao-geral')
+  const [ultimaAtualizacao, setUltimaAtualizacao] = useState<Date | null>(new Date())
+
+  useEffect(() => {
+    // Atualiza o timestamp a cada segundo para simular feed ao vivo
+    const intervalo = setInterval(() => {
+      setUltimaAtualizacao(new Date())
+    }, 1000)
+    return () => clearInterval(intervalo)
+  }, [])
+
+  const titulo = TITULOS_TELA[itemAtivo] ?? 'Visão Geral'
+
+  return (
+    <div className={styles.appLayout}>
+      <Sidebar activeItem={itemAtivo} onNavigate={setItemAtivo} />
+      <main className={styles.conteudo}>
+        <Header title={titulo} lastUpdate={ultimaAtualizacao} />
+        <div className={styles.tela}>
+          {/* Por ora só o Dashboard; demais telas serão adicionadas nas etapas seguintes */}
+          <Dashboard />
+        </div>
+      </main>
+    </div>
+  )
+}
+
+export default App

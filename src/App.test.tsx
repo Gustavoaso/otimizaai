@@ -10,6 +10,8 @@ vi.mock('@tauri-apps/api/core', () => ({
 describe('App', () => {
   it('renderiza sem erros', () => {
     render(<App />)
-    expect(screen.getByText(/Welcome to Tauri/i)).toBeInTheDocument()
+    // Verifica que o app renderizou mostrando o logotipo (texto distribuído entre nós)
+    const logo = screen.getByText((_content, element) => element?.textContent === 'OtimizaAí')
+    expect(logo).toBeInTheDocument()
   })
 })

@@ -1,0 +1,57 @@
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=Sora:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  /* Cores */
+  --bg: #050505;
+  --surface: #151515;
+  --surface-hover: #1D1D1D;
+  --border: #262626;
+  --divider: #2C2C2C;
+  --track: #2E2E2E;
+  --text-primary: #FFFFFF;
+  --text-secondary: #A1A1AA;
+  --accent: #C6F432;
+  --on-accent: #05080F;
+  --ok: #4CAF50;
+  --warn: #FF9800;
+  --crit: #F44336;
+  --info: #2196F3;
+
+  /* Tipografia */
+  --font-display: 'Anton', Impact, sans-serif;
+  --font-body: 'Sora', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+
+  /* Espaçamento */
+  --card-radius: 12px;
+  --card-padding: 16px;
+  --card-gap: 12px;
+  --sidebar-width: 220px;
+  --sidebar-collapsed: 56px;
+  --footer-height: 48px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  font-family: var(--font-body);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  height: 100%;
+}

@@ -18,7 +18,7 @@ Fluxo: novo-projeto
 | Etapa | Situação | Tentativas | Commit |
 |---|---|---|---|
 | 1. Fundação | Concluída (testador: APROVADO) | 1 | 465a97f |
-| 2. Dashboard — estrutura e tema | Pendente | | |
+| 2. Dashboard — estrutura e tema | Implementada, aguardando o testador | 1 | |
 | 3. Coleta CPU (Windows + macOS) | Pendente | | |
 | 4. Coleta GPU (Windows + macOS) | Pendente | | |
 | 5. Coleta RAM e Swap | Pendente | | |
@@ -66,7 +66,11 @@ Situações: Pendente · Implementada, aguardando o testador · Reprovada (tenta
 - Etapa 1: ESLint flat config (eslint.config.js) — ESLint 10 não suporta .eslintrc; configuração equivalente ao pedido
 - Etapa 1: tsconfig inclui types ["vitest/globals", "@testing-library/jest-dom/vitest"] para reconhecer matchers no typecheck
 - Etapa 1: `cargo test` não verificado — Rust não está instalado na máquina (ação do dono listada em ANDAMENTO.md); todos os outros critérios passam
+- Etapa 2: Logo "OtimizaAí" renderizado como texto inline + span (Otimiza + <span>Aí</span>); RTL `getByText` requer função matcher para texto distribuído entre nós — abordagem recomendada pela documentação do RTL
+- Etapa 2: GraficoArea usa contador global para IDs únicos de gradiente SVG (evita colisão quando vários MetricCards aparecem na mesma tela); alternativa seria useId do React 18+
+- Etapa 2: Dados do Dashboard são estáticos/aleatórios (placeholder); serão substituídos pela coleta Rust nas etapas 3–7
 
 ## Pendências
 
+- Etapa 2: Telas de CPU, GPU, RAM, Disco, Rede e Configurações não implementadas (escopo das etapas 3–9); navegação via Sidebar muda o título mas exibe o Dashboard em todas
 - Design: mockups das telas principais (Dashboard e Detalhe de CPU) a serem criados antes da etapa 2
