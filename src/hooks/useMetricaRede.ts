@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { useEffect, useRef, useState } from 'react'
+import { registrarMetrica } from './useHistorico'
 
 export interface MetricaRede {
   interface: string
@@ -37,14 +38,16 @@ export function useMetricaRede(intervalo = 1000) {
 
         if (p) {
           // Converte bytes/s para Mbps para o gráfico
+          const downMbps = p.down_bps / 1_000_000
           setHistoricoDown(prev => [
             ...prev.slice(-(HISTORICO_MAX - 1)),
-            p.down_bps / 1_000_000,
+            downMbps,
           ])
           setHistoricoUp(prev => [
             ...prev.slice(-(HISTORICO_MAX - 1)),
             p.up_bps / 1_000_000,
           ])
+          registrarMetrica('rede_down_mbps', downMbps)
         }
       } catch {
         // Rust não disponível em dev web — silencia para não poluir o console

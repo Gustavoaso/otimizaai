@@ -24,7 +24,7 @@ Fluxo: novo-projeto
 | 5. Coleta RAM e Swap | Concluída (testador: APROVADO) | 1 | 9f4cbe9 |
 | 6. Coleta Disco e S.M.A.R.T. | Concluída (testador: APROVADO) | 1 | 896c44a |
 | 7. Coleta Rede básica | Concluída (testador: APROVADO) | 1 | 7e1a8e1 |
-| 8. Histórico SQLite e gráficos de série temporal | Pendente | | |
+| 8. Histórico SQLite e gráficos de série temporal | Implementada, aguardando o testador | 1 | |
 | 9. Health Score e alertas configuráveis | Pendente | | |
 | 10. Preparação para testes finais | Pendente | | |
 | 11. Testes finais: correções | Pendente | | |
@@ -89,3 +89,6 @@ Situações: Pendente · Implementada, aguardando o testador · Reprovada (tenta
 - Etapa 6: `cargo test` não verificado — Rust não está instalado na máquina; código inspecionado visualmente para erros de sintaxe
 - Etapa 6: saúde derivada do uso percentual (Crit ≥ 95%, Warn ≥ 80%, Ok < 80%); S.M.A.R.T. real fica para Fase 4 conforme PREMISSA no disco.rs
 - Etapa 6: `get_metricas_disco` não usa Estado compartilhado — cria `Disks` internamente a cada chamada (sysinfo exige refresh para dados atualizados; custo de criação é pequeno para 1 s de intervalo)
+- Etapa 8: `cargo test` não verificado — Rust não está instalado na máquina; código inspecionado visualmente para erros de sintaxe
+- Etapa 8: Banco aberto com caminho relativo `otimizaai_historico.db` em dev; em produção o caminho correto é `app_data_dir` via Tauri — alternativa: receber o caminho via argumento de linha de comando ou config
+- Etapa 8: `vi.mocked(invoke)` usado no teste ao invés de variável fora do mock (vi.mock é hoistado — variável declarada antes do factory não está inicializada no momento da factory)
