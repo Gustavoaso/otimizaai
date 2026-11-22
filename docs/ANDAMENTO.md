@@ -23,7 +23,7 @@ Fluxo: novo-projeto
 | 4. Coleta GPU (Windows + macOS) | Concluída (testador: APROVADO) | 1 | 292e5b3 |
 | 5. Coleta RAM e Swap | Concluída (testador: APROVADO) | 1 | 9f4cbe9 |
 | 6. Coleta Disco e S.M.A.R.T. | Concluída (testador: APROVADO) | 1 | 896c44a |
-| 7. Coleta Rede básica | Pendente | | |
+| 7. Coleta Rede básica | Implementada, aguardando o testador | 1 | |
 | 8. Histórico SQLite e gráficos de série temporal | Pendente | | |
 | 9. Health Score e alertas configuráveis | Pendente | | |
 | 10. Preparação para testes finais | Pendente | | |
@@ -78,6 +78,9 @@ Situações: Pendente · Implementada, aguardando o testador · Reprovada (tenta
 - Etapa 2: Telas de CPU, GPU, RAM, Disco, Rede e Configurações não implementadas (escopo das etapas 3–9); navegação via Sidebar muda o título mas exibe o Dashboard em todas
 - Design: mockups das telas principais (Dashboard e Detalhe de CPU) a serem criados antes da etapa 2
 - Etapa 3: App.test.tsx — aviso de act() por estado assíncrono do useMetricaCpu no Dashboard; corrigir ao implementar tela de detalhe CPU ou envolver Dashboard num provider de mock
+- Etapa 7: `Networks::refresh(true)` passa `force=true` conforme API sysinfo 0.32 (força atualização dos contadores de rede)
+- Etapa 7: Filtro de loopback só remove interfaces "lo*" com total_received == 0 (loopback com tráfego, ex: lo0 no macOS, é mantido para completude da lista)
+- Etapa 7: `cargo test` não verificado — Rust não está instalado na máquina; código inspecionado visualmente para erros de sintaxe
 - Etapa 5: `cargo test` não verificado — Rust não está instalado na máquina; código inspecionado visualmente para erros de sintaxe
 - Etapa 5: status RAM derivado no Dashboard como `crit` se uso_pct > 90, `warn` se > 75, `ok` caso contrário (mesma lógica aplicada ao CPU nas etapas anteriores)
 - Etapa 4: `cargo test` não verificado — Rust não está instalado na máquina; código inspecionado visualmente para erros de sintaxe

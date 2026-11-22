@@ -4,6 +4,7 @@ import { useMetricaCpu } from '../../hooks/useMetricaCpu'
 import { useMetricaGpu } from '../../hooks/useMetricaGpu'
 import { useMetricaRam } from '../../hooks/useMetricaRam'
 import { useMetricaDisco } from '../../hooks/useMetricaDisco'
+import { useMetricaRede } from '../../hooks/useMetricaRede'
 import styles from './Dashboard.module.css'
 
 // Gera pontos aleatórios num intervalo — PREMISSA: dados estáticos para métricas ainda sem coleta Rust
@@ -14,7 +15,7 @@ const DADOS_CPU_PLACEHOLDER = gerarPontos(60, 60, 80)
 const DADOS_GPU = gerarPontos(60, 45, 70)
 const DADOS_RAM = gerarPontos(60, 70, 85)
 const DADOS_DISCO = gerarPontos(60, 30, 50)
-const DADOS_REDE = gerarPontos(60, 20, 60)
+const DADOS_REDE_PLACEHOLDER = gerarPontos(60, 20, 60)
 const DADOS_TEMP = gerarPontos(60, 65, 78)
 
 function HealthScoreRing({ pontuacao }: { pontuacao: number }) {
@@ -90,6 +91,7 @@ export function Dashboard() {
   const { metrica: metricaGpu, historico: historicoGpu } = useMetricaGpu()
   const { metrica: metricaRam, historico: historicoRam } = useMetricaRam()
   const { principal: discoPrincipal, historico: historicoDisco } = useMetricaDisco()
+  const { principal: redePrincipal, historicoDown: historicoRedeDown } = useMetricaRede()
 
   // Derivações de exibição a partir da métrica real (ou placeholder se Rust não disponível)
   const cpuValue = metricaCpu ? `${metricaCpu.uso_total.toFixed(0)}%` : '—'
@@ -187,12 +189,13 @@ export function Dashboard() {
         />
         <MetricCard
           label="Rede"
-          value="↓ 45 Mbps"
+          value={redePrincipal ? `↓ ${(redePrincipal.down_bps / 1_000_000).toFixed(1)} Mbps` : '—'}
           status="info"
           icon={<Network size={16} strokeWidth={1.5} />}
-          chartData={DADOS_REDE}
+          chartData={historicoRedeDown.length > 0 ? historicoRedeDown : DADOS_REDE_PLACEHOLDER}
           subValues={[
-            { label: 'Upload', value: '↑ 12 Mbps' },
+            { label: 'Upload', value: redePrincipal ? `↑ ${(redePrincipal.up_bps / 1_000_000).toFixed(1)} Mbps` : '—' },
+            { label: 'Interface', value: redePrincipal?.interface ?? '—' },
           ]}
         />
         <MetricCard

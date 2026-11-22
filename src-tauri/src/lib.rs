@@ -4,6 +4,7 @@ use coleta::cpu::MetricaCpu;
 use coleta::disco::MetricaDisco;
 use coleta::gpu::MetricaGpu;
 use coleta::ram::MetricaRam;
+use coleta::rede::MetricaRede;
 use sysinfo::{Components, System};
 use std::sync::Mutex;
 use tauri::State;
@@ -11,6 +12,7 @@ use tauri::State;
 pub struct EstadoColeta {
     pub sys: Mutex<System>,
     pub components: Mutex<Components>,
+    pub rede: Mutex<coleta::rede::EstadoRede>,
 }
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
@@ -43,15 +45,22 @@ fn get_metricas_disco() -> Vec<MetricaDisco> {
     coleta::disco::coletar()
 }
 
+#[tauri::command]
+fn get_metricas_rede(estado: State<EstadoColeta>) -> Vec<MetricaRede> {
+    let mut rede = estado.rede.lock().unwrap();
+    rede.coletar()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .manage(EstadoColeta {
             sys: Mutex::new(System::new_all()),
             components: Mutex::new(Components::new_with_refreshed_list()),
+            rede: Mutex::new(coleta::rede::EstadoRede::new()),
         })
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![greet, get_metricas_cpu, get_metricas_gpu, get_metricas_ram, get_metricas_disco])
+        .invoke_handler(tauri::generate_handler![greet, get_metricas_cpu, get_metricas_gpu, get_metricas_ram, get_metricas_disco, get_metricas_rede])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
