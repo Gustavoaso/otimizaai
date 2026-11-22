@@ -22,7 +22,7 @@ Fluxo: novo-projeto
 | 3. Coleta CPU (Windows + macOS) | Concluída (testador: APROVADO) | 1 | b2fbc1f |
 | 4. Coleta GPU (Windows + macOS) | Concluída (testador: APROVADO) | 1 | 292e5b3 |
 | 5. Coleta RAM e Swap | Concluída (testador: APROVADO) | 1 | 9f4cbe9 |
-| 6. Coleta Disco e S.M.A.R.T. | Pendente | | |
+| 6. Coleta Disco e S.M.A.R.T. | Implementada, aguardando o testador | 1 | |
 | 7. Coleta Rede básica | Pendente | | |
 | 8. Histórico SQLite e gráficos de série temporal | Pendente | | |
 | 9. Health Score e alertas configuráveis | Pendente | | |
@@ -83,3 +83,6 @@ Situações: Pendente · Implementada, aguardando o testador · Reprovada (tenta
 - Etapa 4: `cargo test` não verificado — Rust não está instalado na máquina; código inspecionado visualmente para erros de sintaxe
 - Etapa 4: uso_pct e vram_usada_mb/vram_total_mb ficam None (sysinfo não expõe via GPU); integração com nvml (Windows NVIDIA) e Metal/IOKit (macOS) fica para Fase 4 conforme PREMISSA no gpu.rs
 - Etapa 4: nome da GPU também fica None por ora — sysinfo expõe componentes de temperatura mas não o nome da GPU diretamente
+- Etapa 6: `cargo test` não verificado — Rust não está instalado na máquina; código inspecionado visualmente para erros de sintaxe
+- Etapa 6: saúde derivada do uso percentual (Crit ≥ 95%, Warn ≥ 80%, Ok < 80%); S.M.A.R.T. real fica para Fase 4 conforme PREMISSA no disco.rs
+- Etapa 6: `get_metricas_disco` não usa Estado compartilhado — cria `Disks` internamente a cada chamada (sysinfo exige refresh para dados atualizados; custo de criação é pequeno para 1 s de intervalo)

@@ -3,6 +3,7 @@ import { MetricCard } from '../../components/MetricCard/MetricCard'
 import { useMetricaCpu } from '../../hooks/useMetricaCpu'
 import { useMetricaGpu } from '../../hooks/useMetricaGpu'
 import { useMetricaRam } from '../../hooks/useMetricaRam'
+import { useMetricaDisco } from '../../hooks/useMetricaDisco'
 import styles from './Dashboard.module.css'
 
 // Gera pontos aleatórios num intervalo — PREMISSA: dados estáticos para métricas ainda sem coleta Rust
@@ -88,6 +89,7 @@ export function Dashboard() {
   const { metrica: metricaCpu, historico: historicoCpu } = useMetricaCpu()
   const { metrica: metricaGpu, historico: historicoGpu } = useMetricaGpu()
   const { metrica: metricaRam, historico: historicoRam } = useMetricaRam()
+  const { principal: discoPrincipal, historico: historicoDisco } = useMetricaDisco()
 
   // Derivações de exibição a partir da métrica real (ou placeholder se Rust não disponível)
   const cpuValue = metricaCpu ? `${metricaCpu.uso_total.toFixed(0)}%` : '—'
@@ -113,6 +115,17 @@ export function Dashboard() {
   const gpuTemp = metricaGpu?.temperatura_c != null ? `${metricaGpu.temperatura_c.toFixed(0)} °C` : '—'
   const gpuNome = metricaGpu?.nome ?? null
   const gpuChartData = historicoGpu.length > 0 ? historicoGpu : DADOS_GPU
+
+  // Derivações de exibição a partir da métrica Disco real (ou placeholder se Rust não disponível)
+  const discoValue = discoPrincipal ? `${discoPrincipal.usado_gb.toFixed(0)} GB` : '—'
+  const discoStatus = discoPrincipal
+    ? discoPrincipal.saude === 'Crit'
+      ? 'crit' as const
+      : discoPrincipal.saude === 'Warn'
+        ? 'warn' as const
+        : 'ok' as const
+    : 'ok' as const
+  const discoChartData = historicoDisco.length > 0 ? historicoDisco : DADOS_DISCO
 
   return (
     <div className={styles.dashboard}>
@@ -162,13 +175,14 @@ export function Dashboard() {
         />
         <MetricCard
           label="Disco"
-          value="342 GB"
-          status="ok"
+          value={discoValue}
+          status={discoStatus}
           icon={<HardDrive size={16} strokeWidth={1.5} />}
-          chartData={DADOS_DISCO}
+          chartData={discoChartData}
           subValues={[
-            { label: 'Total', value: '1 TB' },
-            { label: 'Livre', value: '658 GB' },
+            { label: 'Total', value: discoPrincipal ? `${discoPrincipal.total_gb.toFixed(0)} GB` : '—' },
+            { label: 'Tipo', value: discoPrincipal?.tipo ?? '—' },
+            { label: 'Montagem', value: discoPrincipal?.ponto_montagem ?? '—' },
           ]}
         />
         <MetricCard
