@@ -25,7 +25,7 @@ Fluxo: novo-projeto
 | 6. Coleta Disco e S.M.A.R.T. | Concluída (testador: APROVADO) | 1 | 896c44a |
 | 7. Coleta Rede básica | Concluída (testador: APROVADO) | 1 | 7e1a8e1 |
 | 8. Histórico SQLite e gráficos de série temporal | Concluída (testador: APROVADO) | 1 | 7583e3a |
-| 9. Health Score e alertas configuráveis | Pendente | | |
+| 9. Health Score e alertas configuráveis | Implementada, aguardando o testador | 1 | |
 | 10. Preparação para testes finais | Pendente | | |
 | 11. Testes finais: correções | Pendente | | |
 
@@ -60,6 +60,11 @@ Situações: Pendente · Implementada, aguardando o testador · Reprovada (tenta
 - 2026-11-22: Teste de usuário: navegador via Tauri web dev (Claude in Chrome)
 
 ## Decisões do agente
+
+- Etapa 9: `tauri-plugin-notification` adicionado ao Cargo.toml; plugin registrado em lib.rs antes do opener
+- Etapa 9: `useHealthScore` recalcula sempre que qualquer métrica muda (useEffect com deps [cpu, gpu, ram, disco]); fallback score=85/Ok quando Rust indisponível (premissa conservadora)
+- Etapa 9: HealthScoreRing aceita `status` para colorir o arco: Ok=accent (neon lime), Warn=laranja, Crit=vermelho; estado indicado por cor E por rótulo de texto (acessibilidade)
+- Etapa 9: Configuracoes é somente leitura; edição de limiares fica para Fase 2 conforme plano
 
 - Etapa 1: Template criado em diretório temporário e copiado (create-tauri-app rejeita diretório não-vazio sem --force; alternativa conservadora foi criar em temp e mover)
 - Etapa 1: React 19 (não 18) — versão instalada pelo template Tauri 2 mais recente; sem impacto funcional na fase atual

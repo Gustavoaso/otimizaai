@@ -1,6 +1,8 @@
 mod coleta;
 mod historico;
+mod health;
 
+use health::{EntradaHealth, ResultadoHealth};
 use coleta::cpu::MetricaCpu;
 use coleta::disco::MetricaDisco;
 use coleta::gpu::MetricaGpu;
@@ -70,6 +72,11 @@ fn get_historico(estado: State<EstadoColeta>, tipo: String, ultimos_segundos: i6
     db.consultar(&tipo, ultimos_segundos).unwrap_or_default()
 }
 
+#[tauri::command]
+fn calcular_health_score(entrada: EntradaHealth) -> ResultadoHealth {
+    health::calcular(&entrada)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -83,6 +90,7 @@ pub fn run() {
                 Mutex::new(historico::db::Db::abrir(&caminho).expect("falha ao abrir banco"))
             },
         })
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             greet,
@@ -92,7 +100,8 @@ pub fn run() {
             get_metricas_disco,
             get_metricas_rede,
             registrar_metrica,
-            get_historico
+            get_historico,
+            calcular_health_score
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

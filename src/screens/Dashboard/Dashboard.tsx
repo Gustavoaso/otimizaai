@@ -5,6 +5,7 @@ import { useMetricaGpu } from '../../hooks/useMetricaGpu'
 import { useMetricaRam } from '../../hooks/useMetricaRam'
 import { useMetricaDisco } from '../../hooks/useMetricaDisco'
 import { useMetricaRede } from '../../hooks/useMetricaRede'
+import { useHealthScore } from '../../hooks/useHealthScore'
 import styles from './Dashboard.module.css'
 
 // Gera pontos aleatórios num intervalo — PREMISSA: dados estáticos para métricas ainda sem coleta Rust
@@ -18,11 +19,18 @@ const DADOS_DISCO = gerarPontos(60, 30, 50)
 const DADOS_REDE_PLACEHOLDER = gerarPontos(60, 20, 60)
 const DADOS_TEMP = gerarPontos(60, 65, 78)
 
-function HealthScoreRing({ pontuacao }: { pontuacao: number }) {
+const COR_STATUS: Record<string, string> = {
+  Ok: 'var(--accent)',
+  Warn: '#F4A432',
+  Crit: '#F44336',
+}
+
+function HealthScoreRing({ pontuacao, status }: { pontuacao: number; status: string }) {
   const raio = 46
   const circunferencia = 2 * Math.PI * raio
   const progresso = (pontuacao / 100) * circunferencia
   const offset = circunferencia - progresso
+  const cor = COR_STATUS[status] ?? 'var(--accent)'
 
   return (
     <div className={styles.healthScoreContainer}>
@@ -30,7 +38,7 @@ function HealthScoreRing({ pontuacao }: { pontuacao: number }) {
         width={120}
         height={120}
         viewBox="0 0 120 120"
-        aria-label={`Health Score: ${pontuacao} de 100`}
+        aria-label={`Health Score: ${pontuacao} de 100 — Status: ${status}`}
         role="img"
       >
         {/* Trilha de fundo */}
@@ -48,7 +56,7 @@ function HealthScoreRing({ pontuacao }: { pontuacao: number }) {
           cy={60}
           r={raio}
           fill="none"
-          stroke="var(--accent)"
+          stroke={cor}
           strokeWidth={6}
           strokeLinecap="round"
           strokeDasharray={circunferencia}
@@ -61,7 +69,7 @@ function HealthScoreRing({ pontuacao }: { pontuacao: number }) {
           y={56}
           textAnchor="middle"
           dominantBaseline="auto"
-          fill="var(--accent)"
+          fill={cor}
           fontFamily="var(--font-display)"
           fontSize={28}
         >
@@ -86,12 +94,22 @@ function HealthScoreRing({ pontuacao }: { pontuacao: number }) {
   )
 }
 
+const ROTULO_STATUS: Record<string, string> = {
+  Ok: 'Sistema saudável',
+  Warn: 'Atenção necessária',
+  Crit: 'Sistema crítico',
+}
+
 export function Dashboard() {
   const { metrica: metricaCpu, historico: historicoCpu } = useMetricaCpu()
   const { metrica: metricaGpu, historico: historicoGpu } = useMetricaGpu()
   const { metrica: metricaRam, historico: historicoRam } = useMetricaRam()
   const { principal: discoPrincipal, historico: historicoDisco } = useMetricaDisco()
   const { principal: redePrincipal, historicoDown: historicoRedeDown } = useMetricaRede()
+
+  const health = useHealthScore({ cpu: metricaCpu, gpu: metricaGpu, ram: metricaRam, disco: discoPrincipal })
+  const healthScore = health?.score ?? 85
+  const healthStatus = health?.status ?? 'Ok'
 
   // Derivações de exibição a partir da métrica real (ou placeholder se Rust não disponível)
   const cpuValue = metricaCpu ? `${metricaCpu.uso_total.toFixed(0)}%` : '—'
@@ -133,10 +151,10 @@ export function Dashboard() {
     <div className={styles.dashboard}>
       {/* Health Score + título */}
       <div className={styles.topoSaude}>
-        <HealthScoreRing pontuacao={85} />
+        <HealthScoreRing pontuacao={healthScore} status={healthStatus} />
         <div className={styles.infoSaude}>
-          <span className={styles.saudeLabel}>Sistema saudável</span>
-          <span className={styles.saudeDesc}>2 alertas de atenção</span>
+          <span className={styles.saudeLabel}>{ROTULO_STATUS[healthStatus] ?? 'Sistema saudável'}</span>
+          <span className={styles.saudeDesc}>Score calculado em tempo real</span>
         </div>
       </div>
 

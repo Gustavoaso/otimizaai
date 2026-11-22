@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Sidebar } from './components/Sidebar/Sidebar'
 import { Header } from './components/Header/Header'
 import { Dashboard } from './screens/Dashboard/Dashboard'
+import { Configuracoes } from './screens/Configuracoes/Configuracoes'
 import styles from './App.module.css'
 
 const TITULOS_TELA: Record<string, string> = {
@@ -34,8 +35,7 @@ function App() {
       <main className={styles.conteudo}>
         <Header title={titulo} lastUpdate={ultimaAtualizacao} />
         <div className={styles.tela}>
-          {/* Por ora só o Dashboard; demais telas serão adicionadas nas etapas seguintes */}
-          <Dashboard />
+          {itemAtivo === 'configuracoes' ? <Configuracoes /> : <Dashboard />}
         </div>
       </main>
     </div>
