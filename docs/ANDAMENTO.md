@@ -25,7 +25,7 @@ Fluxo: novo-projeto
 | 6. Coleta Disco e S.M.A.R.T. | Concluída (testador: APROVADO) | 1 | 896c44a |
 | 7. Coleta Rede básica | Concluída (testador: APROVADO) | 1 | 7e1a8e1 |
 | 8. Histórico SQLite e gráficos de série temporal | Concluída (testador: APROVADO) | 1 | 7583e3a |
-| 9. Health Score e alertas configuráveis | Implementada, aguardando o testador | 1 | |
+| 9. Health Score e alertas configuráveis | Implementada, aguardando o testador | 1 | 8568242 |
 | 10. Preparação para testes finais | Pendente | | |
 | 11. Testes finais: correções | Pendente | | |
 
