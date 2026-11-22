@@ -1,6 +1,7 @@
 mod coleta;
 
 use coleta::cpu::MetricaCpu;
+use coleta::gpu::MetricaGpu;
 use sysinfo::{Components, System};
 use std::sync::Mutex;
 use tauri::State;
@@ -23,6 +24,12 @@ fn get_metricas_cpu(estado: State<EstadoColeta>) -> MetricaCpu {
     coleta::cpu::coletar(&mut sys, &mut components)
 }
 
+#[tauri::command]
+fn get_metricas_gpu(estado: State<EstadoColeta>) -> MetricaGpu {
+    let mut components = estado.components.lock().unwrap();
+    coleta::gpu::coletar(&mut components)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -31,7 +38,7 @@ pub fn run() {
             components: Mutex::new(Components::new_with_refreshed_list()),
         })
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![greet, get_metricas_cpu])
+        .invoke_handler(tauri::generate_handler![greet, get_metricas_cpu, get_metricas_gpu])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

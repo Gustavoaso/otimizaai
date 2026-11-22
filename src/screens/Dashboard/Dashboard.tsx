@@ -1,6 +1,7 @@
 import { Cpu, Monitor, MemoryStick, HardDrive, Network, Thermometer } from 'lucide-react'
 import { MetricCard } from '../../components/MetricCard/MetricCard'
 import { useMetricaCpu } from '../../hooks/useMetricaCpu'
+import { useMetricaGpu } from '../../hooks/useMetricaGpu'
 import styles from './Dashboard.module.css'
 
 // Gera pontos aleatórios num intervalo — PREMISSA: dados estáticos para métricas ainda sem coleta Rust
@@ -84,6 +85,7 @@ function HealthScoreRing({ pontuacao }: { pontuacao: number }) {
 
 export function Dashboard() {
   const { metrica: metricaCpu, historico: historicoCpu } = useMetricaCpu()
+  const { metrica: metricaGpu, historico: historicoGpu } = useMetricaGpu()
 
   // Derivações de exibição a partir da métrica real (ou placeholder se Rust não disponível)
   const cpuValue = metricaCpu ? `${metricaCpu.uso_total.toFixed(0)}%` : '—'
@@ -92,6 +94,12 @@ export function Dashboard() {
     ? `${metricaCpu.temperatura_c?.toFixed(0) ?? '—'} °C`
     : '—'
   const cpuChartData = historicoCpu.length > 0 ? historicoCpu : DADOS_CPU_PLACEHOLDER
+
+  // Derivações de exibição a partir da métrica GPU real (ou placeholder se Rust não disponível)
+  const gpuValue = metricaGpu?.uso_pct != null ? `${metricaGpu.uso_pct.toFixed(0)}%` : '—'
+  const gpuTemp = metricaGpu?.temperatura_c != null ? `${metricaGpu.temperatura_c.toFixed(0)} °C` : '—'
+  const gpuNome = metricaGpu?.nome ?? null
+  const gpuChartData = historicoGpu.length > 0 ? historicoGpu : DADOS_GPU
 
   return (
     <div className={styles.dashboard}>
@@ -119,12 +127,13 @@ export function Dashboard() {
         />
         <MetricCard
           label="GPU"
-          value="58%"
+          value={gpuValue}
           status="ok"
           icon={<Monitor size={16} strokeWidth={1.5} />}
-          chartData={DADOS_GPU}
+          chartData={gpuChartData}
           subValues={[
-            { label: 'VRAM', value: '4.1 / 8 GB' },
+            ...(gpuNome ? [{ label: 'Modelo', value: gpuNome }] : []),
+            { label: 'Temp.', value: gpuTemp },
           ]}
         />
         <MetricCard
