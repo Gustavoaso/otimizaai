@@ -32,3 +32,9 @@ target/
 
 # macOS
 .DS_Store
+
+.claude/settings.local.json
+
+.claude/worktrees/
+
+.claude/agents/

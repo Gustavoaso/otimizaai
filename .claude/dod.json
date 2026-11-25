@@ -1,0 +1,10 @@
+{
+  "comandos": [
+    "npm run typecheck",
+    "npm run lint",
+    "npm test"
+  ],
+  "max_bloqueios": 3,
+  "timeout_s": 600,
+  "ignorar": "^(docs/|\\.claude/)"
+}
