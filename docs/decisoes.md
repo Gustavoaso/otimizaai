@@ -1,0 +1,51 @@
+# Decisões — OtimizaAí
+
+> Só cresce. Uma entrada por decisão. **Quem:** dono, ou agente N1 / N2. **Afeta:** commits e arquivos que saíram dela.
+
+## Resumo das vigentes
+- Uso pessoal, Windows + macOS em paralelo, só Fase 1 (monitoramento). Stack Rust + Tauri 2 + React/TS, CSS Modules.
+- Visual: paleta e tipografia do TreinaAI (fundo `#050505`, neon `#C6F432`; Anton, Sora, JetBrains Mono), sem vidro.
+- Segurança só por análise estática; teste de usuário pelo navegador (Tauri web dev).
+- Health Score no código usa pesos 30/20/25/15/10; divergem da RN04 (pergunta pendente).
+
+## D-001 · 2026-11-22 · dono · aprovada
+**Contexto:** escopo inicial.
+**Decisão:** uso pessoal sem distribuição pública; Windows e macOS em paralelo; só a Fase 1 (dashboard de monitoramento); Rust (serviço) + Tauri 2 + React/TS; CSS Modules, sem Tailwind.
+**Descartado:** Tailwind; distribuição pública.
+**Afeta:** `AGENTS.md`, `docs/regras-de-negocio.md`.
+
+## D-002 · 2026-11-22 · dono · aprovada
+**Contexto:** identidade visual.
+**Decisão:** referência ResetExplode; paleta e tipografia idênticas ao TreinaAI; design aprovado no Superdesign (draft c6980c16).
+**Descartado:** glassmorphism.
+**Afeta:** `docs/visual.md`, `src/tokens/theme.ts`.
+
+## D-003 · 2026-11-22 · dono · aprovada
+**Contexto:** como validar.
+**Decisão:** segurança só com análise estática (sem testes práticos locais); teste de usuário no navegador via Tauri web dev.
+**Descartado:** testes práticos de segurança; teste no app nativo.
+**Afeta:** etapa de testes finais.
+
+## D-004 · 2026-11-22 · agente N2 · premissa
+**Contexto:** a Fase 1 não tem tema claro, nem limiares editáveis.
+**Decisão:** Configurações somente leitura e modo claro igual ao escuro na Fase 1; revisar na Fase 2.
+**Descartado:** sliders de limiar na Fase 1.
+**Afeta:** `src/screens/Configuracoes/Configuracoes.tsx`.
+
+## D-005 · 2026-11-22 · agente N2 · premissa
+**Contexto:** `sysinfo` não expõe uso/VRAM/nome de GPU nem S.M.A.R.T. real.
+**Decisão:** esses campos ficam `None` e a saúde do disco deriva do % de uso; versão real na Fase 4.
+**Descartado:** integrar NVML/Metal agora.
+**Afeta:** `coleta/gpu.rs`, `coleta/disco.rs`.
+
+## D-006 · 2026-11-22 · agente N1 · aprovada
+**Contexto:** fixtures de teste.
+**Decisão:** 1440 pontos (1/min) cobrem 24 h; 86 400 pontos (1/s) dariam ~6 MB.
+**Descartado:** 1 ponto por segundo.
+**Afeta:** `src-tauri/tests/fixtures/metricas_sample.json`.
+
+## D-007 · 2026-11-22 · agente N1 · aprovada
+**Contexto:** erros da segurança (etapa 11).
+**Decisão:** banco em `app_data_dir()` via `.setup()`; `unwrap_or_else` nos Mutex; `registrar_metrica` valida `tipo` e retorna `Result`; `purgar_antigos(86_400)` ao iniciar.
+**Descartado:** caminho relativo do banco.
+**Afeta:** 676d000 · `src-tauri/src/lib.rs`.

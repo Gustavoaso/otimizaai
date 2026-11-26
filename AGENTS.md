@@ -6,7 +6,7 @@
 
 App desktop multiplataforma (Windows 10/11 + macOS 12+) de monitoramento e otimização de hardware em tempo real. Uso pessoal. Coleta métricas de CPU, GPU, RAM, disco e rede a cada 1 s, exibe num dashboard com Health Score e grava histórico local de 24 h.
 
-Fluxo `novo-projeto`. Documentação: [PROJETO.md](docs/PROJETO.md) (regras), [VISUAL.md](docs/VISUAL.md) (identidade), [PLANO.md](docs/PLANO.md) (etapas), [ANDAMENTO.md](docs/ANDAMENTO.md) (situação e decisões).
+Fluxo `novo-projeto`. Documentação em `docs/`: [regras-de-negocio.md](docs/regras-de-negocio.md), [arquitetura.md](docs/arquitetura.md), [visual.md](docs/visual.md), [roadmap.md](docs/roadmap.md) (etapas e situação), [decisoes.md](docs/decisoes.md).
 
 ## Harness (Mission Control)
 Branch de trabalho: `agente/otimizaai`. Estado em `_ops/state/otimizaai/`. Pipeline gerenciado pelo Mission Control (`_ops/`). Commits são feitos pelo runner — não gere mensagem de commit manualmente.
@@ -23,7 +23,7 @@ Branch de trabalho: `agente/otimizaai`. Estado em `_ops/state/otimizaai/`. Pipel
 - **Windows extras:** `wmi` crate para sensores de temperatura (via LibreHardwareMonitor bindings futuros)
 - **macOS extras:** IOKit bindings via `core-foundation` crate (temperaturas via powermetrics)
 
-Nenhuma dependência fora desta lista e do `PLANO.md` sem aprovação do dono, com o custo explicado.
+Nenhuma dependência fora desta lista e do `docs/arquitetura.md` sem aprovação do dono, com o custo explicado.
 
 ## Como rodar
 
@@ -44,10 +44,10 @@ Nenhuma dependência fora desta lista e do `PLANO.md` sem aprovação do dono, c
 ## Forma de trabalhar
 
 - Código Rust: `src-tauri/src/` organizado por módulo (coleta, histórico, ipc, plataforma).
-- Código UI: `src/` organizado por funcionalidade (dashboard, cpu, gpu, ram, disco, rede, configurações, componentes).
-- Telas seguem `docs/VISUAL.md` + tokens em `src/tokens/theme.ts`.
+- Código UI: `src/` em `components/`, `screens/`, `hooks/`, `tokens/` (ver `docs/arquitetura.md`).
+- Telas seguem `docs/visual.md` + tokens em `src/tokens/theme.ts`.
 - O runner do harness faz um commit por tarefa no branch `agente/otimizaai`. Só o dono junta no branch principal.
-- Regra de negócio nova vai para `docs/PROJETO.md` antes de ir para o código.
+- Regra de negócio nova vai para `docs/regras-de-negocio.md` antes de ir para o código.
 - Premissas no código marcadas `// PREMISSA: <texto>`.
 
 ## Regras que não podem ser quebradas

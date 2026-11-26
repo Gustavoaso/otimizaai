@@ -1,0 +1,74 @@
+# Regras de negócio — OtimizaAí
+
+Toda regra nova entra aqui antes do código.
+
+## Objetivo
+
+App desktop pessoal (Windows 10/11 x64 e macOS 12+, Apple Silicon e Intel) de monitoramento e otimização de hardware. Dashboard em tempo real, diagnóstico de gargalos e otimizações reversíveis com medição antes/depois. Sem distribuição pública e sem App Store por enquanto.
+
+Deu certo quando: o painel mostra CPU, GPU, RAM, disco, rede e temperatura com atualização ≤ 1 s; o Health Score reflete o estado real da máquina; toda otimização aplicada tem medição antes/depois gravada.
+
+## Perfis, login e dados
+
+- Um único usuário (o dono): lê tudo e aplica otimizações com confirmação. Sem login.
+- Tudo fica na máquina; nada sai do dispositivo (telemetria e nuvem fora do escopo).
+- Guardado localmente: métricas (séries de 24 h), snapshots de configuração antes de otimizações, log de auditoria das ações aplicadas.
+- Sem dado pessoal ou de saúde (LGPD não se aplica). Repositório e testes só com dados fictícios.
+
+## Ações e volta
+
+| Ação | Condição | Tem volta? |
+|---|---|---|
+| Aplicar otimização | Snapshot + confirmação explícita | Sim ("Desfazer") |
+| Desativar módulo | Nenhuma | Sim |
+| Limpar histórico | Confirmação | Não |
+
+## Regras
+
+- **RN01:** coleta a cada 1 s (configurável de 500 ms a 10 s).
+- **RN02:** histórico de 24 h no banco local (configurável).
+- **RN03:** alerta térmico com temperatura ≥ 85 °C (CPU ou GPU), configurável por componente. Texto: "CPU em [X°C] — acima do limite configurado de [Y°C]". Só alerta na UI e notificação do SO; sem push.
+- **RN04:** Health Score de 0–100, média ponderada ajustável em configuração. Pesos: CPU 20%, GPU 20%, RAM 20%, Disco 20%, Rede 10%, Temperatura 10%. (Ver pergunta pendente: o código usa outros pesos.)
+- **RN05:** nenhuma otimização sem ponto de restauração criado antes.
+- **RN06:** otimização só permanece se houver ganho comprovado na medição após 60 s; senão é revertida sozinha.
+- **RN07:** rollback automático de rede em 60 s se a conexão cair após alteração de rede.
+- **RN08:** speed test e testes ativos de rede (inclusive ping) só com consentimento explícito (protege franquia de dados).
+- **RN09:** overclock/undervolt só se hardware e SO permitirem; senão, aviso claro (ex.: Apple Silicon não permite).
+- **RN10:** drivers só de fontes oficiais, com verificação de assinatura e checksum.
+- **RN11:** app consome < 2% de CPU em repouso (só monitoramento passivo).
+- **RN12:** dados de rede são só metadados (processo, volume, destino); nunca conteúdo de pacotes.
+- **RN13:** estado nunca indicado só por cor; sempre texto ou símbolo junto.
+- **RN14:** erros e mensagens em português direto, com causa e ação sugerida.
+
+## Telas
+
+Navegação por sidebar recolhível (MONITORAMENTO, DIAGNÓSTICO, OTIMIZAÇÕES, DRIVERS, HARDWARE; só a primeira existe na Fase 1). Rodapé fixo com temperatura e carga de CPU/GPU.
+
+| Tela | O que mostra |
+|---|---|
+| Visão Geral | Health Score, cards CPU/GPU/RAM/Disco/Rede/Temperatura, gráficos de área em tempo real |
+| CPU | Uso por núcleo, frequência, boost, temperatura, tensão, consumo, C-states |
+| GPU | Uso, VRAM, clocks, temperatura, consumo, ventoinha, throttling |
+| RAM | Uso, cache, swap, pressão, frequência/timings |
+| Disco | Uso, IOPS, latência, throughput, S.M.A.R.T., temperatura |
+| Rede | Banda por interface/processo, ping, jitter, Wi-Fi (básico na Fase 1) |
+| Configurações | Intervalo de coleta, limites de alerta, tema |
+
+## Fases
+
+- **Fase 1 (atual):** monitoramento, histórico, Health Score, alertas.
+- **Fase 2:** diagnóstico inteligente, benchmarks, speed test, limiares editáveis, tema claro.
+- **Fase 3:** otimizações de software e rede.
+- **Fase 4:** drivers, GPU e S.M.A.R.T. reais (NVML/Metal), temperaturas sem drivers.
+- **Fase 5:** overclock/undervolt (NVML/NVAPI, ADL/ADLX).
+- **Futuro:** overlay estilo RTSS, auto-update.
+
+## Premissas revisáveis
+
+| # | Premissa | Revisar até |
+|---|---|---|
+| P01 | Textos de erro em português direto | Fase 2 |
+| P02 | Histórico padrão de 24 h | Fase 2 |
+| P03 | Pesos do Health Score (RN04) | Fase 2 |
+| P04 | Dados de GPU e temperatura são best-effort (variam por SO/driver) | Fase 4 |
+| P05 | Limiares da tela Configurações somente leitura na Fase 1 | Fase 2 |
