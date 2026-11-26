@@ -29,7 +29,7 @@ impl EstadoRede {
     }
 
     pub fn coletar(&mut self) -> Vec<MetricaRede> {
-        self.networks.refresh(true);
+        self.networks.refresh();
         self.networks
             .iter()
             .filter_map(|(name, data)| {

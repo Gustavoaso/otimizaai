@@ -13,7 +13,7 @@ pub struct MetricaCpu {
 
 pub fn coletar(sys: &mut System, components: &mut Components) -> MetricaCpu {
     sys.refresh_cpu_all();
-    components.refresh(true);
+    components.refresh();
 
     let cpus = sys.cpus();
     let uso_total = sys.global_cpu_usage();

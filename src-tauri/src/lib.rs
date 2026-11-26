@@ -11,7 +11,7 @@ use coleta::rede::MetricaRede;
 use historico::db::{Db, PontoHistorico};
 use sysinfo::{Components, System};
 use std::sync::Mutex;
-use tauri::State;
+use tauri::{Manager, State};
 
 pub struct EstadoColeta {
     pub sys: Mutex<System>,

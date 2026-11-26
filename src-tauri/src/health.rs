@@ -89,10 +89,12 @@ mod tests {
     #[test]
     fn score_warn_ram_alta() {
         let mut e = entrada_ok();
-        e.ram_uso = 80.0;
+        // RAM > 90% zera o score de RAM: 100 - 25 pontos de peso = 75 (Atenção, RN04)
+        e.ram_uso = 95.0;
         let r = calcular(&e);
-        assert_eq!(r.ram_score, 50);
-        assert!(r.score >= 50 && r.score < 80);
+        assert_eq!(r.ram_score, 0);
+        assert_eq!(r.score, 75);
+        assert_eq!(r.status, StatusHealth::Warn);
     }
 
     #[test]

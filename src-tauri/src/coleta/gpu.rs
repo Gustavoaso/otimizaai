@@ -11,7 +11,7 @@ pub struct MetricaGpu {
 }
 
 pub fn coletar(components: &mut Components) -> MetricaGpu {
-    components.refresh(true);
+    components.refresh();
 
     let temperatura_c = components
         .iter()
