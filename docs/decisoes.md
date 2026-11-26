@@ -61,3 +61,9 @@
 **Decisão:** definir uma CSP restritiva (só recursos do próprio app); item no roadmap, a ser confirmado pelo dono.
 **Descartado:** manter `null`.
 **Afeta:** `src-tauri/tauri.conf.json` (ainda não alterado).
+
+## D-010 · 2026-11-26 · agente N1 · aprovada
+**Contexto:** o código Rust nunca tinha compilado; `refresh(true)` não existe no `sysinfo` 0.32 e `score_warn_ram_alta` esperava valor contrário à RN04.
+**Decisão:** `refresh()` sem argumento (sem atualizar o `sysinfo`, que seria dependência nova); o teste passou a usar RAM a 95% (score 75, Atenção).
+**Descartado:** atualizar o `sysinfo`; manter RAM a 80% no teste (daria 88, Ok).
+**Afeta:** 509f885 · `coleta/cpu.rs`, `coleta/gpu.rs`, `coleta/rede.rs`, `lib.rs`, `health.rs`.
