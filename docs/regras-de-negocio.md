@@ -28,7 +28,7 @@ Deu certo quando: o painel mostra CPU, GPU, RAM, disco, rede e temperatura com a
 - **RN01:** coleta a cada 1 s (configurável de 500 ms a 10 s).
 - **RN02:** histórico de 24 h no banco local (configurável).
 - **RN03:** alerta térmico com temperatura ≥ 85 °C (CPU ou GPU), configurável por componente. Texto: "CPU em [X°C] — acima do limite configurado de [Y°C]". Só alerta na UI e notificação do SO; sem push.
-- **RN04:** Health Score de 0–100, média ponderada ajustável em configuração. Pesos: CPU 20%, GPU 20%, RAM 20%, Disco 20%, Rede 10%, Temperatura 10%. (Ver pergunta pendente: o código usa outros pesos.)
+- **RN04:** Health Score de 0–100, média ponderada ajustável em configuração. Pesos: CPU 30%, GPU 20%, RAM 25%, Disco 15%, Rede 10%. A temperatura entra no score da CPU (vale o pior entre uso e temperatura). Estado: Ok ≥ 80, Atenção ≥ 50, Crítico abaixo.
 - **RN05:** nenhuma otimização sem ponto de restauração criado antes.
 - **RN06:** otimização só permanece se houver ganho comprovado na medição após 60 s; senão é revertida sozinha.
 - **RN07:** rollback automático de rede em 60 s se a conexão cair após alteração de rede.
@@ -69,6 +69,6 @@ Navegação por sidebar recolhível (MONITORAMENTO, DIAGNÓSTICO, OTIMIZAÇÕES,
 |---|---|---|
 | P01 | Textos de erro em português direto | Fase 2 |
 | P02 | Histórico padrão de 24 h | Fase 2 |
-| P03 | Pesos do Health Score (RN04) | Fase 2 |
+| P03 | Pesos do Health Score (RN04); rede sempre 100 por enquanto | Fase 2 |
 | P04 | Dados de GPU e temperatura são best-effort (variam por SO/driver) | Fase 4 |
 | P05 | Limiares da tela Configurações somente leitura na Fase 1 | Fase 2 |

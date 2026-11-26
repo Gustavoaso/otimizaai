@@ -6,7 +6,7 @@
 - Uso pessoal, Windows + macOS em paralelo, só Fase 1 (monitoramento). Stack Rust + Tauri 2 + React/TS, CSS Modules.
 - Visual: paleta e tipografia do TreinaAI (fundo `#050505`, neon `#C6F432`; Anton, Sora, JetBrains Mono), sem vidro.
 - Segurança só por análise estática; teste de usuário pelo navegador (Tauri web dev).
-- Health Score no código usa pesos 30/20/25/15/10; divergem da RN04 (pergunta pendente).
+- Health Score: pesos 30/20/25/15/10, com a temperatura dentro do score da CPU (D-008).
 
 ## D-001 · 2026-11-22 · dono · aprovada
 **Contexto:** escopo inicial.
@@ -49,3 +49,15 @@
 **Decisão:** banco em `app_data_dir()` via `.setup()`; `unwrap_or_else` nos Mutex; `registrar_metrica` valida `tipo` e retorna `Result`; `purgar_antigos(86_400)` ao iniciar.
 **Descartado:** caminho relativo do banco.
 **Afeta:** 676d000 · `src-tauri/src/lib.rs`.
+
+## D-008 · 2026-11-26 · dono · aprovada
+**Contexto:** a RN04 (20/20/20/20/10/10 com temperatura própria) divergia do `health.rs`.
+**Decisão:** vale o código: CPU 30, GPU 20, RAM 25, Disco 15, Rede 10; temperatura entra no score da CPU.
+**Descartado:** reescrever o código para os pesos antigos.
+**Afeta:** `docs/regras-de-negocio.md` (RN04).
+
+## D-009 · 2026-11-26 · agente N2 · proposta
+**Contexto:** `"csp": null` no `tauri.conf.json`; o dono não conhece o tema e pediu recomendação.
+**Decisão:** definir uma CSP restritiva (só recursos do próprio app); item no roadmap, a ser confirmado pelo dono.
+**Descartado:** manter `null`.
+**Afeta:** `src-tauri/tauri.conf.json` (ainda não alterado).
