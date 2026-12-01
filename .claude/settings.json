@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "fabrica-pessoal": {
+      "source": {
+        "source": "github",
+        "repo": "Gustavoaso/fabrica-pessoal"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "pessoal@fabrica-pessoal": true
+  }
+}
