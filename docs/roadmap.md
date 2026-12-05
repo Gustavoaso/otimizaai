@@ -18,6 +18,7 @@
 - [bug] Banco que não abre (permissão, disco cheio, corrompido) ainda derruba o app sem aviso (`lib.rs`); o caminho alternativo relativo também precisa de revisão.
 - [teste] Integração do histórico com arquivo real (reabertura, persistência) e `Db::abrir` no Windows.
 - [docs] `AGENTS.md` cita o branch `agente/otimizaai` e commits pelo runner; o trabalho está no `dev`.
+- [bug] Conferir com o app no .app: 63 registros em 192 s (esperado 1 por segundo) e ~5% de um núcleo em 60 s no processo principal (RN11 pede < 2%); causa não investigada.
 
 ## Depois
 - Fase 2: diagnóstico inteligente, benchmarks, speed test com consentimento (RN08), ping/jitter, limiares editáveis (hoje só leitura), tema claro.
