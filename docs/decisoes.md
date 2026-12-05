@@ -67,3 +67,9 @@
 **Decisão:** `refresh()` sem argumento (sem atualizar o `sysinfo`, que seria dependência nova); o teste passou a usar RAM a 95% (score 75, Atenção).
 **Descartado:** atualizar o `sysinfo`; manter RAM a 80% no teste (daria 88, Ok).
 **Afeta:** 509f885 · `coleta/cpu.rs`, `coleta/gpu.rs`, `coleta/rede.rs`, `lib.rs`, `health.rs`.
+
+## D-011 · 2026-12-05 · dono · aprovada
+**Contexto:** proposta D-009 de CSP restritiva na WebView.
+**Decisão:** não implementar CSP; `"csp": null` fica. O dono não viu ganho significativo. Substitui D-009.
+**Descartado:** CSP restritiva; deixar para depois.
+**Afeta:** `docs/roadmap.md`, `docs/arquitetura.md` (código sem mudança).

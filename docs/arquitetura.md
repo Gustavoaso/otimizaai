@@ -37,7 +37,7 @@ src-tauri/tests/fixtures/    dados fictícios (1440 pontos, 1/min, 24 h)
 - GPU: uso, VRAM e nome ficam `None` (`sysinfo` não expõe); S.M.A.R.T. é derivado do % de uso (Crit ≥ 95, Warn ≥ 80). Reais na Fase 4.
 - Temperatura via `sysinfo::Components`, melhor esforço; ausente vira "—" com texto.
 - Rede: loopback só é filtrado se `lo*` sem tráfego recebido.
-- Janela do WebView sem CSP (`"csp": null` em `tauri.conf.json`); decisão pendente com o dono.
+- Janela do WebView sem CSP (`"csp": null` em `tauri.conf.json`), por decisão do dono (D-011).
 - Segurança: serviço privilegiado separado da UI via IPC; a UI não escala privilégio.
 
 ## Verificação

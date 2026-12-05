@@ -11,7 +11,6 @@
 ## Próximo
 - [feature] Telas de detalhe CPU, GPU, RAM, Disco e Rede (`App.tsx` só renderiza Dashboard ou Configurações; os itens da sidebar só trocam o título). Os gráficos de 5 min leem `get_historico`.
 - [feature] Disparar a notificação nativa quando uma métrica passa do limiar (plugin registrado em `lib.rs`, sem chamada na UI).
-- [seguranca] Definir uma CSP restritiva na WebView (`tauri.conf.json`, hoje `null`); proposta, aguardando ok do dono (D-009).
 - [teste] Repetir o testador completo (`cargo test` já passa).
 - [teste] Repetir `seguranca` completo após as 4 correções da etapa 11, e rodar o `testador-usuario` (nunca rodou).
 - [teste] Testes de coleta (`cpu.rs`, `gpu.rs`, `rede.rs`) só checam valores montados no teste e `saude_ok` em `lib.rs` é placeholder; injetar fonte de dados e validar a leitura real.
