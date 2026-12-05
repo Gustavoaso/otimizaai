@@ -79,3 +79,15 @@
 **Decisão:** `Db::abrir` cria a pasta; se não conseguir, devolve erro com o caminho e a causa.
 **Descartado:** criar a pasta no `setup` de `lib.rs` (fora do alcance do teste).
 **Afeta:** 40ade14 · `src-tauri/src/historico/db.rs`.
+
+## D-013 · 2026-12-05 · agente N2 · premissa
+**Contexto:** telas de detalhe.
+**Decisão:** gráfico relê o banco a cada 5 s e interrompe a linha em buracos acima de 15 s; estado Normal/Atenção/Crítico usa os limiares da tela Configurações.
+**Descartado:** —
+**Afeta:** 0b7bceb · `src/screens/Detalhe/`.
+
+## D-014 · 2026-12-05 · agente N1 · aprovada
+**Contexto:** defeitos achados nas telas de detalhe.
+**Decisão:** rede em Mbps (bytes × 8) também no Dashboard; passam a ser gravados disco, upload e GPU (se houver); `get_historico` devolve erro e linha ilegível não é ignorada; sem gráfico de frequência e sem Recharts. Regra: command que pode falhar devolve `Result`, e mudar a unidade de uma série exige conferir a escala dos gráficos.
+**Descartado:** manter MB/s no Dashboard; esconder erro como histórico vazio.
+**Afeta:** 0b7bceb, 7e7c23e.

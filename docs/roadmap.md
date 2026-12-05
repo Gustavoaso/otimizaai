@@ -1,15 +1,18 @@
 # Roadmap — OtimizaAí
 
 ## Onde parei
-- **Último:** 2026-12-05 · app `.app` abre no macOS (correção do fechamento na primeira abertura, 40ade14).
+- **Último:** 2026-12-05 · telas de detalhe CPU, GPU, RAM, Disco e Rede (0b7bceb, 7e7c23e).
 - **Bloqueado:** —
-- **Próximo:** telas de detalhe e nova rodada dos testes finais.
+- **Próximo:** tirar os valores inventados do Dashboard e do rodapé da sidebar.
 
 ## Agora
 —
 
 ## Próximo
-- [feature] Telas de detalhe CPU, GPU, RAM, Disco e Rede (`App.tsx` só renderiza Dashboard ou Configurações; os itens da sidebar só trocam o título). Os gráficos de 5 min leem `get_historico`.
+- [bug] Dados inventados na tela: card Temperatura, gráficos de exemplo e score 85 de reserva (`Dashboard.tsx`), rodapé da sidebar fixo (`Sidebar.tsx`); GPU sem leitura desenha 0.
+- [bug] `rede.rs` não divide os bytes pelo tempo decorrido; timer atrasado infla a banda.
+- [bug] Histórico só é purgado ao abrir o app (RN de 24 h).
+- [visual] Conferir as telas em 800x600; mostrar o topo da escala no card de Rede.
 - [feature] Disparar a notificação nativa quando uma métrica passa do limiar (plugin registrado em `lib.rs`, sem chamada na UI).
 - [teste] Repetir o testador completo (`cargo test` já passa).
 - [teste] Repetir `seguranca` completo após as 4 correções da etapa 11, e rodar o `testador-usuario` (nunca rodou).
@@ -25,10 +28,12 @@
 - Fase 3: otimizações de software e rede. Fase 4: drivers, GPU e S.M.A.R.T. reais. Fase 5: overclock.
 
 ## Esperando você
-—
+- Confirmar (D-013): gráfico de detalhe relê a cada 5 s e interrompe a linha em buracos acima de 15 s.
+- Confirmar (D-013): Normal/Atenção/Crítico usa os limiares da tela Configurações.
 
 ## Feito
 - 2026-11-22 · Etapas 1–10 aprovadas pelo testador: fundação (465a97f), dashboard e tema (511bd11), coleta CPU (b2fbc1f), GPU (292e5b3), RAM (9f4cbe9), disco (896c44a), rede (7e1a8e1), histórico SQLite (7583e3a), Health Score e alertas (8568242), preparação dos testes finais (d3ad009).
 - Etapa 11 (676d000): 4 correções de segurança (caminho do banco, `unwrap` em Mutex, validação de `tipo`, purge ao iniciar). Testador finalizou INCOMPLETO por falta do `cargo`.
 - 2026-11-26 · Rust instalado (rustc/cargo 1.100.0); código ajustado ao `sysinfo` 0.32 e teste de Health Score corrigido (509f885). Testador rápido APROVADO: cargo 22, UI 30, tipos e lint ok.
 - 2026-12-05 · App fechava na primeira abertura (pasta do banco não existia), corrigido (40ade14). Testador rápido APROVADO: cargo 24, UI 30, tipos e lint ok.
+- 2026-12-05 · Telas de detalhe com gráficos de 5 min; corrigidos histórico vazio e Mbps (0b7bceb, 7e7c23e). Revisor e testador APROVADOS na 2ª tentativa: UI 68, cargo 26.
