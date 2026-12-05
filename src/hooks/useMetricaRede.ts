@@ -25,6 +25,7 @@ export function useMetricaRede(intervalo = 1000) {
   const [historicoUp, setHistoricoUp] = useState<number[]>([])
   const [carregado, setCarregado] = useState(false)
   const [erro, setErro] = useState(false)
+  const [lidoEm, setLidoEm] = useState<Date | null>(null)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   useEffect(() => {
@@ -32,6 +33,7 @@ export function useMetricaRede(intervalo = 1000) {
       try {
         const lista = await invoke<MetricaRede[]>('get_metricas_rede')
         setInterfaces(lista)
+        setLidoEm(new Date())
         setCarregado(true)
         setErro(false)
 
@@ -72,5 +74,5 @@ export function useMetricaRede(intervalo = 1000) {
     }
   }, [intervalo])
 
-  return { interfaces, principal, historicoDown, historicoUp, carregado, erro }
+  return { interfaces, principal, historicoDown, historicoUp, carregado, erro, lidoEm }
 }

@@ -1,8 +1,8 @@
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { invoke } from '@tauri-apps/api/core'
 import { ProvedorMetricas } from '../../hooks/ProvedorMetricas'
-import { responderComando } from '../../testes/respostas-tauri'
+import { RESPOSTAS, responderComando } from '../../testes/respostas-tauri'
 import { Dashboard } from './Dashboard'
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }))
@@ -53,5 +53,112 @@ describe('Dashboard: escala dos gráficos dos cards', () => {
   it('RAM: percentual continua na escala fixa 0–100', async () => {
     await abrir()
     expect(alturas('RAM')).toEqual([15, 15])
+  })
+})
+
+// Card pelo rótulo; o primeiro "CPU"/"GPU" é o título do card (o outro está no card Temperatura)
+function card(rotulo: string) {
+  const el = screen.getAllByText(rotulo, { selector: 'span' })[0]?.parentElement?.parentElement?.parentElement
+  if (!el) throw new Error(`card ${rotulo} não encontrado`)
+  return el
+}
+
+const CARDS = ['CPU', 'GPU', 'RAM', 'Disco', 'Rede', 'Temperatura']
+const COMANDOS = ['cpu', 'gpu', 'ram', 'disco', 'rede'].map((nome) => `get_metricas_${nome}`)
+const semColeta = () => Object.fromEntries(COMANDOS.map((comando) => [comando, new Error('sem IPC')]))
+const cpuCom = (temperatura_c: number | null) => ({ ...(RESPOSTAS['get_metricas_cpu'] as object), temperatura_c })
+const gpuCom = (trocas: object) => ({ ...(RESPOSTAS['get_metricas_gpu'] as object), ...trocas })
+
+describe('Dashboard: só mostra o que foi lido', () => {
+  beforeEach(() => vi.useFakeTimers())
+
+  afterEach(() => {
+    cleanup()
+    vi.useRealTimers()
+    vi.clearAllMocks()
+  })
+
+  it('antes da primeira leitura diz "carregando", sem número nem curva', () => {
+    invokeMock.mockImplementation(() => new Promise(() => {}))
+    render(
+      <ProvedorMetricas>
+        <Dashboard />
+      </ProvedorMetricas>,
+    )
+    for (const nome of CARDS) {
+      expect(card(nome)).toHaveTextContent('CARREGANDO…')
+      expect(card(nome).querySelector('polyline')).toBeNull()
+      expect(within(card(nome)).getByRole('img', { name: 'Sem leitura' })).toBeInTheDocument()
+    }
+    expect(screen.getByRole('img', { name: 'Health Score: carregando' })).toHaveTextContent(/^SAÚDE$/)
+    expect(screen.queryByText('Sistema saudável')).not.toBeInTheDocument()
+  })
+
+  it('com a coleta falhando diz "indisponível", sem score de reserva nem curva', async () => {
+    await abrir(semColeta())
+    for (const nome of CARDS) {
+      expect(card(nome)).toHaveTextContent('INDISPONÍVEL')
+      expect(card(nome).querySelector('polyline')).toBeNull()
+    }
+    expect(screen.getByRole('img', { name: 'Health Score: indisponível' })).toHaveTextContent(/^SAÚDE$/)
+    expect(screen.getByText(/a coleta de métricas não respondeu/)).toBeInTheDocument()
+  })
+
+  it('cálculo do Health Score falhando não vira 85', async () => {
+    await abrir({ calcular_health_score: new Error('sem IPC') })
+    expect(screen.getByRole('img', { name: 'Health Score: indisponível' })).toHaveTextContent(/^SAÚDE$/)
+    expect(screen.getByText(/o cálculo não respondeu/)).toBeInTheDocument()
+  })
+
+  it('sem nenhum disco, o Health Score fica indisponível', async () => {
+    await abrir({ get_metricas_disco: [] })
+    expect(card('Disco')).toHaveTextContent('INDISPONÍVEL')
+    expect(screen.getByRole('img', { name: 'Health Score: indisponível' })).toBeInTheDocument()
+  })
+
+  it('coleta que para de responder não deixa a última leitura como atual', async () => {
+    await abrir()
+    expect(card('CPU')).toHaveTextContent('55%')
+    invokeMock.mockImplementation(responderComando(semColeta()))
+    await act(() => vi.advanceTimersByTimeAsync(1000))
+    expect(card('CPU')).toHaveTextContent('INDISPONÍVEL')
+    expect(card('CPU').querySelector('polyline')).toBeNull()
+    expect(screen.getByRole('img', { name: 'Health Score: indisponível' })).toBeInTheDocument()
+  })
+
+  it('GPU sem uso: sem linha em zero', async () => {
+    await abrir()
+    expect(card('GPU')).toHaveTextContent('INDISPONÍVEL')
+    expect(card('GPU').querySelector('polyline')).toBeNull()
+  })
+
+  it('Temperatura: usa a leitura real da CPU e diz que a GPU não tem', async () => {
+    await abrir()
+    expect(card('Temperatura')).toHaveTextContent('62 °C')
+    expect(card('Temperatura')).toHaveTextContent('GPUIndisponível')
+    expect(card('Temperatura')).not.toHaveTextContent('71 °C')
+    expect(within(card('Temperatura')).getByRole('img', { name: 'Normal' })).toBeInTheDocument()
+    // 62 °C numa escala 0–110
+    expect(alturas('Temperatura')[0]).toBeCloseTo(60 - 62 * (60 / 110))
+  })
+
+  it('Temperatura: o destaque e o estado são os do componente mais quente', async () => {
+    await abrir({ get_metricas_gpu: gpuCom({ temperatura_c: 88 }) })
+    expect(card('Temperatura')).toHaveTextContent('88 °C')
+    expect(card('Temperatura')).toHaveTextContent('CPU62 °C')
+    expect(within(card('Temperatura')).getByRole('img', { name: 'Crítico' })).toBeInTheDocument()
+    expect(alturas('Temperatura')[0]).toBeCloseTo(60 - 88 * (60 / 110))
+  })
+
+  it('Temperatura: sem sensor nenhum, sem número nem curva', async () => {
+    await abrir({ get_metricas_cpu: cpuCom(null) })
+    expect(card('Temperatura')).toHaveTextContent('INDISPONÍVEL')
+    expect(card('Temperatura').querySelector('polyline')).toBeNull()
+    expect(card('CPU')).toHaveTextContent('Temp.Indisponível')
+  })
+
+  it('CPU: o estado segue os limiares, não é "Normal" fixo', async () => {
+    await abrir({ get_metricas_cpu: cpuCom(90) })
+    expect(within(card('CPU')).getByRole('img', { name: 'Crítico' })).toBeInTheDocument()
   })
 })

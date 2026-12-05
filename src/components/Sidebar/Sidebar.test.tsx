@@ -1,9 +1,23 @@
-import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { act, cleanup, render as renderizar, screen } from '@testing-library/react'
+import { invoke } from '@tauri-apps/api/core'
 import userEvent from '@testing-library/user-event'
 import { Sidebar } from './Sidebar'
+import { ProvedorMetricas } from '../../hooks/ProvedorMetricas'
+import { RESPOSTAS, responderComando } from '../../testes/respostas-tauri'
+
+vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }))
+
+const invokeMock = vi.mocked(invoke)
+
+// O rodapé lê as métricas do provedor
+const render = (tela: React.ReactElement) => renderizar(tela, { wrapper: ProvedorMetricas })
 
 describe('Sidebar', () => {
+  // Com chaves: função devolvida pelo beforeEach seria executada como limpeza
+  beforeEach(() => {
+    invokeMock.mockImplementation(() => new Promise(() => {}))
+  })
   it('renderiza sem erro', () => {
     const onNavigate = vi.fn()
     render(<Sidebar activeItem="visao-geral" onNavigate={onNavigate} />)
@@ -33,5 +47,44 @@ describe('Sidebar', () => {
 
     await usuario.click(screen.getByText('CPU'))
     expect(onNavigate).toHaveBeenCalledWith('cpu')
+  })
+})
+
+describe('Sidebar: rodapé', () => {
+  afterEach(() => cleanup())
+
+  const valor = (rotulo: string) => screen.getByText(rotulo).parentElement?.textContent
+
+  async function abrir() {
+    render(<Sidebar activeItem="visao-geral" onNavigate={vi.fn()} />)
+    await act(async () => {})
+  }
+
+  const todos = () => ['CPU T', 'GPU T', 'CPU %', 'GPU %'].map(valor)
+
+  it('diz "carregando" antes da primeira leitura', async () => {
+    invokeMock.mockImplementation(() => new Promise(() => {}))
+    await abrir()
+    expect(todos()).toEqual(['CPU TCarregando…', 'GPU TCarregando…', 'CPU %Carregando…', 'GPU %Carregando…'])
+  })
+
+  it('mostra a leitura real e diz o que o sistema não entrega', async () => {
+    invokeMock.mockImplementation(responderComando())
+    await abrir()
+    expect(todos()).toEqual(['CPU T62°C', 'GPU TIndisponível', 'CPU %55%', 'GPU %Indisponível'])
+  })
+
+  it('mostra a GPU quando há leitura, inclusive uso zero', async () => {
+    const gpu = { ...(RESPOSTAS['get_metricas_gpu'] as object), uso_pct: 0, temperatura_c: 48 }
+    invokeMock.mockImplementation(responderComando({ get_metricas_gpu: gpu }))
+    await abrir()
+    expect(valor('GPU T')).toBe('GPU T48°C')
+    expect(valor('GPU %')).toBe('GPU %0%')
+  })
+
+  it('diz "indisponível" quando a coleta falha', async () => {
+    invokeMock.mockImplementation(async () => Promise.reject('sem IPC'))
+    await abrir()
+    expect(todos()).toEqual(['CPU TIndisponível', 'GPU TIndisponível', 'CPU %Indisponível', 'GPU %Indisponível'])
   })
 })

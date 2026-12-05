@@ -29,11 +29,9 @@ export function Header({ title, lastUpdate }: HeaderProps) {
       <h1 className={styles.titulo}>{title}</h1>
 
       <div className={styles.acoes}>
-        {lastUpdate && (
-          <span className={styles.timestamp} aria-label="Última atualização">
-            {formatarHora(lastUpdate)}
-          </span>
-        )}
+        <span className={styles.timestamp} aria-label="Última atualização">
+          {lastUpdate ? formatarHora(lastUpdate) : 'Sem leitura'}
+        </span>
 
         <button
           className={styles.botaoTema}

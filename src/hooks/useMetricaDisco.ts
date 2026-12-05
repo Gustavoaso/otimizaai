@@ -21,6 +21,7 @@ export function useMetricaDisco(intervalo = 1000) {
   const [historico, setHistorico] = useState<number[]>([])
   const [carregado, setCarregado] = useState(false)
   const [erro, setErro] = useState(false)
+  const [lidoEm, setLidoEm] = useState<Date | null>(null)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   useEffect(() => {
@@ -28,6 +29,7 @@ export function useMetricaDisco(intervalo = 1000) {
       try {
         const lista = await invoke<MetricaDisco[]>('get_metricas_disco')
         setDiscos(lista)
+        setLidoEm(new Date())
         setCarregado(true)
         setErro(false)
 
@@ -56,5 +58,5 @@ export function useMetricaDisco(intervalo = 1000) {
     }
   }, [intervalo])
 
-  return { discos, principal, historico, carregado, erro }
+  return { discos, principal, historico, carregado, erro, lidoEm }
 }

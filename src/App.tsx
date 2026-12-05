@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Sidebar } from './components/Sidebar/Sidebar'
 import { Header } from './components/Header/Header'
 import { Dashboard } from './screens/Dashboard/Dashboard'
@@ -9,6 +9,7 @@ import { DetalheRam } from './screens/Detalhe/DetalheRam'
 import { DetalheDisco } from './screens/Detalhe/DetalheDisco'
 import { DetalheRede } from './screens/Detalhe/DetalheRede'
 import { ProvedorMetricas } from './hooks/ProvedorMetricas'
+import { useMetricas } from './hooks/metricas'
 import styles from './App.module.css'
 
 const TITULOS_TELA: Record<string, string> = {
@@ -31,35 +32,34 @@ const TELAS: Record<string, () => React.JSX.Element> = {
   configuracoes: Configuracoes,
 }
 
+// Horário da leitura mais recente que de fato respondeu, de qualquer métrica
+function Cabecalho({ titulo }: { titulo: string }) {
+  const horarios = Object.values(useMetricas()).flatMap(({ lidoEm }) => (lidoEm ? [lidoEm.getTime()] : []))
+  const ultima = horarios.length > 0 ? new Date(Math.max(...horarios)) : null
+
+  return <Header title={titulo} lastUpdate={ultima} />
+}
+
 function App() {
   const [itemAtivo, setItemAtivo] = useState('visao-geral')
-  const [ultimaAtualizacao, setUltimaAtualizacao] = useState<Date | null>(new Date())
-
-  useEffect(() => {
-    // Atualiza o timestamp a cada segundo para simular feed ao vivo
-    const intervalo = setInterval(() => {
-      setUltimaAtualizacao(new Date())
-    }, 1000)
-    return () => clearInterval(intervalo)
-  }, [])
 
   const titulo = TITULOS_TELA[itemAtivo] ?? 'Visão Geral'
 
   const Tela = TELAS[itemAtivo] ?? Dashboard
 
   return (
-    <div className={styles.appLayout}>
-      <Sidebar activeItem={itemAtivo} onNavigate={setItemAtivo} />
-      <main className={styles.conteudo}>
-        <Header title={titulo} lastUpdate={ultimaAtualizacao} />
-        <div className={styles.tela}>
-          {/* A coleta fica acima das telas: trocar de tela não interrompe o histórico */}
-          <ProvedorMetricas>
+    // A coleta fica acima de tudo: sidebar e cabeçalho leem o mesmo polling das telas
+    <ProvedorMetricas>
+      <div className={styles.appLayout}>
+        <Sidebar activeItem={itemAtivo} onNavigate={setItemAtivo} />
+        <main className={styles.conteudo}>
+          <Cabecalho titulo={titulo} />
+          <div className={styles.tela}>
             <Tela />
-          </ProvedorMetricas>
-        </div>
-      </main>
-    </div>
+          </div>
+        </main>
+      </div>
+    </ProvedorMetricas>
   )
 }
 

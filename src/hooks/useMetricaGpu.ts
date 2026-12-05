@@ -16,7 +16,9 @@ const HISTORICO_MAX = 60
 export function useMetricaGpu(intervalo = 1000) {
   const [metrica, setMetrica] = useState<MetricaGpu | null>(null)
   const [historico, setHistorico] = useState<number[]>([])
+  const [historicoTemp, setHistoricoTemp] = useState<number[]>([])
   const [erro, setErro] = useState(false)
+  const [lidoEm, setLidoEm] = useState<Date | null>(null)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   useEffect(() => {
@@ -24,9 +26,13 @@ export function useMetricaGpu(intervalo = 1000) {
       try {
         const m = await invoke<MetricaGpu>('get_metricas_gpu')
         setMetrica(m)
+        setLidoEm(new Date())
         setErro(false)
+        const temp = m.temperatura_c
+        setHistoricoTemp(prev => (temp == null ? [] : [...prev.slice(-(HISTORICO_MAX - 1)), temp]))
         // uso_pct pode ser null quando sysinfo não expõe o dado (Fase 4 integra nvml/Metal)
-        setHistorico(prev => [...prev.slice(-(HISTORICO_MAX - 1)), m.uso_pct ?? 0])
+        // Sem leitura não há ponto: zero seria um valor inventado, e a curva recomeça depois
+        setHistorico(prev => (m.uso_pct == null ? [] : [...prev.slice(-(HISTORICO_MAX - 1)), m.uso_pct]))
         // No histórico só entra o que o sistema entregou de fato
         if (m.uso_pct != null) registrarMetrica('gpu_uso', m.uso_pct)
         if (m.temperatura_c != null) registrarMetrica('gpu_temp', m.temperatura_c)
@@ -43,5 +49,5 @@ export function useMetricaGpu(intervalo = 1000) {
     }
   }, [intervalo])
 
-  return { metrica, historico, erro }
+  return { metrica, historico, historicoTemp, erro, lidoEm }
 }

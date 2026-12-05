@@ -22,8 +22,15 @@ interface Props {
   disco: MetricaDisco | null
 }
 
-export function useHealthScore({ cpu, gpu, ram, disco }: Props) {
-  const [health, setHealth] = useState<ResultadoHealth | null>(null)
+interface EstadoHealth {
+  health: ResultadoHealth | null
+  erro: boolean // o cálculo foi pedido e não respondeu
+}
+
+const SEM_SCORE: EstadoHealth = { health: null, erro: false }
+
+export function useHealthScore({ cpu, gpu, ram, disco }: Props): EstadoHealth {
+  const [estado, setEstado] = useState(SEM_SCORE)
 
   useEffect(() => {
     if (!cpu || !ram || !disco) return
@@ -36,14 +43,10 @@ export function useHealthScore({ cpu, gpu, ram, disco }: Props) {
         disco_uso: disco.uso_pct,
       },
     })
-      .then(setHealth)
-      .catch(() => {
-        // Rust indisponível — calcular no frontend como fallback
-        // PREMISSA: score fixo 85 quando backend indisponível (melhor do que mostrar erro)
-        const score = 85
-        setHealth({ score, status: 'Ok', cpu_score: 100, gpu_score: 100, ram_score: 100, disco_score: 100, rede_score: 100 })
-      })
+      .then((health) => setEstado({ health, erro: false }))
+      .catch(() => setEstado({ health: null, erro: true }))
   }, [cpu, gpu, ram, disco])
 
-  return health
+  // Sem as leituras obrigatórias, um score anterior não vale mais
+  return cpu && ram && disco ? estado : SEM_SCORE
 }

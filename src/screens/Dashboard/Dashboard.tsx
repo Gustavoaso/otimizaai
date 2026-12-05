@@ -1,21 +1,11 @@
 import { Cpu, Monitor, MemoryStick, HardDrive, Network, Thermometer } from 'lucide-react'
-import { MetricCard } from '../../components/MetricCard/MetricCard'
-import { topoDaEscala } from '../../components/Detalhe/regras-detalhe'
+import { MetricCard, type StatusMetrica } from '../../components/MetricCard/MetricCard'
+import { LIMIARES, nivelDe, topoDaEscala } from '../../components/Detalhe/regras-detalhe'
 import { useMetricas } from '../../hooks/metricas'
 import { paraMbps } from '../../hooks/useMetricaRede'
-import { useHealthScore } from '../../hooks/useHealthScore'
+import { useHealthScore, type ResultadoHealth } from '../../hooks/useHealthScore'
+import { CARREGANDO, INDISPONIVEL, leituraAtual, textoSemLeitura } from '../../hooks/leitura'
 import styles from './Dashboard.module.css'
-
-// Gera pontos aleatórios num intervalo — PREMISSA: dados estáticos para métricas ainda sem coleta Rust
-function gerarPontos(qtd: number, min: number, max: number): number[] {
-  return Array.from({ length: qtd }, () => Math.floor(Math.random() * (max - min + 1)) + min)
-}
-const DADOS_CPU_PLACEHOLDER = gerarPontos(60, 60, 80)
-const DADOS_GPU = gerarPontos(60, 45, 70)
-const DADOS_RAM = gerarPontos(60, 70, 85)
-const DADOS_DISCO = gerarPontos(60, 30, 50)
-const DADOS_REDE_PLACEHOLDER = gerarPontos(60, 20, 60)
-const DADOS_TEMP = gerarPontos(60, 65, 78)
 
 const COR_STATUS: Record<string, string> = {
   Ok: 'var(--accent)',
@@ -23,12 +13,10 @@ const COR_STATUS: Record<string, string> = {
   Crit: '#F44336',
 }
 
-function HealthScoreRing({ pontuacao, status }: { pontuacao: number; status: string }) {
+// Sem pontuação o anel fica só com a trilha: nem arco, nem número
+function HealthScoreRing({ health, semScore }: { health: ResultadoHealth | null; semScore: string }) {
   const raio = 46
   const circunferencia = 2 * Math.PI * raio
-  const progresso = (pontuacao / 100) * circunferencia
-  const offset = circunferencia - progresso
-  const cor = COR_STATUS[status] ?? 'var(--accent)'
 
   return (
     <div className={styles.healthScoreContainer}>
@@ -36,7 +24,11 @@ function HealthScoreRing({ pontuacao, status }: { pontuacao: number; status: str
         width={120}
         height={120}
         viewBox="0 0 120 120"
-        aria-label={`Health Score: ${pontuacao} de 100 — Status: ${status}`}
+        aria-label={
+          health
+            ? `Health Score: ${health.score} de 100 — Status: ${health.status}`
+            : `Health Score: ${semScore === CARREGANDO ? 'carregando' : 'indisponível'}`
+        }
         role="img"
       >
         {/* Trilha de fundo */}
@@ -48,31 +40,35 @@ function HealthScoreRing({ pontuacao, status }: { pontuacao: number; status: str
           stroke="var(--track)"
           strokeWidth={6}
         />
-        {/* Arco de progresso */}
-        <circle
-          cx={60}
-          cy={60}
-          r={raio}
-          fill="none"
-          stroke={cor}
-          strokeWidth={6}
-          strokeLinecap="round"
-          strokeDasharray={circunferencia}
-          strokeDashoffset={offset}
-          transform="rotate(-90 60 60)"
-        />
-        {/* Número central */}
-        <text
-          x={60}
-          y={56}
-          textAnchor="middle"
-          dominantBaseline="auto"
-          fill={cor}
-          fontFamily="var(--font-display)"
-          fontSize={28}
-        >
-          {pontuacao}
-        </text>
+        {health && (
+          <>
+            {/* Arco de progresso */}
+            <circle
+              cx={60}
+              cy={60}
+              r={raio}
+              fill="none"
+              stroke={COR_STATUS[health.status]}
+              strokeWidth={6}
+              strokeLinecap="round"
+              strokeDasharray={circunferencia}
+              strokeDashoffset={circunferencia * (1 - health.score / 100)}
+              transform="rotate(-90 60 60)"
+            />
+            {/* Número central */}
+            <text
+              x={60}
+              y={56}
+              textAnchor="middle"
+              dominantBaseline="auto"
+              fill={COR_STATUS[health.status]}
+              fontFamily="var(--font-display)"
+              fontSize={28}
+            >
+              {health.score}
+            </text>
+          </>
+        )}
         {/* Label abaixo */}
         <text
           x={60}
@@ -98,65 +94,92 @@ const ROTULO_STATUS: Record<string, string> = {
   Crit: 'Sistema crítico',
 }
 
+// RN14: causa e ação. Enquanto falta a primeira leitura, é só espera
+function descreverSemScore(coletaFalhou: boolean, calculoFalhou: boolean) {
+  if (coletaFalhou) return 'Health Score indisponível: a coleta de métricas não respondeu. Feche e abra o app.'
+  if (calculoFalhou) return 'Health Score indisponível: o cálculo não respondeu. Feche e abra o app.'
+  return null
+}
+
+const celsius = (valor: number | null | undefined, semLeitura: string) =>
+  valor == null ? semLeitura : `${valor.toFixed(0)} °C`
+
 export function Dashboard() {
   const { cpu, gpu, ram, disco, rede } = useMetricas()
-  const { metrica: metricaCpu, historico: historicoCpu } = cpu
-  const { metrica: metricaGpu, historico: historicoGpu } = gpu
-  const { metrica: metricaRam, historico: historicoRam } = ram
-  const { principal: discoPrincipal, historico: historicoDisco } = disco
-  const { principal: redePrincipal, historicoDown: historicoRedeDown } = rede
+  // null = sem leitura atual (ainda carregando ou coleta falhando)
+  const metricaCpu = leituraAtual(cpu.metrica, cpu.erro)
+  const metricaGpu = leituraAtual(gpu.metrica, gpu.erro)
+  const metricaRam = leituraAtual(ram.metrica, ram.erro)
+  const discoPrincipal = leituraAtual(disco.principal, disco.erro)
+  const redePrincipal = leituraAtual(rede.principal, rede.erro)
+  const semCpu = textoSemLeitura(cpu.metrica !== null, cpu.erro)
+  const semGpu = textoSemLeitura(gpu.metrica !== null, gpu.erro)
+  const semRam = textoSemLeitura(ram.metrica !== null, ram.erro)
+  const semDisco = textoSemLeitura(disco.carregado, disco.erro)
+  const semRede = textoSemLeitura(rede.carregado, rede.erro)
 
-  const health = useHealthScore({ cpu: metricaCpu, gpu: metricaGpu, ram: metricaRam, disco: discoPrincipal })
-  const healthScore = health?.score ?? 85
-  const healthStatus = health?.status ?? 'Ok'
+  const { health, erro: erroCalculo } = useHealthScore({
+    cpu: metricaCpu,
+    gpu: metricaGpu,
+    ram: metricaRam,
+    disco: discoPrincipal,
+  })
+  // Sem CPU, RAM ou disco não há cálculo (a GPU é opcional no health.rs)
+  const coletaFalhou = cpu.erro || ram.erro || disco.erro || (disco.carregado && !disco.principal)
+  const motivoSemScore = descreverSemScore(coletaFalhou, erroCalculo)
+  const semScore = motivoSemScore ? INDISPONIVEL : CARREGANDO
 
-  // Derivações de exibição a partir da métrica real (ou placeholder se Rust não disponível)
-  const cpuValue = metricaCpu ? `${metricaCpu.uso_total.toFixed(0)}%` : '—'
-  const cpuFreq = metricaCpu ? `${metricaCpu.frequencia_mhz} MHz` : '—'
-  const cpuTemp = metricaCpu
-    ? `${metricaCpu.temperatura_c?.toFixed(0) ?? '—'} °C`
-    : '—'
-  const cpuChartData = historicoCpu.length > 0 ? historicoCpu : DADOS_CPU_PLACEHOLDER
+  // CPU: vale o pior entre uso e temperatura, como na RN04
+  const niveisCpu = metricaCpu
+    ? [nivelDe(metricaCpu.uso_total, LIMIARES.cpuUso), nivelDe(metricaCpu.temperatura_c, LIMIARES.temperatura)]
+    : []
+  const cpuStatus: StatusMetrica = !metricaCpu
+    ? 'sem-leitura'
+    : (['crit', 'warn'] as const).find((nivel) => niveisCpu.includes(nivel)) ?? 'ok'
 
-  // Derivações de exibição a partir da métrica RAM real (ou placeholder se Rust não disponível)
-  const ramValue = metricaRam ? `${(metricaRam.usada_mb / 1024).toFixed(1)} GB` : '—'
-  const ramStatus = metricaRam
-    ? metricaRam.uso_pct > 90
-      ? 'crit' as const
+  // GPU não tem limiar de uso: o estado vem da temperatura, se houver
+  const gpuStatus: StatusMetrica =
+    nivelDe(metricaGpu?.temperatura_c, LIMIARES.temperatura) ?? (metricaGpu?.uso_pct != null ? 'info' : 'sem-leitura')
+
+  const ramStatus: StatusMetrica = !metricaRam
+    ? 'sem-leitura'
+    : metricaRam.uso_pct > 90
+      ? 'crit'
       : metricaRam.uso_pct > 75
-        ? 'warn' as const
-        : 'ok' as const
-    : 'ok' as const
-  const ramChartData = historicoRam.length > 0 ? historicoRam : DADOS_RAM
+        ? 'warn'
+        : 'ok'
 
-  // Derivações de exibição a partir da métrica GPU real (ou placeholder se Rust não disponível)
-  const gpuValue = metricaGpu?.uso_pct != null ? `${metricaGpu.uso_pct.toFixed(0)}%` : '—'
-  const gpuTemp = metricaGpu?.temperatura_c != null ? `${metricaGpu.temperatura_c.toFixed(0)} °C` : '—'
-  const gpuNome = metricaGpu?.nome ?? null
-  const gpuChartData = historicoGpu.length > 0 ? historicoGpu : DADOS_GPU
+  const discoStatus: StatusMetrica =
+    !discoPrincipal || discoPrincipal.saude === 'Desconhecido'
+      ? 'sem-leitura'
+      : discoPrincipal.saude === 'Crit'
+        ? 'crit'
+        : discoPrincipal.saude === 'Warn'
+          ? 'warn'
+          : 'ok'
 
-  // Derivações de exibição a partir da métrica Disco real (ou placeholder se Rust não disponível)
-  const discoValue = discoPrincipal ? `${discoPrincipal.usado_gb.toFixed(0)} GB` : '—'
-  const discoStatus = discoPrincipal
-    ? discoPrincipal.saude === 'Crit'
-      ? 'crit' as const
-      : discoPrincipal.saude === 'Warn'
-        ? 'warn' as const
-        : 'ok' as const
-    : 'ok' as const
-  const discoChartData = historicoDisco.length > 0 ? historicoDisco : DADOS_DISCO
+  // Card Temperatura: número, estado e curva são do componente mais quente com leitura
+  const [maisQuente] = [
+    { temperatura: metricaCpu?.temperatura_c, historico: cpu.historicoTemp },
+    { temperatura: metricaGpu?.temperatura_c, historico: gpu.historicoTemp },
+  ]
+    .flatMap(({ temperatura, historico }) => (temperatura == null ? [] : [{ temperatura, historico }]))
+    .sort((a, b) => b.temperatura - a.temperatura)
+  const semTemperatura = semCpu === CARREGANDO || semGpu === CARREGANDO ? CARREGANDO : INDISPONIVEL
 
   // Rede não tem teto fixo (Mbps): a escala acompanha o maior valor da janela
-  const redeChartData = historicoRedeDown.length > 0 ? historicoRedeDown : DADOS_REDE_PLACEHOLDER
+  const redeChartData = redePrincipal ? rede.historicoDown : []
 
   return (
     <div className={styles.dashboard}>
       {/* Health Score + título */}
       <div className={styles.topoSaude}>
-        <HealthScoreRing pontuacao={healthScore} status={healthStatus} />
+        <HealthScoreRing health={health} semScore={semScore} />
         <div className={styles.infoSaude}>
-          <span className={styles.saudeLabel}>{ROTULO_STATUS[healthStatus] ?? 'Sistema saudável'}</span>
-          <span className={styles.saudeDesc}>Score calculado em tempo real</span>
+          <span className={styles.saudeLabel}>{health ? ROTULO_STATUS[health.status] : semScore}</span>
+          <span className={styles.saudeDesc}>
+            {health ? 'Score calculado em tempo real' : motivoSemScore ?? 'Aguardando as primeiras leituras.'}
+          </span>
         </div>
       </div>
 
@@ -164,70 +187,74 @@ export function Dashboard() {
       <div className={styles.grid}>
         <MetricCard
           label="CPU"
-          value={cpuValue}
-          status="ok"
+          value={metricaCpu ? `${metricaCpu.uso_total.toFixed(0)}%` : semCpu}
+          status={cpuStatus}
           icon={<Cpu size={16} strokeWidth={1.5} />}
-          chartData={cpuChartData}
+          chartData={metricaCpu ? cpu.historico : []}
           subValues={[
-            { label: 'Freq.', value: cpuFreq },
-            { label: 'Temp.', value: cpuTemp },
+            {
+              label: 'Freq.',
+              value: !metricaCpu ? semCpu : metricaCpu.frequencia_mhz > 0 ? `${metricaCpu.frequencia_mhz} MHz` : INDISPONIVEL,
+            },
+            { label: 'Temp.', value: celsius(metricaCpu?.temperatura_c, semCpu) },
           ]}
         />
         <MetricCard
           label="GPU"
-          value={gpuValue}
-          status="ok"
+          value={metricaGpu?.uso_pct != null ? `${metricaGpu.uso_pct.toFixed(0)}%` : semGpu}
+          status={gpuStatus}
           icon={<Monitor size={16} strokeWidth={1.5} />}
-          chartData={gpuChartData}
+          chartData={metricaGpu ? gpu.historico : []}
           subValues={[
-            ...(gpuNome ? [{ label: 'Modelo', value: gpuNome }] : []),
-            { label: 'Temp.', value: gpuTemp },
+            ...(metricaGpu?.nome ? [{ label: 'Modelo', value: metricaGpu.nome }] : []),
+            { label: 'Temp.', value: celsius(metricaGpu?.temperatura_c, semGpu) },
           ]}
         />
         <MetricCard
           label="RAM"
-          value={ramValue}
+          value={metricaRam ? `${(metricaRam.usada_mb / 1024).toFixed(1)} GB` : semRam}
           status={ramStatus}
           icon={<MemoryStick size={16} strokeWidth={1.5} />}
-          chartData={ramChartData}
+          chartData={metricaRam ? ram.historico : []}
           subValues={[
-            { label: 'Uso', value: metricaRam ? `${metricaRam.uso_pct.toFixed(0)}%` : '—' },
-            { label: 'Swap', value: metricaRam ? `${metricaRam.swap_usada_mb} MB` : '—' },
+            { label: 'Uso', value: metricaRam ? `${metricaRam.uso_pct.toFixed(0)}%` : semRam },
+            { label: 'Swap', value: metricaRam ? `${metricaRam.swap_usada_mb} MB` : semRam },
           ]}
         />
         <MetricCard
           label="Disco"
-          value={discoValue}
+          value={discoPrincipal ? `${discoPrincipal.usado_gb.toFixed(0)} GB` : semDisco}
           status={discoStatus}
           icon={<HardDrive size={16} strokeWidth={1.5} />}
-          chartData={discoChartData}
+          chartData={discoPrincipal ? disco.historico : []}
           subValues={[
-            { label: 'Total', value: discoPrincipal ? `${discoPrincipal.total_gb.toFixed(0)} GB` : '—' },
-            { label: 'Tipo', value: discoPrincipal?.tipo ?? '—' },
-            { label: 'Montagem', value: discoPrincipal?.ponto_montagem ?? '—' },
+            { label: 'Total', value: discoPrincipal ? `${discoPrincipal.total_gb.toFixed(0)} GB` : semDisco },
+            { label: 'Tipo', value: discoPrincipal?.tipo ?? semDisco },
+            { label: 'Montagem', value: discoPrincipal?.ponto_montagem ?? semDisco },
           ]}
         />
         <MetricCard
           label="Rede"
-          value={redePrincipal ? `↓ ${paraMbps(redePrincipal.down_bps).toFixed(1)} Mbps` : '—'}
-          status="info"
+          value={redePrincipal ? `↓ ${paraMbps(redePrincipal.down_bps).toFixed(1)} Mbps` : semRede}
+          status={redePrincipal ? 'info' : 'sem-leitura'}
           icon={<Network size={16} strokeWidth={1.5} />}
           chartData={redeChartData}
           maximo={topoDaEscala(Math.max(...redeChartData))}
           subValues={[
-            { label: 'Upload', value: redePrincipal ? `↑ ${paraMbps(redePrincipal.up_bps).toFixed(1)} Mbps` : '—' },
-            { label: 'Interface', value: redePrincipal?.interface ?? '—' },
+            { label: 'Upload', value: redePrincipal ? `↑ ${paraMbps(redePrincipal.up_bps).toFixed(1)} Mbps` : semRede },
+            { label: 'Interface', value: redePrincipal?.interface ?? semRede },
           ]}
         />
         <MetricCard
           label="Temperatura"
-          value="71 °C"
-          status="warn"
+          value={celsius(maisQuente?.temperatura, semTemperatura)}
+          status={nivelDe(maisQuente?.temperatura, LIMIARES.temperatura) ?? 'sem-leitura'}
           icon={<Thermometer size={16} strokeWidth={1.5} />}
-          chartData={DADOS_TEMP}
+          chartData={maisQuente?.historico ?? []}
+          maximo={110}
           subValues={[
-            { label: 'CPU', value: '71 °C' },
-            { label: 'GPU', value: '65 °C' },
+            { label: 'CPU', value: celsius(metricaCpu?.temperatura_c, semCpu) },
+            { label: 'GPU', value: celsius(metricaGpu?.temperatura_c, semGpu) },
           ]}
         />
       </div>

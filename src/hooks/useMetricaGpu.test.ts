@@ -29,7 +29,7 @@ describe('useMetricaGpu', () => {
     expect(result.current.historico[0]).toBe(58.0)
   })
 
-  it('retorna 0 no histórico quando uso_pct é null', async () => {
+  it('não põe zero no histórico quando uso_pct é null', async () => {
     const { invoke } = await import('@tauri-apps/api/core')
     vi.mocked(invoke).mockResolvedValueOnce({
       uso_pct: null,
@@ -40,7 +40,7 @@ describe('useMetricaGpu', () => {
     })
 
     const { result } = renderHook(() => useMetricaGpu(10000))
-    await waitFor(() => expect(result.current.historico.length).toBeGreaterThan(0))
-    expect(result.current.historico[0]).toBe(0)
+    await waitFor(() => expect(result.current.metrica).not.toBeNull())
+    expect(result.current.historico).toEqual([])
   })
 })

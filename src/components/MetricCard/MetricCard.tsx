@@ -1,7 +1,7 @@
 import { AreaSvg } from '../AreaSvg/AreaSvg'
 import styles from './MetricCard.module.css'
 
-type StatusMetrica = 'ok' | 'warn' | 'crit' | 'info'
+export type StatusMetrica = 'ok' | 'warn' | 'crit' | 'info' | 'sem-leitura'
 
 interface MetricCardProps {
   label: string
@@ -18,6 +18,7 @@ const COR_STATUS: Record<StatusMetrica, string> = {
   warn: 'var(--warn)',
   crit: 'var(--crit)',
   info: 'var(--info)',
+  'sem-leitura': 'var(--text-secondary)',
 }
 
 const LABEL_STATUS: Record<StatusMetrica, string> = {
@@ -25,6 +26,7 @@ const LABEL_STATUS: Record<StatusMetrica, string> = {
   warn: 'Atenção',
   crit: 'Crítico',
   info: 'Info',
+  'sem-leitura': 'Sem leitura',
 }
 
 function GraficoArea({ dados, corStatus, maximo }: { dados: number[]; corStatus: string; maximo: number }) {

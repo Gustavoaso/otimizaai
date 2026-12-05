@@ -12,7 +12,7 @@ Tauri 2 + React 19 + TypeScript strict + Vite · Rust (stable) com `sysinfo` 0.3
 src/                 UI
   components/        Sidebar, Header, MetricCard, Detalhe (e regras), AreaSvg, GraficoHistorico
   screens/           Dashboard, Configuracoes, Detalhe (CPU, GPU, RAM, Disco, Rede)
-  hooks/             useMetrica{Cpu,Gpu,Ram,Disco,Rede}, ProvedorMetricas, useHistorico, useSerieHistorica, useHealthScore
+  hooks/             useMetrica{Cpu,Gpu,Ram,Disco,Rede}, ProvedorMetricas, leitura (carregando/indisponível), useHistorico, useSerieHistorica, useHealthScore
   tokens/theme.ts    tokens visuais (ver visual.md)
 src-tauri/src/
   coleta/            cpu, gpu, ram, disco, rede (uma coleta por módulo)
@@ -33,13 +33,13 @@ src-tauri/tests/fixtures/    dados fictícios (1440 pontos, 1/min, 24 h)
 - Estado compartilhado (`EstadoColeta`): `System`, `Components`, estado de rede e conexão SQLite, cada um em `Mutex`. Lock com `unwrap_or_else(|e| e.into_inner())` para sobreviver a pânico em outra thread.
 - Disco cria `Disks` a cada chamada (sem estado compartilhado).
 - Histórico: tabela `metricas` (timestamp, tipo, valor, json_extra) em `app_data_dir()/otimizaai_historico.db` (cai para arquivo local se o diretório faltar). `purgar_antigos(86_400)` roda ao iniciar o app (RN02). `registrar_metrica` rejeita `tipo` com mais de 64 bytes.
-- Health Score: `health.rs`, command `calcular_health_score`; o hook recalcula quando CPU/GPU/RAM/Disco mudam. Se o Rust estiver indisponível, usa fallback 85/Ok. Estado exibido por cor e texto (RN13).
+- Health Score: `health.rs`, command `calcular_health_score`; o hook recalcula quando CPU/GPU/RAM/Disco mudam. Sem as leituras de CPU, RAM e disco, ou se o cálculo falhar, não há score: a tela diz "Carregando…" ou "Indisponível". Estado exibido por cor e texto (RN13).
 - Alertas: o plugin de notificação está registrado em `lib.rs`; ainda não há chamada na UI.
 
 ## Limitações atuais
 
 - GPU: uso, VRAM e nome ficam `None` (`sysinfo` não expõe); S.M.A.R.T. é derivado do % de uso (Crit ≥ 95, Warn ≥ 80). Reais na Fase 4.
-- Temperatura via `sysinfo::Components`, melhor esforço; ausente vira "—" com texto.
+- Temperatura via `sysinfo::Components`, melhor esforço; ausente vira "Indisponível" no Dashboard, no rodapé e nas telas de detalhe.
 - Rede: loopback só é filtrado se `lo*` sem tráfego recebido.
 - Janela do WebView sem CSP (`"csp": null` em `tauri.conf.json`), por decisão do dono (D-011).
 - Segurança: serviço privilegiado separado da UI via IPC; a UI não escala privilégio.

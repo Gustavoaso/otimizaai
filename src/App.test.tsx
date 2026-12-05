@@ -55,6 +55,24 @@ describe('App', () => {
     expect(screen.getByRole('heading', { level: 2, name: secao })).toBeInTheDocument()
   })
 
+  it('não mostra horário de atualização sem nenhuma leitura', async () => {
+    invokeMock.mockImplementation(async () => Promise.reject('sem IPC'))
+    render(<App />)
+    await act(() => vi.advanceTimersByTimeAsync(3000))
+    expect(screen.getByLabelText('Última atualização')).toHaveTextContent('Sem leitura')
+  })
+
+  it('o horário é o da última leitura que respondeu, e para se a coleta parar', async () => {
+    vi.setSystemTime(new Date(2026, 0, 1, 12, 0, 0))
+    render(<App />)
+    await act(() => vi.advanceTimersByTimeAsync(1000))
+    expect(screen.getByLabelText('Última atualização')).toHaveTextContent('12:00:01')
+
+    invokeMock.mockImplementation(async () => Promise.reject('sem IPC'))
+    await act(() => vi.advanceTimersByTimeAsync(3000))
+    expect(screen.getByLabelText('Última atualização')).toHaveTextContent('12:00:01')
+  })
+
   it('continua gravando o histórico fora da Visão Geral', async () => {
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Configurações' }))

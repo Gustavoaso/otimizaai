@@ -66,7 +66,7 @@ describe('useHealthScore', () => {
     const { result } = renderHook(() =>
       useHealthScore({ cpu: null, gpu: null, ram: null, disco: null })
     )
-    expect(result.current).toBeNull()
+    expect(result.current.health).toBeNull()
   })
 
   it('retorna null quando apenas cpu está ausente', () => {
@@ -74,7 +74,7 @@ describe('useHealthScore', () => {
     const { result } = renderHook(() =>
       useHealthScore({ cpu: null, gpu: GPU_MOCK, ram: RAM_MOCK, disco: DISCO_MOCK })
     )
-    expect(result.current).toBeNull()
+    expect(result.current.health).toBeNull()
   })
 
   it('retorna resultado do invoke quando todos os dados estão disponíveis', async () => {
@@ -82,20 +82,29 @@ describe('useHealthScore', () => {
     const { result } = renderHook(() =>
       useHealthScore({ cpu: CPU_MOCK, gpu: GPU_MOCK, ram: RAM_MOCK, disco: DISCO_MOCK })
     )
-    await waitFor(() => expect(result.current).not.toBeNull())
-    expect(result.current?.score).toBe(92)
-    expect(result.current?.status).toBe('Ok')
-    expect(result.current?.cpu_score).toBe(100)
+    await waitFor(() => expect(result.current.health).not.toBeNull())
+    expect(result.current.health?.score).toBe(92)
+    expect(result.current.health?.status).toBe('Ok')
+    expect(result.current.health?.cpu_score).toBe(100)
   })
 
-  it('usa fallback quando invoke rejeita', async () => {
+  it('não inventa score quando o cálculo falha', async () => {
     invocarMock.mockRejectedValue(new Error('Rust indisponível'))
     const { result } = renderHook(() =>
       useHealthScore({ cpu: CPU_MOCK, gpu: GPU_MOCK, ram: RAM_MOCK, disco: DISCO_MOCK })
     )
-    await waitFor(() => expect(result.current).not.toBeNull())
-    // Fallback retorna score 85 e status Ok
-    expect(result.current?.score).toBe(85)
-    expect(result.current?.status).toBe('Ok')
+    await waitFor(() => expect(result.current.erro).toBe(true))
+    expect(result.current.health).toBeNull()
+  })
+
+  it('descarta o score quando uma leitura obrigatória some', async () => {
+    invocarMock.mockResolvedValue(RESULTADO_SAUDE)
+    const completo = { cpu: CPU_MOCK, gpu: GPU_MOCK, ram: RAM_MOCK, disco: DISCO_MOCK }
+    const { result, rerender } = renderHook((entrada) => useHealthScore(entrada), {
+      initialProps: completo as Parameters<typeof useHealthScore>[0],
+    })
+    await waitFor(() => expect(result.current.health).not.toBeNull())
+    rerender({ ...completo, ram: null })
+    expect(result.current.health).toBeNull()
   })
 })

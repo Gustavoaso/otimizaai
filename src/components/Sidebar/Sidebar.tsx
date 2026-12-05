@@ -7,6 +7,8 @@ import {
   Network,
   Settings,
 } from 'lucide-react'
+import { useMetricas } from '../../hooks/metricas'
+import { leituraAtual, textoSemLeitura } from '../../hooks/leitura'
 import styles from './Sidebar.module.css'
 
 interface NavItem {
@@ -46,6 +48,35 @@ function NavItemButton({ item, active, onNavigate }: { item: NavItem; active: bo
       <span className={styles.navIcon}>{item.icon}</span>
       <span className={styles.navLabel}>{item.label}</span>
     </button>
+  )
+}
+
+// Rodapé fixo com temperatura e carga de CPU/GPU (docs/regras-de-negocio.md, Telas)
+function RodapeMetricas() {
+  const { cpu, gpu } = useMetricas()
+  const metricaCpu = leituraAtual(cpu.metrica, cpu.erro)
+  const metricaGpu = leituraAtual(gpu.metrica, gpu.erro)
+  const semCpu = textoSemLeitura(cpu.metrica !== null, cpu.erro)
+  const semGpu = textoSemLeitura(gpu.metrica !== null, gpu.erro)
+  const formatar = (valor: number | null | undefined, unidade: string, semLeitura: string) =>
+    valor == null ? semLeitura : `${valor.toFixed(0)}${unidade}`
+
+  const itens = [
+    { rotulo: 'CPU T', valor: formatar(metricaCpu?.temperatura_c, '°C', semCpu) },
+    { rotulo: 'GPU T', valor: formatar(metricaGpu?.temperatura_c, '°C', semGpu) },
+    { rotulo: 'CPU %', valor: formatar(metricaCpu?.uso_total, '%', semCpu) },
+    { rotulo: 'GPU %', valor: formatar(metricaGpu?.uso_pct, '%', semGpu) },
+  ]
+
+  return (
+    <div className={styles.footer}>
+      {itens.map(({ rotulo, valor }) => (
+        <div key={rotulo} className={styles.footerMetrica}>
+          <span className={styles.footerLabel}>{rotulo}</span>
+          <span className={styles.footerValor}>{valor}</span>
+        </div>
+      ))}
+    </div>
   )
 }
 
@@ -90,26 +121,7 @@ export function Sidebar({ activeItem, onNavigate }: SidebarProps) {
         ))}
       </nav>
 
-      {/* Footer strip com métricas estáticas */}
-      <div className={styles.footer}>
-        <div className={styles.footerMetrica}>
-          <span className={styles.footerLabel}>CPU T</span>
-          {/* PREMISSA: valores estáticos até a etapa 3 implementar coleta real */}
-          <span className={styles.footerValor}>71°C</span>
-        </div>
-        <div className={styles.footerMetrica}>
-          <span className={styles.footerLabel}>GPU T</span>
-          <span className={styles.footerValor}>65°C</span>
-        </div>
-        <div className={styles.footerMetrica}>
-          <span className={styles.footerLabel}>CPU %</span>
-          <span className={styles.footerValor}>72%</span>
-        </div>
-        <div className={styles.footerMetrica}>
-          <span className={styles.footerLabel}>GPU %</span>
-          <span className={styles.footerValor}>58%</span>
-        </div>
-      </div>
+      <RodapeMetricas />
     </aside>
   )
 }

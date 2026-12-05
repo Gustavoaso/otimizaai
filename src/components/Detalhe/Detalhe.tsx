@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Nivel } from './regras-detalhe'
+import { INDISPONIVEL } from '../../hooks/leitura'
 import styles from './Detalhe.module.css'
 
 export const ROTULO_NIVEL: Record<Nivel, string> = { ok: 'Normal', warn: 'Atenção', crit: 'Crítico' }
@@ -9,8 +10,6 @@ export const COR_NIVEL: Record<Nivel, string> = {
   warn: 'var(--warn)',
   crit: 'var(--crit)',
 }
-
-export const INDISPONIVEL = 'Indisponível'
 
 interface TelaDetalheProps {
   carregado: boolean
