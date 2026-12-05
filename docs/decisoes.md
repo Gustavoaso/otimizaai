@@ -97,3 +97,9 @@
 **Decisão:** sem leitura, "Carregando…" ou "Indisponível"; sem CPU, RAM ou disco o Health Score não mostra número; card Temperatura usa o componente mais quente; o estado aparece em texto visível (`aria-label` sozinho não conta).
 **Descartado:** score 85 de reserva, curvas de exemplo, estado só por cor.
 **Afeta:** 0be50c2, 1cdce55 · `Dashboard.tsx`, `Sidebar.tsx`, `MetricCard.tsx`, `docs/arquitetura.md`.
+
+## D-016 · 2026-12-05 · dono · aprovada
+**Contexto:** o uso da GPU nunca era lido e contava como saudável no Health Score.
+**Decisão:** ler o uso da GPU agora (antecipado da Fase 4). No macOS, direto pelo IOKit com `core-foundation`; vale o primeiro acelerador que informa uso; fora de 0–100 é "sem leitura". No Windows continua sem leitura.
+**Descartado:** abrir `ioreg` a cada segundo; crate de IOKit.
+**Afeta:** 66d81f9 · `coleta/gpu.rs`, `coleta/gpu_macos.rs`.
