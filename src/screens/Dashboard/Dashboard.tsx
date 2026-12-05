@@ -1,5 +1,6 @@
 import { Cpu, Monitor, MemoryStick, HardDrive, Network, Thermometer } from 'lucide-react'
 import { MetricCard } from '../../components/MetricCard/MetricCard'
+import { topoDaEscala } from '../../components/Detalhe/regras-detalhe'
 import { useMetricas } from '../../hooks/metricas'
 import { paraMbps } from '../../hooks/useMetricaRede'
 import { useHealthScore } from '../../hooks/useHealthScore'
@@ -145,6 +146,9 @@ export function Dashboard() {
     : 'ok' as const
   const discoChartData = historicoDisco.length > 0 ? historicoDisco : DADOS_DISCO
 
+  // Rede não tem teto fixo (Mbps): a escala acompanha o maior valor da janela
+  const redeChartData = historicoRedeDown.length > 0 ? historicoRedeDown : DADOS_REDE_PLACEHOLDER
+
   return (
     <div className={styles.dashboard}>
       {/* Health Score + título */}
@@ -208,7 +212,8 @@ export function Dashboard() {
           value={redePrincipal ? `↓ ${paraMbps(redePrincipal.down_bps).toFixed(1)} Mbps` : '—'}
           status="info"
           icon={<Network size={16} strokeWidth={1.5} />}
-          chartData={historicoRedeDown.length > 0 ? historicoRedeDown : DADOS_REDE_PLACEHOLDER}
+          chartData={redeChartData}
+          maximo={topoDaEscala(Math.max(...redeChartData))}
           subValues={[
             { label: 'Upload', value: redePrincipal ? `↑ ${paraMbps(redePrincipal.up_bps).toFixed(1)} Mbps` : '—' },
             { label: 'Interface', value: redePrincipal?.interface ?? '—' },

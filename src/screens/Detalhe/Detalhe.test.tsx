@@ -78,6 +78,13 @@ describe('telas de detalhe', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it('CPU: diz em texto o estado de cada núcleo, não só pela cor (RN13)', async () => {
+    const cpu = { ...(RESPOSTAS['get_metricas_cpu'] as object), uso_por_nucleo: [40, 75, 90] }
+    await abrir(<DetalheCpu />, { get_metricas_cpu: cpu })
+    const nucleos = screen.getAllByRole('listitem').map((item) => item.textContent)
+    expect(nucleos).toEqual(['Núcleo 040%Normal', 'Núcleo 175%Atenção', 'Núcleo 290%Crítico'])
+  })
+
   it('CPU: sem sensor de temperatura e sem frequência, não inventa valor', async () => {
     const cpu = { ...(RESPOSTAS['get_metricas_cpu'] as object), temperatura_c: null, frequencia_mhz: 0 }
     await abrir(<DetalheCpu />, { get_metricas_cpu: cpu })
@@ -138,6 +145,23 @@ describe('telas de detalhe', () => {
   it('gráfico: diz quando o banco não pode ser lido', async () => {
     await abrir(<DetalheRam />, { get_historico: new Error('banco') })
     expect(screen.getByText(/Histórico indisponível/)).toBeInTheDocument()
+  })
+
+  it('gráfico: o erro devolvido pelo command (texto) não vira "sem histórico"', async () => {
+    const responder = responderComando()
+    invokeMock.mockImplementation(async (comando) => {
+      // O Tauri rejeita com a String do Err do Rust, não com um Error
+      if (comando === 'get_historico') return Promise.reject('no such table: metricas')
+      return responder(comando)
+    })
+    render(
+      <ProvedorMetricas>
+        <DetalheRam />
+      </ProvedorMetricas>,
+    )
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(screen.getByText(/Histórico indisponível/)).toBeInTheDocument()
+    expect(screen.queryByText(/Sem histórico ainda/)).not.toBeInTheDocument()
   })
 
   it('gráfico: mostra pico, relê o banco e abre a dica no ponto mais próximo', async () => {

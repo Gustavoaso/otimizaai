@@ -72,9 +72,18 @@ fn registrar_metrica(estado: State<EstadoColeta>, tipo: String, valor: f64) -> R
 }
 
 #[tauri::command]
-fn get_historico(estado: State<EstadoColeta>, tipo: String, ultimos_segundos: i64) -> Vec<PontoHistorico> {
+fn get_historico(
+    estado: State<EstadoColeta>,
+    tipo: String,
+    ultimos_segundos: i64,
+) -> Result<Vec<PontoHistorico>, String> {
     let db = estado.db.lock().unwrap_or_else(|e| e.into_inner());
-    db.consultar(&tipo, ultimos_segundos).unwrap_or_default()
+    ler_historico(&db, &tipo, ultimos_segundos)
+}
+
+fn ler_historico(db: &Db, tipo: &str, ultimos_segundos: i64) -> Result<Vec<PontoHistorico>, String> {
+    // A falha sobe para a tela: vazio significa só "sem histórico" (RN14)
+    db.consultar(tipo, ultimos_segundos).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -118,6 +127,30 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod tests_historico {
+    use super::*;
+
+    #[test]
+    fn ler_historico_devolve_erro_quando_o_banco_falha() {
+        let caminho = std::env::temp_dir()
+            .join(format!("otimizaai-teste-leitura-{}.db", std::process::id()));
+        let db = Db::abrir(&caminho).unwrap();
+        let vazio = ler_historico(&db, "cpu_uso", 60);
+        // Outra conexão apaga a tabela: a leitura seguinte falha de verdade
+        rusqlite::Connection::open(&caminho)
+            .unwrap()
+            .execute_batch("DROP TABLE metricas")
+            .unwrap();
+
+        let falha = ler_historico(&db, "cpu_uso", 60);
+        let _ = std::fs::remove_file(&caminho);
+
+        assert!(vazio.unwrap().is_empty());
+        assert!(falha.unwrap_err().contains("metricas"));
+    }
 }
 
 mod saude {

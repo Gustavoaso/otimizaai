@@ -1,4 +1,4 @@
-import { Alerta, COR_NIVEL, FaixaDados, Secao, Nota, TelaDetalhe } from '../../components/Detalhe/Detalhe'
+import { Alerta, COR_NIVEL, FaixaDados, ROTULO_NIVEL, Secao, Nota, TelaDetalhe } from '../../components/Detalhe/Detalhe'
 import { GraficoHistorico } from '../../components/GraficoHistorico/GraficoHistorico'
 import { useMetricas } from '../../hooks/metricas'
 import { alertaTermico, LIMIARES, nivelDe } from '../../components/Detalhe/regras-detalhe'
@@ -59,19 +59,25 @@ export function DetalheCpu() {
                 <Nota>Indisponível: o sistema não informa o uso por núcleo.</Nota>
               ) : (
                 <ul className={styles.nucleos}>
-                  {metrica.uso_por_nucleo.map((uso, indice) => (
-                    <li key={indice} className={styles.nucleo}>
-                      <span className={styles.nome}>Núcleo {indice}</span>
-                      <span className={styles.uso}>{uso.toFixed(0)}%</span>
-                      <span
-                        className={styles.barra}
-                        style={{
-                          width: `${Math.min(100, uso)}%`,
-                          background: COR_NIVEL[nivelDe(uso, LIMIARES.cpuUso) ?? 'ok'],
-                        }}
-                      />
-                    </li>
-                  ))}
+                  {metrica.uso_por_nucleo.map((uso, indice) => {
+                    const nivel = nivelDe(uso, LIMIARES.cpuUso)
+                    return (
+                      <li key={indice} className={styles.nucleo}>
+                        <span className={styles.nome}>Núcleo {indice}</span>
+                        <span className={styles.uso}>{uso.toFixed(0)}%</span>
+                        {nivel && (
+                          // Estado em texto, não só na cor da barra (RN13)
+                          <span className={styles.nivel} style={{ color: COR_NIVEL[nivel] }}>
+                            {ROTULO_NIVEL[nivel]}
+                          </span>
+                        )}
+                        <span
+                          className={styles.barra}
+                          style={{ width: `${Math.min(100, uso)}%`, background: COR_NIVEL[nivel ?? 'ok'] }}
+                        />
+                      </li>
+                    )
+                  })}
                 </ul>
               )}
             </Secao>

@@ -63,8 +63,7 @@ impl Db {
                     valor: row.get(1)?,
                 })
             })?
-            .filter_map(|r| r.ok())
-            .collect();
+            .collect::<Result<Vec<_>>>()?;
         Ok(pontos)
     }
 
@@ -132,6 +131,19 @@ mod tests {
         let pontos = db.consultar("cpu_uso", 60).unwrap();
         assert_eq!(pontos.len(), 1);
         assert!((pontos[0].valor - 72.5).abs() < 0.01);
+    }
+
+    #[test]
+    fn consultar_devolve_erro_em_linha_ilegivel() {
+        let db = db_temp();
+        // Texto na coluna de valor: o SQLite aceita, a leitura como número falha
+        db.conn
+            .execute(
+                "INSERT INTO metricas (timestamp, tipo, valor) VALUES (?1, 'cpu_uso', 'abc')",
+                params![i64::MAX],
+            )
+            .unwrap();
+        assert!(db.consultar("cpu_uso", 60).is_err());
     }
 
     #[test]

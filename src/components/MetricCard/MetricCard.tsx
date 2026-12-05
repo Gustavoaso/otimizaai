@@ -10,6 +10,7 @@ interface MetricCardProps {
   icon: React.ReactNode
   subValues?: Array<{ label: string; value: string }>
   chartData?: number[]
+  maximo?: number // topo do gráfico; o padrão serve para percentuais
 }
 
 const COR_STATUS: Record<StatusMetrica, string> = {
@@ -26,14 +27,13 @@ const LABEL_STATUS: Record<StatusMetrica, string> = {
   info: 'Info',
 }
 
-function GraficoArea({ dados, corStatus }: { dados: number[]; corStatus: string }) {
+function GraficoArea({ dados, corStatus, maximo }: { dados: number[]; corStatus: string; maximo: number }) {
   if (dados.length < 2) return null
 
   const largura = 100
   const altura = 60
 
-  // Escala fixa de 0 a 100
-  const pontos = dados.map((v, i) => [(i / (dados.length - 1)) * largura, altura - v * (altura / 100)] as const)
+  const pontos = dados.map((v, i) => [(i / (dados.length - 1)) * largura, altura - v * (altura / maximo)] as const)
 
   return (
     <AreaSvg
@@ -46,7 +46,7 @@ function GraficoArea({ dados, corStatus }: { dados: number[]; corStatus: string 
   )
 }
 
-export function MetricCard({ label, value, status, icon, subValues, chartData }: MetricCardProps) {
+export function MetricCard({ label, value, status, icon, subValues, chartData, maximo = 100 }: MetricCardProps) {
   const corStatus = COR_STATUS[status]
 
   return (
@@ -70,7 +70,7 @@ export function MetricCard({ label, value, status, icon, subValues, chartData }:
 
       {/* Gráfico de área */}
       {chartData && chartData.length >= 2 && (
-        <GraficoArea dados={chartData} corStatus={corStatus} />
+        <GraficoArea dados={chartData} corStatus={corStatus} maximo={maximo} />
       )}
 
       {/* Sub-valores */}
