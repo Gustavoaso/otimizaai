@@ -1,3 +1,4 @@
+import { AreaSvg } from '../AreaSvg/AreaSvg'
 import styles from './MetricCard.module.css'
 
 type StatusMetrica = 'ok' | 'warn' | 'crit' | 'info'
@@ -25,61 +26,23 @@ const LABEL_STATUS: Record<StatusMetrica, string> = {
   info: 'Info',
 }
 
-let contadorGrafico = 0
-
 function GraficoArea({ dados, corStatus }: { dados: number[]; corStatus: string }) {
   if (dados.length < 2) return null
 
-  // ID único para o gradiente SVG (evita colisão quando há múltiplos cards na tela)
-  const gradienteId = `grad-${++contadorGrafico}`
-
   const largura = 100
   const altura = 60
-  const max = 100
-  const min = 0
-  const escala = altura / (max - min)
 
-  // Converte pontos em coordenadas SVG
-  const pontos = dados.map((v, i) => {
-    const x = (i / (dados.length - 1)) * largura
-    const y = altura - (v - min) * escala
-    return `${x},${y}`
-  })
-
-  const polylinePath = pontos.join(' ')
-
-  // Área fechada: desce até o fundo, volta pelo eixo x
-  const areaPath = [
-    `M ${pontos[0]}`,
-    ...pontos.slice(1).map(p => `L ${p}`),
-    `L ${largura},${altura}`,
-    `L 0,${altura}`,
-    'Z',
-  ].join(' ')
+  // Escala fixa de 0 a 100
+  const pontos = dados.map((v, i) => [(i / (dados.length - 1)) * largura, altura - v * (altura / 100)] as const)
 
   return (
-    <svg
-      viewBox={`0 0 ${largura} ${altura}`}
-      preserveAspectRatio="none"
+    <AreaSvg
+      segmentos={[pontos]}
+      largura={largura}
+      altura={altura}
+      cor={corStatus}
       className={styles.grafico}
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id={gradienteId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={corStatus} stopOpacity="0.25" />
-          <stop offset="100%" stopColor={corStatus} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path d={areaPath} fill={`url(#${gradienteId})`} />
-      <polyline
-        points={polylinePath}
-        fill="none"
-        stroke={corStatus}
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    />
   )
 }
 

@@ -1,0 +1,63 @@
+import { Alerta, COR_NIVEL, FaixaDados, Nota, Secao, TelaDetalhe } from '../../components/Detalhe/Detalhe'
+import { GraficoHistorico } from '../../components/GraficoHistorico/GraficoHistorico'
+import { useMetricas } from '../../hooks/metricas'
+import { alertaTermico, LIMIARES, nivelDe } from '../../components/Detalhe/regras-detalhe'
+
+export function DetalheGpu() {
+  const { metrica, erro } = useMetricas().gpu
+
+  return (
+    <TelaDetalhe carregado={metrica !== null} erro={erro}>
+      {() => {
+        if (!metrica) return null
+        const { uso_pct: uso, temperatura_c: temperatura, vram_usada_mb: usada, vram_total_mb: total } = metrica
+        const nivelTemp = nivelDe(temperatura, LIMIARES.temperatura)
+        return (
+          <>
+            <Alerta texto={alertaTermico('GPU', temperatura)} />
+            <FaixaDados
+              dados={[
+                { rotulo: 'Modelo', valor: metrica.nome },
+                { rotulo: 'Uso', valor: uso === null ? null : `${uso.toFixed(0)}%` },
+                {
+                  rotulo: 'Temperatura',
+                  valor: temperatura === null ? null : `${temperatura.toFixed(0)} °C`,
+                  nivel: nivelTemp,
+                },
+                { rotulo: 'Clocks', valor: null },
+                { rotulo: 'Consumo', valor: null },
+                { rotulo: 'Ventoinha', valor: null },
+                { rotulo: 'Throttling', valor: null },
+              ]}
+            />
+            <GraficoHistorico
+              titulo="Uso"
+              tipo="gpu_uso"
+              unidade="%"
+              maximo={100}
+              cor="var(--info)"
+              indisponivel={uso === null ? 'Indisponível: o app ainda não lê o uso da GPU (previsto para a Fase 4).' : undefined}
+            />
+            <GraficoHistorico
+              titulo="Temperatura"
+              tipo="gpu_temp"
+              unidade="°C"
+              maximo={110}
+              cor={COR_NIVEL[nivelTemp ?? 'ok']}
+              indisponivel={temperatura === null ? 'Indisponível: o sistema não informa a temperatura da GPU.' : undefined}
+            />
+            <Secao titulo="Memória de vídeo">
+              <FaixaDados
+                dados={[
+                  { rotulo: 'VRAM usada', valor: usada === null ? null : `${usada} MB` },
+                  { rotulo: 'VRAM total', valor: total === null ? null : `${total} MB` },
+                ]}
+              />
+              <Nota>Dados de GPU variam por sistema e driver; leitura completa prevista para a Fase 4.</Nota>
+            </Secao>
+          </>
+        )
+      }}
+    </TelaDetalhe>
+  )
+}

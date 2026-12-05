@@ -10,9 +10,9 @@ Tauri 2 + React 19 + TypeScript strict + Vite · Rust (stable) com `sysinfo` 0.3
 
 ```
 src/                 UI
-  components/        Sidebar, Header, MetricCard, gráficos
-  screens/           Dashboard, Configuracoes
-  hooks/             useMetrica{Cpu,Gpu,Ram,Disco,Rede}, useHistorico, useHealthScore
+  components/        Sidebar, Header, MetricCard, Detalhe (e regras), AreaSvg, GraficoHistorico
+  screens/           Dashboard, Configuracoes, Detalhe (CPU, GPU, RAM, Disco, Rede)
+  hooks/             useMetrica{Cpu,Gpu,Ram,Disco,Rede}, ProvedorMetricas, useHistorico, useSerieHistorica, useHealthScore
   tokens/theme.ts    tokens visuais (ver visual.md)
 src-tauri/src/
   coleta/            cpu, gpu, ram, disco, rede (uma coleta por módulo)
@@ -26,6 +26,10 @@ src-tauri/tests/fixtures/    dados fictícios (1440 pontos, 1/min, 24 h)
 ## Fluxo de dados
 
 - A UI consulta o Rust por **commands** Tauri (`get_metricas_*`, `get_historico`, `registrar_metrica`, `calcular_health_score`), com polling por hook (RN01). Não há eventos Tauri de coleta.
+- Os hooks de coleta rodam uma única vez, no `ProvedorMetricas` (acima das telas): trocar de tela não interrompe a gravação nem duplica polling.
+- Tipos gravados: `cpu_uso`, `cpu_temp`, `gpu_uso`, `gpu_temp` (só se o sistema entregar), `ram_uso`, `disco_uso` (maior volume), `rede_down_mbps`, `rede_up_mbps` (interface mais ativa).
+- Gráficos de 5 min das telas de detalhe releem `get_historico` a cada 5 s. Argumentos de command vão em camelCase (`ultimosSegundos`).
+- `down_bps`/`up_bps` são bytes por segundo; Mbps = x 8 / 1 000 000.
 - Estado compartilhado (`EstadoColeta`): `System`, `Components`, estado de rede e conexão SQLite, cada um em `Mutex`. Lock com `unwrap_or_else(|e| e.into_inner())` para sobreviver a pânico em outra thread.
 - Disco cria `Disks` a cada chamada (sem estado compartilhado).
 - Histórico: tabela `metricas` (timestamp, tipo, valor, json_extra) em `app_data_dir()/otimizaai_historico.db` (cai para arquivo local se o diretório faltar). `purgar_antigos(86_400)` roda ao iniciar o app (RN02). `registrar_metrica` rejeita `tipo` com mais de 64 bytes.

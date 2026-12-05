@@ -17,6 +17,7 @@ const HISTORICO_MAX = 60
 export function useMetricaRam(intervalo = 1000) {
   const [metrica, setMetrica] = useState<MetricaRam | null>(null)
   const [historico, setHistorico] = useState<number[]>([])
+  const [erro, setErro] = useState(false)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   useEffect(() => {
@@ -24,9 +25,11 @@ export function useMetricaRam(intervalo = 1000) {
       try {
         const m = await invoke<MetricaRam>('get_metricas_ram')
         setMetrica(m)
+        setErro(false)
         setHistorico(prev => [...prev.slice(-(HISTORICO_MAX - 1)), m.uso_pct])
         registrarMetrica('ram_uso', m.uso_pct)
       } catch {
+        setErro(true)
         // Rust não disponível em dev web — silencia para não poluir o console
       }
     }
@@ -38,5 +41,5 @@ export function useMetricaRam(intervalo = 1000) {
     }
   }, [intervalo])
 
-  return { metrica, historico }
+  return { metrica, historico, erro }
 }

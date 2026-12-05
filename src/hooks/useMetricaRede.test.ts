@@ -27,9 +27,9 @@ describe('useMetricaRede', () => {
     expect(result.current.principal?.interface).toBe('en0')
   })
 
-  it('acumula historicoDown em Mbps (5_000_000 / 1_000_000 = 5.0)', async () => {
+  it('acumula historicoDown em Mbps (5_000_000 bytes/s x 8 / 1_000_000 = 40)', async () => {
     const { result } = renderHook(() => useMetricaRede(10000))
     await waitFor(() => expect(result.current.historicoDown.length).toBeGreaterThan(0))
-    expect(result.current.historicoDown[0]).toBe(5.0)
+    expect(result.current.historicoDown[0]).toBe(40)
   })
 })

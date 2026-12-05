@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { useEffect, useRef, useState } from 'react'
+import { registrarMetrica } from './useHistorico'
 
 export interface MetricaDisco {
   nome: string
@@ -18,6 +19,8 @@ export function useMetricaDisco(intervalo = 1000) {
   const [discos, setDiscos] = useState<MetricaDisco[]>([])
   const [principal, setPrincipal] = useState<MetricaDisco | null>(null)
   const [historico, setHistorico] = useState<number[]>([])
+  const [carregado, setCarregado] = useState(false)
+  const [erro, setErro] = useState(false)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   useEffect(() => {
@@ -25,6 +28,8 @@ export function useMetricaDisco(intervalo = 1000) {
       try {
         const lista = await invoke<MetricaDisco[]>('get_metricas_disco')
         setDiscos(lista)
+        setCarregado(true)
+        setErro(false)
 
         // Principal = disco com maior total_gb (ou o primeiro da lista)
         const p = lista.reduce<MetricaDisco | null>((maior, d) => {
@@ -36,8 +41,10 @@ export function useMetricaDisco(intervalo = 1000) {
 
         if (p) {
           setHistorico(prev => [...prev.slice(-(HISTORICO_MAX - 1)), p.uso_pct])
+          registrarMetrica('disco_uso', p.uso_pct)
         }
       } catch {
+        setErro(true)
         // Rust não disponível em dev web — silencia para não poluir o console
       }
     }
@@ -49,5 +56,5 @@ export function useMetricaDisco(intervalo = 1000) {
     }
   }, [intervalo])
 
-  return { discos, principal, historico }
+  return { discos, principal, historico, carregado, erro }
 }

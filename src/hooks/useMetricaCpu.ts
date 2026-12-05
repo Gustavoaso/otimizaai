@@ -17,6 +17,7 @@ const HISTORICO_MAX = 60
 export function useMetricaCpu(intervalo = 1000) {
   const [metrica, setMetrica] = useState<MetricaCpu | null>(null)
   const [historico, setHistorico] = useState<number[]>([])
+  const [erro, setErro] = useState(false)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   useEffect(() => {
@@ -24,10 +25,12 @@ export function useMetricaCpu(intervalo = 1000) {
       try {
         const m = await invoke<MetricaCpu>('get_metricas_cpu')
         setMetrica(m)
+        setErro(false)
         setHistorico(prev => [...prev.slice(-(HISTORICO_MAX - 1)), m.uso_total])
         registrarMetrica('cpu_uso', m.uso_total)
         if (m.temperatura_c != null) registrarMetrica('cpu_temp', m.temperatura_c)
       } catch {
+        setErro(true)
         // Rust não disponível em dev web — silencia para não poluir o console
       }
     }
@@ -39,5 +42,5 @@ export function useMetricaCpu(intervalo = 1000) {
     }
   }, [intervalo])
 
-  return { metrica, historico }
+  return { metrica, historico, erro }
 }

@@ -10,6 +10,11 @@ export interface MetricaRede {
   up_mb_total: number
 }
 
+// O Rust entrega down_bps/up_bps em bytes por segundo (coleta/rede.rs); Mbps são megabits
+export function paraMbps(bytesPorSegundo: number): number {
+  return (bytesPorSegundo * 8) / 1_000_000
+}
+
 // PREMISSA: 60 pontos = 60 s a 1 s/ponto; suficiente para o gráfico do dashboard
 const HISTORICO_MAX = 60
 
@@ -18,6 +23,8 @@ export function useMetricaRede(intervalo = 1000) {
   const [principal, setPrincipal] = useState<MetricaRede | null>(null)
   const [historicoDown, setHistoricoDown] = useState<number[]>([])
   const [historicoUp, setHistoricoUp] = useState<number[]>([])
+  const [carregado, setCarregado] = useState(false)
+  const [erro, setErro] = useState(false)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   useEffect(() => {
@@ -25,6 +32,8 @@ export function useMetricaRede(intervalo = 1000) {
       try {
         const lista = await invoke<MetricaRede[]>('get_metricas_rede')
         setInterfaces(lista)
+        setCarregado(true)
+        setErro(false)
 
         // Principal = interface com maior tráfego combinado (down + up)
         const p = lista.reduce<MetricaRede | null>((maior, iface) => {
@@ -37,19 +46,21 @@ export function useMetricaRede(intervalo = 1000) {
         setPrincipal(p)
 
         if (p) {
-          // Converte bytes/s para Mbps para o gráfico
-          const downMbps = p.down_bps / 1_000_000
+          const downMbps = paraMbps(p.down_bps)
+          const upMbps = paraMbps(p.up_bps)
           setHistoricoDown(prev => [
             ...prev.slice(-(HISTORICO_MAX - 1)),
             downMbps,
           ])
           setHistoricoUp(prev => [
             ...prev.slice(-(HISTORICO_MAX - 1)),
-            p.up_bps / 1_000_000,
+            upMbps,
           ])
           registrarMetrica('rede_down_mbps', downMbps)
+          registrarMetrica('rede_up_mbps', upMbps)
         }
       } catch {
+        setErro(true)
         // Rust não disponível em dev web — silencia para não poluir o console
       }
     }
@@ -61,5 +72,5 @@ export function useMetricaRede(intervalo = 1000) {
     }
   }, [intervalo])
 
-  return { interfaces, principal, historicoDown, historicoUp }
+  return { interfaces, principal, historicoDown, historicoUp, carregado, erro }
 }

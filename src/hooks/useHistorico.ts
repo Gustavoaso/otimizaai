@@ -5,12 +5,15 @@ export interface PontoHistorico {
   valor: number
 }
 
+// Lança em caso de falha, para a tela distinguir "indisponível" de "sem histórico".
+// O Tauri 2 espera os argumentos do command em camelCase (ultimos_segundos no Rust).
+export function consultarHistorico(tipo: string, ultimosSegundos: number): Promise<PontoHistorico[]> {
+  return invoke<PontoHistorico[]>('get_historico', { tipo, ultimosSegundos })
+}
+
 export async function getHistorico(tipo: string, ultimosSegundos: number): Promise<PontoHistorico[]> {
   try {
-    return await invoke<PontoHistorico[]>('get_historico', {
-      tipo,
-      ultimos_segundos: ultimosSegundos,
-    })
+    return await consultarHistorico(tipo, ultimosSegundos)
   } catch {
     return []
   }

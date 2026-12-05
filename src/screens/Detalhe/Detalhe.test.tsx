@@ -1,0 +1,158 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { invoke } from '@tauri-apps/api/core'
+import { ProvedorMetricas } from '../../hooks/ProvedorMetricas'
+import { RESPOSTAS, responderComando } from '../../testes/respostas-tauri'
+import { DetalheCpu } from './DetalheCpu'
+import { DetalheGpu } from './DetalheGpu'
+import { DetalheRam } from './DetalheRam'
+import { DetalheDisco } from './DetalheDisco'
+import { DetalheRede } from './DetalheRede'
+
+vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }))
+
+const invokeMock = vi.mocked(invoke)
+const AGORA = new Date('2026-01-01T12:00:00Z')
+const SEGUNDOS = AGORA.getTime() / 1000
+const PONTOS = [
+  { timestamp: SEGUNDOS - 200, valor: 20 },
+  { timestamp: SEGUNDOS - 100, valor: 80 },
+]
+
+async function abrir(tela: React.ReactElement, trocas: Record<string, unknown> = {}) {
+  invokeMock.mockImplementation(responderComando(trocas))
+  render(<ProvedorMetricas>{tela}</ProvedorMetricas>)
+  await act(() => vi.advanceTimersByTimeAsync(0))
+}
+
+// Valor mostrado ao lado de um rótulo da faixa de dados
+function dado(rotulo: string) {
+  return screen.getAllByText(rotulo, { selector: 'dt' })[0]?.parentElement?.textContent
+}
+
+describe('telas de detalhe', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(AGORA)
+  })
+
+  afterEach(() => {
+    cleanup()
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+    vi.clearAllMocks()
+  })
+
+  it.each([DetalheCpu, DetalheGpu, DetalheRam, DetalheDisco, DetalheRede])(
+    'mostra carregando enquanto a coleta não responde (%o)',
+    async (Tela) => {
+      invokeMock.mockImplementation(() => new Promise(() => {}))
+      render(
+        <ProvedorMetricas>
+          <Tela />
+        </ProvedorMetricas>,
+      )
+      expect(screen.getByRole('status')).toHaveTextContent('Carregando métricas')
+    },
+  )
+
+  it.each([
+    [DetalheCpu, 'cpu'],
+    [DetalheGpu, 'gpu'],
+    [DetalheRam, 'ram'],
+    [DetalheDisco, 'disco'],
+    [DetalheRede, 'rede'],
+  ])('avisa quando a coleta falha (%o)', async (Tela, nome) => {
+    await abrir(<Tela />, { [`get_metricas_${nome}`]: new Error('sem IPC') })
+    expect(screen.getByRole('alert')).toHaveTextContent('Métricas indisponíveis')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('CPU: mostra o que a coleta entrega e marca o resto como indisponível', async () => {
+    await abrir(<DetalheCpu />)
+    expect(dado('Uso total')).toBe('Uso total55%Normal')
+    expect(dado('Temperatura')).toBe('Temperatura62 °CNormal')
+    expect(dado('Frequência')).toBe('Frequência3200 MHz')
+    expect(dado('Tensão')).toBe('TensãoIndisponível')
+    expect(screen.getByText('92%')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('CPU: sem sensor de temperatura e sem frequência, não inventa valor', async () => {
+    const cpu = { ...(RESPOSTAS['get_metricas_cpu'] as object), temperatura_c: null, frequencia_mhz: 0 }
+    await abrir(<DetalheCpu />, { get_metricas_cpu: cpu })
+    expect(dado('Temperatura')).toBe('TemperaturaIndisponível')
+    expect(dado('Frequência')).toBe('FrequênciaIndisponível')
+    expect(screen.getByText(/não informa a temperatura da CPU/)).toBeInTheDocument()
+  })
+
+  it('CPU: a partir de 85 °C mostra o alerta da RN03', async () => {
+    const cpu = { ...(RESPOSTAS['get_metricas_cpu'] as object), temperatura_c: 85 }
+    await abrir(<DetalheCpu />, { get_metricas_cpu: cpu })
+    expect(screen.getByRole('alert')).toHaveTextContent('CPU em 85°C — acima do limite configurado de 85°C')
+  })
+
+  it('GPU: sem dados do sistema, tudo indisponível e nenhum histórico gravado', async () => {
+    await abrir(<DetalheGpu />)
+    expect(dado('Uso')).toBe('UsoIndisponível')
+    expect(dado('VRAM total')).toBe('VRAM totalIndisponível')
+    expect(screen.getByText(/ainda não lê o uso da GPU/)).toBeInTheDocument()
+    expect(invokeMock).not.toHaveBeenCalledWith('registrar_metrica', expect.objectContaining({ tipo: 'gpu_uso' }))
+  })
+
+  it('RAM: mostra uso, swap e estado em texto', async () => {
+    await abrir(<DetalheRam />)
+    expect(dado('Uso')).toBe('Uso75%Atenção')
+    expect(dado('Usada')).toBe('Usada12.0 GB')
+    expect(dado('Uso do swap')).toBe('Uso do swap25%')
+    expect(dado('Cache')).toBe('CacheIndisponível')
+  })
+
+  it('Disco: lista os volumes com o estado em texto', async () => {
+    await abrir(<DetalheDisco />)
+    expect(screen.getByRole('cell', { name: 'disco-exemplo' })).toBeInTheDocument()
+    expect(screen.getByRole('cell', { name: '96% · Crítico' })).toBeInTheDocument()
+    expect(dado('S.M.A.R.T.')).toBe('S.M.A.R.T.Indisponível')
+  })
+
+  it('Disco: lista vazia é dita, sem valor inventado', async () => {
+    await abrir(<DetalheDisco />, { get_metricas_disco: [] })
+    expect(screen.getByText('Nenhum disco encontrado pelo sistema.')).toBeInTheDocument()
+    expect(dado('Ocupação')).toBe('OcupaçãoIndisponível')
+  })
+
+  it('Rede: converte bytes/s em Mbps e não inventa ping', async () => {
+    await abrir(<DetalheRede />)
+    expect(dado('↓ Download')).toBe('↓ Download40.00 Mbps')
+    expect(dado('↑ Upload')).toBe('↑ Upload2.00 Mbps')
+    expect(screen.getByRole('cell', { name: '2.0 GB' })).toBeInTheDocument()
+    expect(dado('Ping')).toBe('PingIndisponível')
+  })
+
+  it('gráfico: lê a janela de 5 min e diz quando não há histórico', async () => {
+    await abrir(<DetalheRam />)
+    expect(invokeMock).toHaveBeenCalledWith('get_historico', { tipo: 'ram_uso', ultimosSegundos: 300 })
+    expect(screen.getByText(/Sem histórico ainda/)).toBeInTheDocument()
+  })
+
+  it('gráfico: diz quando o banco não pode ser lido', async () => {
+    await abrir(<DetalheRam />, { get_historico: new Error('banco') })
+    expect(screen.getByText(/Histórico indisponível/)).toBeInTheDocument()
+  })
+
+  it('gráfico: mostra pico, relê o banco e abre a dica no ponto mais próximo', async () => {
+    await abrir(<DetalheRam />, { get_historico: PONTOS })
+    expect(screen.getByText('pico 80% · escala 0–100%')).toBeInTheDocument()
+
+    const area = screen.getByTestId('grafico-ram_uso')
+    vi.spyOn(area, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 300 } as DOMRect)
+    fireEvent.mouseMove(area, { clientX: 100 }) // 1/3 da janela = ponto de 200 s atrás
+    expect(screen.getByRole('tooltip')).toHaveTextContent('20%')
+    fireEvent.mouseLeave(area)
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+
+    invokeMock.mockClear()
+    await act(() => vi.advanceTimersByTimeAsync(5000))
+    expect(invokeMock.mock.calls.filter(([c]) => c === 'get_historico')).toHaveLength(1)
+  })
+})

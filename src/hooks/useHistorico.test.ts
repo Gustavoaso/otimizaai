@@ -25,7 +25,8 @@ describe('useHistorico', () => {
       expect(ponto?.valor).toBe(72.5)
       expect(invokeMock).toHaveBeenCalledWith('get_historico', {
         tipo: 'cpu_uso',
-        ultimos_segundos: 3600,
+        // Tauri 2 converte os argumentos do command para camelCase
+        ultimosSegundos: 3600,
       })
     })
 

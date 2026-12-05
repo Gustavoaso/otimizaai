@@ -1,0 +1,112 @@
+import type { ReactNode } from 'react'
+import type { Nivel } from './regras-detalhe'
+import styles from './Detalhe.module.css'
+
+const ROTULO_NIVEL: Record<Nivel, string> = { ok: 'Normal', warn: 'Atenção', crit: 'Crítico' }
+
+export const COR_NIVEL: Record<Nivel, string> = {
+  ok: 'var(--ok)',
+  warn: 'var(--warn)',
+  crit: 'var(--crit)',
+}
+
+export const INDISPONIVEL = 'Indisponível'
+
+interface TelaDetalheProps {
+  carregado: boolean
+  erro: boolean
+  children: () => ReactNode
+}
+
+// Estados comuns das telas de detalhe: carregando, coleta indisponível e conteúdo
+export function TelaDetalhe({ carregado, erro, children }: TelaDetalheProps) {
+  return (
+    <div className={styles.tela}>
+      {erro && (
+        <p className={styles.alerta} role="alert">
+          {carregado
+            ? 'A coleta falhou: os valores são da última leitura. Feche e abra o app se continuar.'
+            : 'Métricas indisponíveis: a coleta não respondeu. Feche e abra o app.'}
+        </p>
+      )}
+      {!carregado && !erro && (
+        <p className={styles.nota} role="status">
+          Carregando métricas…
+        </p>
+      )}
+      {carregado && children()}
+    </div>
+  )
+}
+
+export interface Dado {
+  rotulo: string
+  valor: string | null // null = o sistema não entrega
+  nivel?: Nivel | null
+}
+
+export function FaixaDados({ dados }: { dados: Dado[] }) {
+  return (
+    <dl className={styles.faixa}>
+      {dados.map(({ rotulo, valor, nivel }) => (
+        <div key={rotulo} className={styles.item}>
+          <dt className={styles.rotulo}>{rotulo}</dt>
+          <dd className={valor === null ? styles.ausente : styles.valor}>{valor ?? INDISPONIVEL}</dd>
+          {valor !== null && nivel && (
+            // Estado em texto, não só em cor (RN13)
+            <dd className={styles.nivel} style={{ color: COR_NIVEL[nivel] }}>
+              {ROTULO_NIVEL[nivel]}
+            </dd>
+          )}
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+export function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <section className={styles.secao}>
+      <h2 className={styles.titulo}>{titulo}</h2>
+      {children}
+    </section>
+  )
+}
+
+export function Tabela({ colunas, linhas }: { colunas: string[]; linhas: string[][] }) {
+  return (
+    <div className={styles.rolagem}>
+      <table className={styles.tabela}>
+        <thead>
+          <tr>
+            {colunas.map((coluna) => (
+              <th key={coluna}>{coluna}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {linhas.map((linha, indice) => (
+            // Chave pela posição: as células mudam a cada coleta
+            <tr key={indice}>
+              {linha.map((celula, i) => (
+                <td key={colunas[i]}>{celula}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+export function Alerta({ texto }: { texto: string | null }) {
+  return texto ? (
+    <p className={styles.alerta} role="alert">
+      {texto}
+    </p>
+  ) : null
+}
+
+export function Nota({ children }: { children: ReactNode }) {
+  return <p className={styles.nota}>{children}</p>
+}

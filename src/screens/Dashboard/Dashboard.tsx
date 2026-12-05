@@ -1,10 +1,7 @@
 import { Cpu, Monitor, MemoryStick, HardDrive, Network, Thermometer } from 'lucide-react'
 import { MetricCard } from '../../components/MetricCard/MetricCard'
-import { useMetricaCpu } from '../../hooks/useMetricaCpu'
-import { useMetricaGpu } from '../../hooks/useMetricaGpu'
-import { useMetricaRam } from '../../hooks/useMetricaRam'
-import { useMetricaDisco } from '../../hooks/useMetricaDisco'
-import { useMetricaRede } from '../../hooks/useMetricaRede'
+import { useMetricas } from '../../hooks/metricas'
+import { paraMbps } from '../../hooks/useMetricaRede'
 import { useHealthScore } from '../../hooks/useHealthScore'
 import styles from './Dashboard.module.css'
 
@@ -101,11 +98,12 @@ const ROTULO_STATUS: Record<string, string> = {
 }
 
 export function Dashboard() {
-  const { metrica: metricaCpu, historico: historicoCpu } = useMetricaCpu()
-  const { metrica: metricaGpu, historico: historicoGpu } = useMetricaGpu()
-  const { metrica: metricaRam, historico: historicoRam } = useMetricaRam()
-  const { principal: discoPrincipal, historico: historicoDisco } = useMetricaDisco()
-  const { principal: redePrincipal, historicoDown: historicoRedeDown } = useMetricaRede()
+  const { cpu, gpu, ram, disco, rede } = useMetricas()
+  const { metrica: metricaCpu, historico: historicoCpu } = cpu
+  const { metrica: metricaGpu, historico: historicoGpu } = gpu
+  const { metrica: metricaRam, historico: historicoRam } = ram
+  const { principal: discoPrincipal, historico: historicoDisco } = disco
+  const { principal: redePrincipal, historicoDown: historicoRedeDown } = rede
 
   const health = useHealthScore({ cpu: metricaCpu, gpu: metricaGpu, ram: metricaRam, disco: discoPrincipal })
   const healthScore = health?.score ?? 85
@@ -207,12 +205,12 @@ export function Dashboard() {
         />
         <MetricCard
           label="Rede"
-          value={redePrincipal ? `↓ ${(redePrincipal.down_bps / 1_000_000).toFixed(1)} Mbps` : '—'}
+          value={redePrincipal ? `↓ ${paraMbps(redePrincipal.down_bps).toFixed(1)} Mbps` : '—'}
           status="info"
           icon={<Network size={16} strokeWidth={1.5} />}
           chartData={historicoRedeDown.length > 0 ? historicoRedeDown : DADOS_REDE_PLACEHOLDER}
           subValues={[
-            { label: 'Upload', value: redePrincipal ? `↑ ${(redePrincipal.up_bps / 1_000_000).toFixed(1)} Mbps` : '—' },
+            { label: 'Upload', value: redePrincipal ? `↑ ${paraMbps(redePrincipal.up_bps).toFixed(1)} Mbps` : '—' },
             { label: 'Interface', value: redePrincipal?.interface ?? '—' },
           ]}
         />
