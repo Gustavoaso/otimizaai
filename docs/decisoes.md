@@ -91,3 +91,9 @@
 **Decisão:** rede em Mbps (bytes × 8) também no Dashboard; passam a ser gravados disco, upload e GPU (se houver); `get_historico` devolve erro e linha ilegível não é ignorada; sem gráfico de frequência e sem Recharts. Regra: command que pode falhar devolve `Result`, e mudar a unidade de uma série exige conferir a escala dos gráficos.
 **Descartado:** manter MB/s no Dashboard; esconder erro como histórico vazio.
 **Afeta:** 0b7bceb, 7e7c23e.
+
+## D-015 · 2026-12-05 · agente N1 · aprovada
+**Contexto:** a tela mostrava valores inventados como reais.
+**Decisão:** sem leitura, "Carregando…" ou "Indisponível"; sem CPU, RAM ou disco o Health Score não mostra número; card Temperatura usa o componente mais quente; o estado aparece em texto visível (`aria-label` sozinho não conta).
+**Descartado:** score 85 de reserva, curvas de exemplo, estado só por cor.
+**Afeta:** 0be50c2, 1cdce55 · `Dashboard.tsx`, `Sidebar.tsx`, `MetricCard.tsx`, `docs/arquitetura.md`.

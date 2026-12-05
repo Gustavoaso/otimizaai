@@ -1,15 +1,15 @@
 # Roadmap — OtimizaAí
 
 ## Onde parei
-- **Último:** 2026-12-05 · telas de detalhe CPU, GPU, RAM, Disco e Rede (0b7bceb, 7e7c23e).
+- **Último:** 2026-12-05 · Dashboard e rodapé só com leituras reais (0be50c2, 1cdce55).
 - **Bloqueado:** —
-- **Próximo:** tirar os valores inventados do Dashboard e do rodapé da sidebar.
+- **Próximo:** frequência de coleta, cálculo da rede e consumo de CPU.
 
 ## Agora
 —
 
 ## Próximo
-- [bug] Dados inventados na tela: card Temperatura, gráficos de exemplo e score 85 de reserva (`Dashboard.tsx`), rodapé da sidebar fixo (`Sidebar.tsx`); GPU sem leitura desenha 0.
+- [bug] Card RAM usa limiar `>` e o detalhe usa `>=`; a curva dos cards não mostra o buraco depois de falha da coleta.
 - [bug] `rede.rs` não divide os bytes pelo tempo decorrido; timer atrasado infla a banda.
 - [bug] Histórico só é purgado ao abrir o app (RN de 24 h).
 - [visual] Conferir as telas em 800x600; mostrar o topo da escala no card de Rede.
@@ -28,6 +28,7 @@
 - Fase 3: otimizações de software e rede. Fase 4: drivers, GPU e S.M.A.R.T. reais. Fase 5: overclock.
 
 ## Esperando você
+- Health Score sem leitura: GPU sem uso e CPU sem temperatura contam como nota 100 (`health.rs`).
 - Confirmar (D-013): gráfico de detalhe relê a cada 5 s e interrompe a linha em buracos acima de 15 s.
 - Confirmar (D-013): Normal/Atenção/Crítico usa os limiares da tela Configurações.
 
@@ -37,3 +38,4 @@
 - 2026-11-26 · Rust instalado (rustc/cargo 1.100.0); código ajustado ao `sysinfo` 0.32 e teste de Health Score corrigido (509f885). Testador rápido APROVADO: cargo 22, UI 30, tipos e lint ok.
 - 2026-12-05 · App fechava na primeira abertura (pasta do banco não existia), corrigido (40ade14). Testador rápido APROVADO: cargo 24, UI 30, tipos e lint ok.
 - 2026-12-05 · Telas de detalhe com gráficos de 5 min; corrigidos histórico vazio e Mbps (0b7bceb, 7e7c23e). Revisor e testador APROVADOS na 2ª tentativa: UI 68, cargo 26.
+- 2026-12-05 · Valores inventados removidos da tela; estado escrito nos cards (0be50c2, 1cdce55). Revisor e testador APROVADOS na 2ª tentativa: UI 86, cargo 26.
