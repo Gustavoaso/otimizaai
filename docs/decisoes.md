@@ -73,3 +73,9 @@
 **Decisão:** não implementar CSP; `"csp": null` fica. O dono não viu ganho significativo. Substitui D-009.
 **Descartado:** CSP restritiva; deixar para depois.
 **Afeta:** `docs/roadmap.md`, `docs/arquitetura.md` (código sem mudança).
+
+## D-012 · 2026-12-05 · agente N1 · aprovada
+**Contexto:** o app fechava na primeira abertura porque a pasta do banco não existia.
+**Decisão:** `Db::abrir` cria a pasta; se não conseguir, devolve erro com o caminho e a causa.
+**Descartado:** criar a pasta no `setup` de `lib.rs` (fora do alcance do teste).
+**Afeta:** 40ade14 · `src-tauri/src/historico/db.rs`.
