@@ -53,18 +53,20 @@ export function MetricCard({ label, value, status, icon, subValues, chartData, m
 
   return (
     <div className={styles.card}>
-      {/* Cabeçalho: label + dot de status + ícone */}
+      {/* Cabeçalho: label + estado por extenso (RN13) + ícone */}
       <div className={styles.cabecalho}>
         <div className={styles.cabecalhoEsquerda}>
           <span
             className={styles.dotStatus}
             style={{ background: corStatus }}
-            aria-label={LABEL_STATUS[status]}
-            role="img"
+            aria-hidden="true"
           />
           <span className={styles.label}>{label}</span>
         </div>
-        <span className={styles.icone}>{icon}</span>
+        <div className={styles.cabecalhoDireita}>
+          <span className={styles.estado}>{LABEL_STATUS[status]}</span>
+          <span className={styles.icone}>{icon}</span>
+        </div>
       </div>
 
       {/* Valor principal */}

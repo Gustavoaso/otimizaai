@@ -95,8 +95,9 @@ const ROTULO_STATUS: Record<string, string> = {
 }
 
 // RN14: causa e ação. Enquanto falta a primeira leitura, é só espera
-function descreverSemScore(coletaFalhou: boolean, calculoFalhou: boolean) {
+function descreverSemScore(coletaFalhou: boolean, semDiscos: boolean, calculoFalhou: boolean) {
   if (coletaFalhou) return 'Health Score indisponível: a coleta de métricas não respondeu. Feche e abra o app.'
+  if (semDiscos) return 'Health Score indisponível: a coleta não encontrou nenhum disco. Feche e abra o app.'
   if (calculoFalhou) return 'Health Score indisponível: o cálculo não respondeu. Feche e abra o app.'
   return null
 }
@@ -125,8 +126,9 @@ export function Dashboard() {
     disco: discoPrincipal,
   })
   // Sem CPU, RAM ou disco não há cálculo (a GPU é opcional no health.rs)
-  const coletaFalhou = cpu.erro || ram.erro || disco.erro || (disco.carregado && !disco.principal)
-  const motivoSemScore = descreverSemScore(coletaFalhou, erroCalculo)
+  const coletaFalhou = cpu.erro || ram.erro || disco.erro
+  const semDiscos = disco.carregado && !disco.principal
+  const motivoSemScore = descreverSemScore(coletaFalhou, semDiscos, erroCalculo)
   const semScore = motivoSemScore ? INDISPONIVEL : CARREGANDO
 
   // CPU: vale o pior entre uso e temperatura, como na RN04

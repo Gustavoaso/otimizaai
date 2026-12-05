@@ -88,7 +88,7 @@ describe('Dashboard: só mostra o que foi lido', () => {
     for (const nome of CARDS) {
       expect(card(nome)).toHaveTextContent('CARREGANDO…')
       expect(card(nome).querySelector('polyline')).toBeNull()
-      expect(within(card(nome)).getByRole('img', { name: 'Sem leitura' })).toBeInTheDocument()
+      expect(within(card(nome)).getByText('Sem leitura')).toBeVisible()
     }
     expect(screen.getByRole('img', { name: 'Health Score: carregando' })).toHaveTextContent(/^SAÚDE$/)
     expect(screen.queryByText('Sistema saudável')).not.toBeInTheDocument()
@@ -114,6 +114,15 @@ describe('Dashboard: só mostra o que foi lido', () => {
     await abrir({ get_metricas_disco: [] })
     expect(card('Disco')).toHaveTextContent('INDISPONÍVEL')
     expect(screen.getByRole('img', { name: 'Health Score: indisponível' })).toBeInTheDocument()
+    expect(screen.getByText(/a coleta não encontrou nenhum disco/)).toBeInTheDocument()
+    expect(screen.queryByText(/não respondeu/)).not.toBeInTheDocument()
+  })
+
+  it('cada card escreve o estado, não só a cor', async () => {
+    await abrir({ get_metricas_cpu: cpuCom(80) })
+    const estados = CARDS.map((nome) => within(card(nome)).getByText(/^(Normal|Atenção|Crítico|Info|Sem leitura)$/).textContent)
+    // CPU, GPU, RAM, Disco, Rede, Temperatura
+    expect(estados).toEqual(['Atenção', 'Sem leitura', 'Normal', 'Crítico', 'Info', 'Atenção'])
   })
 
   it('coleta que para de responder não deixa a última leitura como atual', async () => {
@@ -137,7 +146,7 @@ describe('Dashboard: só mostra o que foi lido', () => {
     expect(card('Temperatura')).toHaveTextContent('62 °C')
     expect(card('Temperatura')).toHaveTextContent('GPUIndisponível')
     expect(card('Temperatura')).not.toHaveTextContent('71 °C')
-    expect(within(card('Temperatura')).getByRole('img', { name: 'Normal' })).toBeInTheDocument()
+    expect(within(card('Temperatura')).getByText('Normal')).toBeVisible()
     // 62 °C numa escala 0–110
     expect(alturas('Temperatura')[0]).toBeCloseTo(60 - 62 * (60 / 110))
   })
@@ -146,7 +155,7 @@ describe('Dashboard: só mostra o que foi lido', () => {
     await abrir({ get_metricas_gpu: gpuCom({ temperatura_c: 88 }) })
     expect(card('Temperatura')).toHaveTextContent('88 °C')
     expect(card('Temperatura')).toHaveTextContent('CPU62 °C')
-    expect(within(card('Temperatura')).getByRole('img', { name: 'Crítico' })).toBeInTheDocument()
+    expect(within(card('Temperatura')).getByText('Crítico')).toBeVisible()
     expect(alturas('Temperatura')[0]).toBeCloseTo(60 - 88 * (60 / 110))
   })
 
@@ -159,6 +168,6 @@ describe('Dashboard: só mostra o que foi lido', () => {
 
   it('CPU: o estado segue os limiares, não é "Normal" fixo', async () => {
     await abrir({ get_metricas_cpu: cpuCom(90) })
-    expect(within(card('CPU')).getByRole('img', { name: 'Crítico' })).toBeInTheDocument()
+    expect(within(card('CPU')).getByText('Crítico')).toBeVisible()
   })
 })
