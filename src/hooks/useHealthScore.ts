@@ -12,7 +12,6 @@ export interface ResultadoHealth {
   gpu_score: number
   ram_score: number
   disco_score: number
-  rede_score: number
 }
 
 interface Props {

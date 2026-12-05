@@ -19,7 +19,6 @@ const RESULTADO_SAUDE = {
   gpu_score: 100,
   ram_score: 100,
   disco_score: 100,
-  rede_score: 100,
 }
 
 const CPU_MOCK: MetricaCpu = {

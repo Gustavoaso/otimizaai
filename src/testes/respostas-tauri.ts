@@ -31,7 +31,7 @@ export const RESPOSTAS: Record<string, unknown> = {
     { interface: 'en0', down_bps: 5_000_000, up_bps: 250_000, down_mb_total: 2048, up_mb_total: 256 },
   ],
   calcular_health_score: {
-    score: 80, status: 'Ok', cpu_score: 80, gpu_score: 100, ram_score: 75, disco_score: 40, rede_score: 100,
+    score: 80, status: 'Ok', cpu_score: 80, gpu_score: 100, ram_score: 75, disco_score: 40,
   },
   get_historico: [],
   registrar_metrica: undefined,

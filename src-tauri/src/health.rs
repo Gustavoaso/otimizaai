@@ -24,7 +24,6 @@ pub struct ResultadoHealth {
     pub gpu_score: u32,
     pub ram_score: u32,
     pub disco_score: u32,
-    pub rede_score: u32,
 }
 
 fn score_uso(uso: f32) -> u32 {
@@ -46,20 +45,15 @@ pub fn calcular(entrada: &EntradaHealth) -> ResultadoHealth {
         let s = if entrada.disco_uso > 95.0 { 0 } else if entrada.disco_uso > 80.0 { 50 } else { 100 };
         s
     };
-    let rede_score = 100u32;
-
-    let score = (cpu_score as f32 * 0.30
-        + gpu_score as f32 * 0.20
-        + ram_score as f32 * 0.25
-        + disco_score as f32 * 0.15
-        + rede_score as f32 * 0.10)
-        .round() as u32;
+    // RN04: pesos 30/20/25/15 divididos por 0,90 (a rede fica fora da nota)
+    let soma = cpu_score * 30 + gpu_score * 20 + ram_score * 25 + disco_score * 15;
+    let score = (soma as f32 / 90.0).round() as u32;
 
     let status = if score >= 80 { StatusHealth::Ok }
         else if score >= 50 { StatusHealth::Warn }
         else { StatusHealth::Crit };
 
-    ResultadoHealth { score, status, cpu_score, gpu_score, ram_score, disco_score, rede_score }
+    ResultadoHealth { score, status, cpu_score, gpu_score, ram_score, disco_score }
 }
 
 #[cfg(test)]
@@ -89,12 +83,39 @@ mod tests {
     #[test]
     fn score_warn_ram_alta() {
         let mut e = entrada_ok();
-        // RAM > 90% zera o score de RAM: 100 - 25 pontos de peso = 75 (Atenção, RN04)
+        // RAM > 90% zera o score de RAM: (30 + 20 + 15) / 0,90 = 72 (Atenção, RN04)
         e.ram_uso = 95.0;
         let r = calcular(&e);
         assert_eq!(r.ram_score, 0);
-        assert_eq!(r.score, 75);
+        assert_eq!(r.score, 72);
         assert_eq!(r.status, StatusHealth::Warn);
+    }
+
+    #[test]
+    fn pesos_repartidos_sem_a_rede() {
+        let com = |mudar: fn(&mut EntradaHealth)| {
+            let mut e = entrada_ok();
+            mudar(&mut e);
+            calcular(&e).score
+        };
+        // Cada componente zerado tira exatamente o seu peso (30/20/25/15 sobre 90)
+        assert_eq!(com(|e| e.cpu_uso = 95.0), 67);
+        assert_eq!(com(|e| e.gpu_uso = Some(95.0)), 78);
+        assert_eq!(com(|e| e.ram_uso = 95.0), 72);
+        assert_eq!(com(|e| e.disco_uso = 96.0), 83);
+        // Sem a nota fixa da rede, tudo crítico dá zero
+        assert_eq!(com(|e| {
+            e.cpu_uso = 95.0;
+            e.gpu_uso = Some(95.0);
+            e.ram_uso = 95.0;
+            e.disco_uso = 96.0;
+        }), 0);
+    }
+
+    #[test]
+    fn resultado_nao_tem_nota_de_rede() {
+        let json = serde_json::to_string(&calcular(&entrada_ok())).unwrap();
+        assert!(!json.contains("rede"));
     }
 
     #[test]
