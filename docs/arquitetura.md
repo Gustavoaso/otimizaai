@@ -4,7 +4,7 @@ Regras de negócio estão em `regras-de-negocio.md` (citadas por número).
 
 ## Stack
 
-Tauri 2 + React 19 + TypeScript strict + Vite · Rust (stable) com `sysinfo` 0.32, `rusqlite` (bundled), `tauri-plugin-notification` · CSS Modules · Lucide React · Vitest + React Testing Library · `cargo test`. Gráficos de área são componentes SVG próprios. Recharts está na stack, mas não está instalado. Dependência fora desta lista exige aprovação do dono, com o custo explicado.
+Tauri 2 + React 19 + TypeScript strict + Vite · Rust (stable) com `sysinfo` 0.32, `rusqlite` (bundled), `tauri-plugin-notification`, `core-foundation` (só macOS) · CSS Modules · Lucide React · Vitest + React Testing Library · `cargo test`. Gráficos de área são componentes SVG próprios. Recharts está na stack, mas não está instalado. Dependência fora desta lista exige aprovação do dono, com o custo explicado.
 
 ## Estrutura
 
@@ -15,7 +15,7 @@ src/                 UI
   hooks/             useMetrica{Cpu,Gpu,Ram,Disco,Rede}, ProvedorMetricas, leitura (carregando/indisponível), useHistorico, useSerieHistorica, useHealthScore
   tokens/theme.ts    tokens visuais (ver visual.md)
 src-tauri/src/
-  coleta/            cpu, gpu, ram, disco, rede (uma coleta por módulo)
+  coleta/            cpu, gpu, ram, disco, rede (uma coleta por módulo); gpu_macos = leitura pelo IOKit
   historico/db.rs    SQLite
   health.rs          cálculo do Health Score
   lib.rs             estado compartilhado e commands Tauri
@@ -38,7 +38,8 @@ src-tauri/tests/fixtures/    dados fictícios (1440 pontos, 1/min, 24 h)
 
 ## Limitações atuais
 
-- GPU: uso, VRAM e nome ficam `None` (`sysinfo` não expõe); S.M.A.R.T. é derivado do % de uso (Crit ≥ 95, Warn ≥ 80). Reais na Fase 4.
+- GPU: no macOS, uso e nome vêm do IOKit (`IOAccelerator`: `PerformanceStatistics."Device Utilization %"` e `model`), sem abrir processo (RN11); nos demais sistemas ficam `None`. VRAM e clocks ficam `None` (memória unificada não é VRAM).
+- S.M.A.R.T. é derivado do % de uso (Crit ≥ 95, Warn ≥ 80). Real na Fase 4, como a GPU fora do macOS.
 - Temperatura via `sysinfo::Components`, melhor esforço; ausente vira "Indisponível" no Dashboard, no rodapé e nas telas de detalhe.
 - Rede: loopback só é filtrado se `lo*` sem tráfego recebido.
 - Janela do WebView sem CSP (`"csp": null` em `tauri.conf.json`), por decisão do dono (D-011).

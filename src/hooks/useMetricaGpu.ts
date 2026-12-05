@@ -30,7 +30,7 @@ export function useMetricaGpu(intervalo = 1000) {
         setErro(false)
         const temp = m.temperatura_c
         setHistoricoTemp(prev => (temp == null ? [] : [...prev.slice(-(HISTORICO_MAX - 1)), temp]))
-        // uso_pct pode ser null quando sysinfo não expõe o dado (Fase 4 integra nvml/Metal)
+        // uso_pct é null sem leitura (hoje só o macOS lê; Windows fica para a Fase 4)
         // Sem leitura não há ponto: zero seria um valor inventado, e a curva recomeça depois
         setHistorico(prev => (m.uso_pct == null ? [] : [...prev.slice(-(HISTORICO_MAX - 1)), m.uso_pct]))
         // No histórico só entra o que o sistema entregou de fato

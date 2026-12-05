@@ -59,7 +59,7 @@ Navegação por sidebar recolhível (MONITORAMENTO, DIAGNÓSTICO, OTIMIZAÇÕES,
 - **Fase 1 (atual):** monitoramento, histórico, Health Score, alertas.
 - **Fase 2:** diagnóstico inteligente, benchmarks, speed test, limiares editáveis, tema claro.
 - **Fase 3:** otimizações de software e rede.
-- **Fase 4:** drivers, GPU e S.M.A.R.T. reais (NVML/Metal), temperaturas sem drivers.
+- **Fase 4:** drivers, GPU e S.M.A.R.T. reais (NVML/Metal), temperaturas sem drivers. Antecipado a pedido do dono: uso e nome da GPU no macOS.
 - **Fase 5:** overclock/undervolt (NVML/NVAPI, ADL/ADLX).
 - **Futuro:** overlay estilo RTSS, auto-update.
 
@@ -70,5 +70,5 @@ Navegação por sidebar recolhível (MONITORAMENTO, DIAGNÓSTICO, OTIMIZAÇÕES,
 | P01 | Textos de erro em português direto | Fase 2 |
 | P02 | Histórico padrão de 24 h | Fase 2 |
 | P03 | Pesos do Health Score (RN04); rede sempre 100 por enquanto | Fase 2 |
-| P04 | Dados de GPU e temperatura são best-effort (variam por SO/driver) | Fase 4 |
+| P04 | Dados de GPU e temperatura são best-effort (variam por SO/driver); uso e nome da GPU só no macOS por enquanto | Fase 4 |
 | P05 | Limiares da tela Configurações somente leitura na Fase 1 | Fase 2 |

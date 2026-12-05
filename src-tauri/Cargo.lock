@@ -2640,6 +2640,7 @@ dependencies = [
 name = "otimizaai"
 version = "0.1.0"
 dependencies = [
+ "core-foundation",
  "rusqlite",
  "serde",
  "serde_json",

@@ -36,7 +36,7 @@ export function DetalheGpu() {
               unidade="%"
               maximo={100}
               cor="var(--info)"
-              indisponivel={uso === null ? 'Indisponível: o app ainda não lê o uso da GPU (previsto para a Fase 4).' : undefined}
+              indisponivel={uso === null ? 'Indisponível: o app não conseguiu ler o uso da GPU (por enquanto, a leitura existe só no macOS).' : undefined}
             />
             <GraficoHistorico
               titulo="Temperatura"

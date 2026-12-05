@@ -103,7 +103,7 @@ describe('telas de detalhe', () => {
     await abrir(<DetalheGpu />)
     expect(dado('Uso')).toBe('UsoIndisponível')
     expect(dado('VRAM total')).toBe('VRAM totalIndisponível')
-    expect(screen.getByText(/ainda não lê o uso da GPU/)).toBeInTheDocument()
+    expect(screen.getByText(/não conseguiu ler o uso da GPU/)).toBeInTheDocument()
     expect(invokeMock).not.toHaveBeenCalledWith('registrar_metrica', expect.objectContaining({ tipo: 'gpu_uso' }))
   })
 

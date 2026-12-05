@@ -21,20 +21,42 @@ pub fn coletar(components: &mut Components) -> MetricaGpu {
         })
         .map(|c| c.temperature());
 
-    // sysinfo não expõe uso de GPU nem VRAM diretamente —
-    // PREMISSA: uso_pct e vram ficam None até integração com nvml/Metal (Fase 4)
+    // `sysinfo` não expõe uso nem nome: no macOS vêm do IOKit; nos demais, None (Fase 4)
+    #[cfg(target_os = "macos")]
+    let (uso_pct, nome) = {
+        let leitura = super::gpu_macos::ler();
+        (leitura.uso_pct, leitura.nome)
+    };
+    #[cfg(not(target_os = "macos"))]
+    let (uso_pct, nome) = (None, None);
+
+    // VRAM fica None: memória unificada não é VRAM, e não há leitura confiável
     MetricaGpu {
-        uso_pct: None,
+        uso_pct,
         temperatura_c,
         vram_usada_mb: None,
         vram_total_mb: None,
-        nome: None,
+        nome,
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // Todo Mac Apple Silicon publica o IOAccelerator: aqui a ausência é defeito
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    #[test]
+    fn coletar_le_uso_e_nome_reais_no_apple_silicon() {
+        let m = coletar(&mut Components::new());
+
+        let uso = m.uso_pct.expect("uso da GPU não lido");
+        assert!((0.0..=100.0).contains(&uso), "uso fora da faixa: {uso}");
+        assert!(m.nome.expect("nome da GPU não lido").starts_with("Apple"));
+        // Memória unificada não é VRAM
+        assert_eq!(m.vram_usada_mb, None);
+        assert_eq!(m.vram_total_mb, None);
+    }
 
     #[test]
     fn metrica_gpu_serializa() {
