@@ -14,6 +14,15 @@ pub struct PontoHistorico {
 
 impl Db {
     pub fn abrir(caminho: &Path) -> Result<Self> {
+        // O SQLite cria o arquivo, mas não a pasta; na primeira abertura ela não existe
+        if let Some(pasta) = caminho.parent() {
+            std::fs::create_dir_all(pasta).map_err(|e| {
+                rusqlite::Error::SqliteFailure(
+                    rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_CANTOPEN),
+                    Some(format!("não foi possível criar {}: {e}", pasta.display())),
+                )
+            })?;
+        }
         let conn = Connection::open(caminho)?;
         conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS metricas (
@@ -79,6 +88,37 @@ mod tests {
 
     fn db_temp() -> Db {
         Db::abrir(Path::new(":memory:")).unwrap()
+    }
+
+    #[test]
+    fn abrir_cria_pasta_inexistente() {
+        // Reproduz a primeira abertura do app, quando a pasta de dados ainda não existe
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let raiz = std::env::temp_dir()
+            .join(format!("otimizaai-teste-{}-{}", std::process::id(), nanos));
+        let caminho = raiz.join("sub").join("historico.db");
+
+        let resultado = Db::abrir(&caminho).map(|_| ());
+        let criado = caminho.is_file();
+        let _ = std::fs::remove_dir_all(&raiz);
+
+        assert!(resultado.is_ok(), "falhou ao abrir: {:?}", resultado);
+        assert!(criado);
+    }
+
+    #[test]
+    fn abrir_recusa_quando_pasta_pai_e_um_arquivo() {
+        let arquivo = std::env::temp_dir()
+            .join(format!("otimizaai-teste-arquivo-{}", std::process::id()));
+        std::fs::write(&arquivo, b"x").unwrap();
+
+        let resultado = Db::abrir(&arquivo.join("historico.db")).map(|_| ());
+        let _ = std::fs::remove_file(&arquivo);
+
+        assert!(resultado.is_err());
     }
 
     #[test]
