@@ -103,3 +103,9 @@
 **Decisão:** ler o uso da GPU agora (antecipado da Fase 4). No macOS, direto pelo IOKit com `core-foundation`; vale o primeiro acelerador que informa uso; fora de 0–100 é "sem leitura". No Windows continua sem leitura.
 **Descartado:** abrir `ioreg` a cada segundo; crate de IOKit.
 **Afeta:** 66d81f9 · `coleta/gpu.rs`, `coleta/gpu_macos.rs`.
+
+## D-017 · 2026-12-06 · agente N2 · aprovada
+**Contexto:** o teste automático do consumo (RN11) saiu da suíte e o script só imprimia números.
+**Decisão:** `scripts/medir-consumo.py` reprova (código 1) acima de 2% de um núcleo ou sem linhas gravadas; a RN11 é validada por ele (macOS; Windows sem validação).
+**Descartado:** validação só manual, sem critério de passa ou falha.
+**Afeta:** 7e27bb6 · scripts/medir-consumo.py, AGENTS.md, docs/regras-de-negocio.md

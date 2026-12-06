@@ -1,7 +1,7 @@
 # Roadmap — OtimizaAí
 
 ## Onde parei
-- **Último:** 2026-12-05 · uso e nome da GPU lidos no macOS (66d81f9).
+- **Último:** 2026-12-06 · consumo: menos releitura de disco e sensores, WAL, rede dividida pelo tempo, script de medição que reprova (7e27bb6); revisor e testador aprovaram, medição real pendente.
 - **Bloqueado:** —
 - **Próximo:** medir o consumo real com `scripts/medir-consumo.py` (bug de RN11 aberto) e gravação do histórico fora da janela.
 
