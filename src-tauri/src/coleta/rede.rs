@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use std::time::{Duration, Instant};
 use sysinfo::Networks;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -10,10 +11,20 @@ pub struct MetricaRede {
     pub up_mb_total: f64,    // total enviado desde o boot (MB)
 }
 
+// Bytes/s pelo tempo realmente decorrido: o timer da UI pode atrasar
+fn taxa_por_segundo(atual: u64, anterior: u64, decorrido: Duration) -> u64 {
+    if decorrido.is_zero() {
+        return 0;
+    }
+    // saturating_sub evita underflow em resets de contador
+    (atual.saturating_sub(anterior) as f64 / decorrido.as_secs_f64()).round() as u64
+}
+
 pub struct EstadoRede {
     networks: Networks,
     ultimo_rx: std::collections::HashMap<String, u64>,
     ultimo_tx: std::collections::HashMap<String, u64>,
+    lido_em: Instant,
 }
 
 impl EstadoRede {
@@ -25,11 +36,13 @@ impl EstadoRede {
         let ultimo_tx = networks.iter()
             .map(|(name, data)| (name.clone(), data.total_transmitted()))
             .collect();
-        EstadoRede { networks, ultimo_rx, ultimo_tx }
+        EstadoRede { networks, ultimo_rx, ultimo_tx, lido_em: Instant::now() }
     }
 
     pub fn coletar(&mut self) -> Vec<MetricaRede> {
         self.networks.refresh();
+        let decorrido = self.lido_em.elapsed();
+        self.lido_em = Instant::now();
         self.networks
             .iter()
             .filter_map(|(name, data)| {
@@ -41,9 +54,8 @@ impl EstadoRede {
                 let tx_prev = self.ultimo_tx.get(name).copied().unwrap_or(0);
                 let rx_now = data.total_received();
                 let tx_now = data.total_transmitted();
-                // saturating_sub evita underflow em resets de contador
-                let down_bps = rx_now.saturating_sub(rx_prev);
-                let up_bps = tx_now.saturating_sub(tx_prev);
+                let down_bps = taxa_por_segundo(rx_now, rx_prev, decorrido);
+                let up_bps = taxa_por_segundo(tx_now, tx_prev, decorrido);
                 self.ultimo_rx.insert(name.clone(), rx_now);
                 self.ultimo_tx.insert(name.clone(), tx_now);
                 Some(MetricaRede {
@@ -74,6 +86,21 @@ mod tests {
         let json = serde_json::to_string(&m).unwrap();
         assert!(json.contains("interface"));
         assert!(json.contains("en0"));
+    }
+
+    #[test]
+    fn taxa_divide_pelo_tempo_decorrido() {
+        let ms = Duration::from_millis;
+        assert_eq!(taxa_por_segundo(5_000, 1_000, ms(1_000)), 4_000);
+        // Timer atrasado: 4000 bytes em 2 s são 2000 bytes/s
+        assert_eq!(taxa_por_segundo(5_000, 1_000, ms(2_000)), 2_000);
+        assert_eq!(taxa_por_segundo(5_000, 1_000, ms(500)), 8_000);
+    }
+
+    #[test]
+    fn taxa_zero_sem_intervalo_ou_com_contador_zerado() {
+        assert_eq!(taxa_por_segundo(5_000, 1_000, Duration::ZERO), 0);
+        assert_eq!(taxa_por_segundo(1_000, 5_000, Duration::from_secs(1)), 0);
     }
 
     #[test]

@@ -1,4 +1,7 @@
 use serde::{Deserialize, Serialize};
+use std::ffi::OsString;
+use std::path::Path;
+use std::time::{Duration, Instant};
 use sysinfo::{Disk, Disks};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -39,32 +42,140 @@ fn saude_disco(uso_pct: f32) -> StatusSaude {
     }
 }
 
-pub fn coletar() -> Vec<MetricaDisco> {
-    let disks = Disks::new_with_refreshed_list();
-    disks
-        .iter()
-        .map(|d| {
-            let total = d.total_space();
-            let disponivel = d.available_space();
-            let usado = total.saturating_sub(disponivel);
-            let total_gb = total as f64 / 1_073_741_824.0;
-            let usado_gb = usado as f64 / 1_073_741_824.0;
-            let uso_pct = if total > 0 {
-                (usado as f32 / total as f32) * 100.0
-            } else {
-                0.0
-            };
-            MetricaDisco {
-                nome: d.name().to_string_lossy().to_string(),
-                ponto_montagem: d.mount_point().to_string_lossy().to_string(),
-                usado_gb,
-                total_gb,
-                uso_pct,
-                tipo: tipo_disco(d),
-                saude: saude_disco(uso_pct),
-            }
-        })
-        .collect()
+// PREMISSA: o espaço "liberável" (caches que o macOS apaga quando precisa) muda devagar;
+// recalculá-lo a cada 60 s basta. O espaço livre continua lido em toda coleta.
+const RELISTAR_A_CADA: Duration = Duration::from_secs(60);
+
+fn precisa_relistar(desde_a_lista: Option<Duration>, volumes_mudaram: bool) -> bool {
+    volumes_mudaram || desde_a_lista.is_none_or(|idade| idade >= RELISTAR_A_CADA)
+}
+
+/// Lista de discos reaproveitada entre coletas (RN11): no macOS, montá-la do zero
+/// pergunta ao sistema o espaço liberável, o que custava ~3% de um núcleo.
+#[derive(Default)]
+pub struct EstadoDisco {
+    disks: Disks,
+    liberavel: Vec<u64>, // bytes, na mesma ordem de `disks`
+    volumes: Vec<OsString>,
+    listado_em: Option<Instant>,
+}
+
+impl EstadoDisco {
+    pub fn coletar(&mut self) -> Vec<MetricaDisco> {
+        // Disco conectado ou removido aparece na coleta seguinte
+        let volumes = volumes_montados();
+        let idade = self.listado_em.map(|quando| quando.elapsed());
+        // Só o macOS tem o atalho; nos demais a lista é refeita em toda coleta
+        let relistar =
+            !cfg!(target_os = "macos") || precisa_relistar(idade, volumes != self.volumes);
+        if relistar {
+            self.disks.refresh_list();
+            self.liberavel = self
+                .disks
+                .iter()
+                .map(|d| {
+                    let total = d.available_space();
+                    total.saturating_sub(espaco_livre(d.mount_point()).unwrap_or(total))
+                })
+                .collect();
+            self.volumes = volumes;
+            self.listado_em = Some(Instant::now());
+        }
+
+        let mut falhou = false;
+        let metricas = self
+            .disks
+            .iter()
+            .zip(&self.liberavel)
+            .map(|(d, liberavel)| {
+                // Mesma conta do sysinfo: disponível inclui o que o sistema pode liberar
+                let disponivel = match espaco_livre(d.mount_point()) {
+                    Some(livre) => livre.saturating_add(*liberavel),
+                    None => {
+                        falhou = cfg!(target_os = "macos");
+                        d.available_space()
+                    }
+                };
+                montar_metrica(d, disponivel)
+            })
+            .collect();
+        if falhou {
+            self.listado_em = None;
+        }
+        metricas
+    }
+}
+
+fn montar_metrica(d: &Disk, disponivel: u64) -> MetricaDisco {
+    let total = d.total_space();
+    let usado = total.saturating_sub(disponivel);
+    let total_gb = total as f64 / 1_073_741_824.0;
+    let usado_gb = usado as f64 / 1_073_741_824.0;
+    let uso_pct = if total > 0 {
+        (usado as f32 / total as f32) * 100.0
+    } else {
+        0.0
+    };
+    MetricaDisco {
+        nome: d.name().to_string_lossy().to_string(),
+        ponto_montagem: d.mount_point().to_string_lossy().to_string(),
+        usado_gb,
+        total_gb,
+        uso_pct,
+        tipo: tipo_disco(d),
+        saude: saude_disco(uso_pct),
+    }
+}
+
+fn volumes_montados() -> Vec<OsString> {
+    if !cfg!(target_os = "macos") {
+        return Vec::new();
+    }
+    let mut nomes: Vec<OsString> = std::fs::read_dir("/Volumes")
+        .map(|pasta| pasta.flatten().map(|item| item.file_name()).collect())
+        .unwrap_or_default();
+    nomes.sort();
+    nomes
+}
+
+/// Espaço livre agora, sem o liberável (leitura barata). `URL` nova a cada vez,
+/// porque o CoreFoundation guarda o valor dentro dela.
+#[cfg(target_os = "macos")]
+fn espaco_livre(montagem: &Path) -> Option<u64> {
+    use core_foundation::array::CFArray;
+    use core_foundation::base::TCFType;
+    use core_foundation::dictionary::CFDictionary;
+    use core_foundation::number::CFNumber;
+    use core_foundation::string::CFString;
+    use core_foundation::url::{
+        CFURL, CFURLCopyResourcePropertiesForKeys, kCFURLVolumeAvailableCapacityKey,
+    };
+
+    let url = CFURL::from_path(montagem, true)?;
+    // SAFETY: constante do sistema, que continua dona dela (regra "get")
+    let chave = unsafe { CFString::wrap_under_get_rule(kCFURLVolumeAvailableCapacityKey) };
+    let chaves = CFArray::from_CFTypes(&[chave.clone()]);
+    // SAFETY: URL e lista de chaves válidas durante a chamada
+    let valores = unsafe {
+        CFURLCopyResourcePropertiesForKeys(
+            url.as_concrete_TypeRef(),
+            chaves.as_concrete_TypeRef(),
+            std::ptr::null_mut(),
+        )
+    };
+    if valores.is_null() {
+        return None;
+    }
+    // SAFETY: "Copy" entrega uma referência nossa, liberada no drop
+    let valores: CFDictionary<CFString, core_foundation::base::CFType> =
+        unsafe { CFDictionary::wrap_under_create_rule(valores) };
+    let livre = valores.find(&chave)?.downcast::<CFNumber>()?.to_i64()?;
+    u64::try_from(livre).ok()
+}
+
+#[cfg(not(target_os = "macos"))]
+fn espaco_livre(_montagem: &Path) -> Option<u64> {
+    None
 }
 
 #[cfg(test)]
@@ -100,5 +211,43 @@ mod tests {
     #[test]
     fn saude_ok_abaixo_80() {
         assert_eq!(saude_disco(60.0), StatusSaude::Ok);
+    }
+
+    #[test]
+    fn relista_na_primeira_vez_a_cada_60s_ou_quando_os_volumes_mudam() {
+        let s = |n| Some(Duration::from_secs(n));
+        assert!(precisa_relistar(None, false));
+        assert!(!precisa_relistar(s(1), false));
+        assert!(!precisa_relistar(s(59), false));
+        assert!(precisa_relistar(s(60), false));
+        assert!(precisa_relistar(s(1), true));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn espaco_livre_le_a_raiz_e_recusa_caminho_inexistente() {
+        assert!(espaco_livre(Path::new("/")).is_some_and(|livre| livre > 0));
+        assert_eq!(espaco_livre(Path::new("/nao-existe-otimizaai")), None);
+    }
+
+    // A conta própria (livre + liberável) tem de bater com a leitura completa do sysinfo
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn coleta_reaproveitada_bate_com_a_leitura_completa() {
+        let mut estado = EstadoDisco::default();
+        estado.coletar();
+        let reaproveitada = estado.coletar();
+        let completa = Disks::new_with_refreshed_list();
+        let raiz = |m: &&MetricaDisco| m.ponto_montagem == "/";
+        let lida = reaproveitada.iter().find(raiz).expect("sem o volume raiz");
+        let esperado = completa
+            .iter()
+            .find(|d| d.mount_point() == Path::new("/"))
+            .map(|d| montar_metrica(d, d.available_space()))
+            .expect("sem o volume raiz");
+
+        assert_eq!(lida.total_gb, esperado.total_gb);
+        // Tolerância: outros processos gravam entre as duas leituras
+        assert!((lida.usado_gb - esperado.usado_gb).abs() < 1.0);
     }
 }

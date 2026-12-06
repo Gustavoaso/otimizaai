@@ -13,21 +13,23 @@ pub struct MetricaCpu {
 
 pub fn coletar(sys: &mut System, components: &mut Components) -> MetricaCpu {
     sys.refresh_cpu_all();
-    components.refresh();
-
     let cpus = sys.cpus();
     let uso_total = sys.global_cpu_usage();
     let uso_por_nucleo: Vec<f32> = cpus.iter().map(|c| c.cpu_usage()).collect();
     let frequencia_mhz = cpus.first().map(|c| c.frequency()).unwrap_or(0);
 
     // Busca sensor com nome relacionado à CPU — suporte varia por SO e hardware
+    // Atualiza só o sensor usado: ler todos os sensores a cada segundo custa caro (RN11)
     let temperatura_c = components
-        .iter()
+        .iter_mut()
         .find(|c| {
             let name = c.label().to_lowercase();
             name.contains("cpu") || name.contains("package") || name.contains("tdie")
         })
-        .map(|c| c.temperature());
+        .map(|c| {
+            c.refresh();
+            c.temperature()
+        });
 
     MetricaCpu {
         uso_total,

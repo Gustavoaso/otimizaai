@@ -17,6 +17,7 @@ pub struct EstadoColeta {
     pub sys: Mutex<System>,
     pub components: Mutex<Components>,
     pub rede: Mutex<coleta::rede::EstadoRede>,
+    pub disco: Mutex<coleta::disco::EstadoDisco>,
     pub db: Mutex<Db>,
 }
 
@@ -47,8 +48,9 @@ fn get_metricas_ram(estado: State<EstadoColeta>) -> MetricaRam {
 }
 
 #[tauri::command]
-fn get_metricas_disco() -> Vec<MetricaDisco> {
-    coleta::disco::coletar()
+fn get_metricas_disco(estado: State<EstadoColeta>) -> Vec<MetricaDisco> {
+    let mut disco = estado.disco.lock().unwrap_or_else(|e| e.into_inner());
+    disco.coletar()
 }
 
 #[tauri::command]
@@ -108,6 +110,7 @@ pub fn run() {
                 sys: Mutex::new(System::new_all()),
                 components: Mutex::new(Components::new_with_refreshed_list()),
                 rede: Mutex::new(coleta::rede::EstadoRede::new()),
+                disco: Mutex::default(),
                 db: Mutex::new(db),
             });
             Ok(())

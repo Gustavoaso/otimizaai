@@ -24,8 +24,12 @@ impl Db {
             })?;
         }
         let conn = Connection::open(caminho)?;
+        // São várias gravações por segundo: em WAL + NORMAL o disco não é sincronizado
+        // a cada uma (RN11). Queda de energia pode perder só os últimos pontos.
         conn.execute_batch(
-            "CREATE TABLE IF NOT EXISTS metricas (
+            "PRAGMA journal_mode = WAL;
+            PRAGMA synchronous = NORMAL;
+            CREATE TABLE IF NOT EXISTS metricas (
                 id        INTEGER PRIMARY KEY AUTOINCREMENT,
                 timestamp INTEGER NOT NULL,
                 tipo      TEXT NOT NULL,
@@ -106,6 +110,21 @@ mod tests {
 
         assert!(resultado.is_ok(), "falhou ao abrir: {:?}", resultado);
         assert!(criado);
+    }
+
+    #[test]
+    fn abrir_usa_wal_para_nao_sincronizar_a_cada_gravacao() {
+        let caminho = std::env::temp_dir()
+            .join(format!("otimizaai-teste-wal-{}.db", std::process::id()));
+        let db = Db::abrir(&caminho).unwrap();
+        let texto = |sql: &str| db.conn.query_row(sql, [], |l| l.get::<_, String>(0)).unwrap();
+        let diario = texto("PRAGMA journal_mode");
+        let sincronia: i64 = db.conn.query_row("PRAGMA synchronous", [], |l| l.get(0)).unwrap();
+        drop(db);
+        let _ = std::fs::remove_file(&caminho);
+
+        assert_eq!(diario, "wal");
+        assert_eq!(sincronia, 1); // 1 = NORMAL
     }
 
     #[test]

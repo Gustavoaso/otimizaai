@@ -29,9 +29,11 @@ src-tauri/tests/fixtures/    dados fictícios (1440 pontos, 1/min, 24 h)
 - Os hooks de coleta rodam uma única vez, no `ProvedorMetricas` (acima das telas): trocar de tela não interrompe a gravação nem duplica polling.
 - Tipos gravados: `cpu_uso`, `cpu_temp`, `gpu_uso`, `gpu_temp` (só se o sistema entregar), `ram_uso`, `disco_uso` (maior volume), `rede_down_mbps`, `rede_up_mbps` (interface mais ativa).
 - Gráficos de 5 min das telas de detalhe releem `get_historico` a cada 5 s. Argumentos de command vão em camelCase (`ultimosSegundos`).
-- `down_bps`/`up_bps` são bytes por segundo; Mbps = x 8 / 1 000 000.
-- Estado compartilhado (`EstadoColeta`): `System`, `Components`, estado de rede e conexão SQLite, cada um em `Mutex`. Lock com `unwrap_or_else(|e| e.into_inner())` para sobreviver a pânico em outra thread.
-- Disco cria `Disks` a cada chamada (sem estado compartilhado).
+- `down_bps`/`up_bps` são bytes por segundo (diferença dividida pelo tempo decorrido); Mbps = x 8 / 1 000 000.
+- Estado compartilhado (`EstadoColeta`): `System`, `Components`, estado de rede, estado de disco e conexão SQLite, cada um em `Mutex`. Lock com `unwrap_or_else(|e| e.into_inner())` para sobreviver a pânico em outra thread.
+- Disco reaproveita a lista (`EstadoDisco`): no macOS o espaço livre é lido em toda coleta, e a parcela liberável pelo sistema (cara de consultar) só quando a lista é refeita, a cada 60 s ou quando muda `/Volumes`; nos demais sistemas a lista é refeita sempre.
+- CPU e GPU atualizam só o sensor de temperatura que usam, não todos.
+- Banco em WAL com `synchronous = NORMAL`: queda de energia pode perder os últimos pontos.
 - Histórico: tabela `metricas` (timestamp, tipo, valor, json_extra) em `app_data_dir()/otimizaai_historico.db` (cai para arquivo local se o diretório faltar). `purgar_antigos(86_400)` roda ao iniciar o app (RN02). `registrar_metrica` rejeita `tipo` com mais de 64 bytes.
 - Health Score: `health.rs`, command `calcular_health_score`; o hook recalcula quando CPU/GPU/RAM/Disco mudam. Sem as leituras de CPU, RAM e disco, ou se o cálculo falhar, não há score: a tela diz "Carregando…" ou "Indisponível". Estado exibido por cor e texto (RN13).
 - Alertas: o plugin de notificação está registrado em `lib.rs`; ainda não há chamada na UI.
@@ -51,7 +53,8 @@ src-tauri/tests/fixtures/    dados fictícios (1440 pontos, 1/min, 24 h)
 |---|---|
 | Tipos | `npm run typecheck` |
 | Lint | `npm run lint` |
-| Testes UI | `npm test` (inclui `src/benchmark/consumo.test.ts`, benchmark simbólico de RN11) |
+| Testes UI | `npm test` |
+| Consumo (RN11) | Manual, só macOS: com o `.app` aberto e visível, `python3 -I scripts/medir-consumo.py 60` |
 | Testes Rust | `cargo test` em `src-tauri/` (exige Rust instalado) |
 | Instância de teste | `scripts/instancia-teste.sh subir\|derrubar` (porta 1421, só front-end em modo web) |
 

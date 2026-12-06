@@ -11,15 +11,17 @@ pub struct MetricaGpu {
 }
 
 pub fn coletar(components: &mut Components) -> MetricaGpu {
-    components.refresh();
-
+    // Atualiza só o sensor usado (RN11)
     let temperatura_c = components
-        .iter()
+        .iter_mut()
         .find(|c| {
             let name = c.label().to_lowercase();
             name.contains("gpu") || name.contains("video") || name.contains("display")
         })
-        .map(|c| c.temperature());
+        .map(|c| {
+            c.refresh();
+            c.temperature()
+        });
 
     // `sysinfo` não expõe uso nem nome: no macOS vêm do IOKit; nos demais, None (Fase 4)
     #[cfg(target_os = "macos")]
