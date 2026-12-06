@@ -121,7 +121,9 @@ mod tests {
         let diario = texto("PRAGMA journal_mode");
         let sincronia: i64 = db.conn.query_row("PRAGMA synchronous", [], |l| l.get(0)).unwrap();
         drop(db);
-        let _ = std::fs::remove_file(&caminho);
+        for sufixo in ["", "-wal", "-shm"] {
+            let _ = std::fs::remove_file(format!("{}{sufixo}", caminho.display()));
+        }
 
         assert_eq!(diario, "wal");
         assert_eq!(sincronia, 1); // 1 = NORMAL

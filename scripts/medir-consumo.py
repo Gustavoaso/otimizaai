@@ -3,6 +3,8 @@
 
 Uso, com o .app aberto e a janela visível: python3 -I scripts/medir-consumo.py [segundos]
 
+Sai com código 1 se o total passar de LIMITE_CPU_PCT (RN11) ou se nenhuma linha
+for gravada na janela (medição sem dados é inválida).
 Também conta as linhas gravadas por tipo na janela (esperado: uma por segundo).
 Os processos WebKit são os que o macOS atribui ao app como "responsável".
 """
@@ -17,7 +19,15 @@ BANCO = os.path.expanduser(
     '~/Library/Application Support/com.gustavosoares.otimizaai/otimizaai_historico.db'
 )
 
-responsavel = ctypes.CDLL('/usr/lib/libSystem.B.dylib').responsibility_get_pid_responsible_for_pid
+LIMITE_CPU_PCT = 2.0  # RN11: app < 2% de CPU em repouso
+
+try:
+    responsavel = ctypes.CDLL('/usr/lib/libSystem.B.dylib').responsibility_get_pid_responsible_for_pid
+except (OSError, AttributeError):
+    sys.exit(
+        'Não achei responsibility_get_pid_responsible_for_pid em libSystem '
+        '(só existe no macOS): sem ela não dá para somar os processos WebKit do app.'
+    )
 
 
 def saida(*comando):
@@ -66,5 +76,16 @@ decorrido = time.monotonic() - cronometro
 for pid, nome in processos.items():
     print(f'{nome:30} {gastos[pid]:6.2f} s = {100 * gastos[pid] / decorrido:4.1f}% de um núcleo')
 total = sum(gastos.values())
-print(f'{"total":30} {total:6.2f} s = {100 * total / decorrido:4.1f}% em {decorrido:.0f} s')
-print('linhas gravadas na janela:', linhas_gravadas(inicio, inicio + duracao))
+total_pct = 100 * total / decorrido
+print(f'{"total":30} {total:6.2f} s = {total_pct:4.1f}% em {decorrido:.0f} s')
+linhas = linhas_gravadas(inicio, inicio + duracao)
+print('linhas gravadas na janela:', linhas)
+
+erros = []
+if not linhas:
+    erros.append('nenhuma linha gravada na janela: medição inválida (janela visível? app em execução?)')
+if total_pct > LIMITE_CPU_PCT:
+    erros.append(f'consumo {total_pct:.1f}% acima do limite de {LIMITE_CPU_PCT:.0f}% (RN11)')
+if erros:
+    sys.exit('REPROVADO: ' + '; '.join(erros))
+print('APROVADO: dentro do limite da RN11')

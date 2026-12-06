@@ -74,8 +74,11 @@ impl EstadoDisco {
                 .disks
                 .iter()
                 .map(|d| {
-                    let total = d.available_space();
-                    total.saturating_sub(espaco_livre(d.mount_point()).unwrap_or(total))
+                    // No macOS o sysinfo não conta o espaço liberável; a diferença é ele
+                    let disponivel_sysinfo = d.available_space();
+                    disponivel_sysinfo.saturating_sub(
+                        espaco_livre(d.mount_point()).unwrap_or(disponivel_sysinfo),
+                    )
                 })
                 .collect();
             self.volumes = volumes;

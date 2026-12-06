@@ -3,25 +3,24 @@
 ## Onde parei
 - **Último:** 2026-12-05 · uso e nome da GPU lidos no macOS (66d81f9).
 - **Bloqueado:** —
-- **Próximo:** consumo de CPU (RN11), frequência de coleta e cálculo da rede.
+- **Próximo:** medir o consumo real com `scripts/medir-consumo.py` (bug de RN11 aberto) e gravação do histórico fora da janela.
 
 ## Agora
 —
 
 ## Próximo
 - [bug] Card RAM usa limiar `>` e o detalhe usa `>=`; a curva dos cards não mostra o buraco depois de falha da coleta.
-- [bug] `rede.rs` não divide os bytes pelo tempo decorrido; timer atrasado infla a banda.
 - [bug] Histórico só é purgado ao abrir o app (RN de 24 h).
 - [visual] Conferir as telas em 800x600; mostrar o topo da escala no card de Rede.
 - [feature] Disparar a notificação nativa quando uma métrica passa do limiar (plugin registrado em `lib.rs`, sem chamada na UI).
 - [teste] Repetir o testador completo (`cargo test` já passa).
 - [teste] Repetir `seguranca` completo após as 4 correções da etapa 11, e rodar o `testador-usuario` (nunca rodou).
 - [teste] Testes de coleta (`cpu.rs`, `gpu.rs`, `rede.rs`) só checam valores montados no teste e `saude_ok` em `lib.rs` é placeholder; injetar fonte de dados e validar a leitura real.
-- [teste] Trocar o benchmark simbólico de RN11 (`src/benchmark/consumo.test.ts`) por medição real de CPU% do processo.
 - [bug] Banco que não abre (permissão, disco cheio, corrompido) ainda derruba o app sem aviso (`lib.rs`); o caminho alternativo relativo também precisa de revisão.
 - [teste] Integração do histórico com arquivo real (reabertura, persistência) e `Db::abrir` no Windows.
 - [docs] `AGENTS.md` cita o branch `agente/otimizaai` e commits pelo runner; o trabalho está no `dev`.
-- [bug] Consumo acima da RN11 (< 2%): cerca de 7,5% de um núcleo no processo principal (4,5 s em 60 s); numa medição anterior, 63 registros em 192 s (esperado 1 por segundo). Causa não investigada.
+- [bug] Consumo acima da RN11 (< 2%): última medição antiga com ~7,5% de um núcleo. Aberto até `scripts/medir-consumo.py` (60 s, app aberto) sair com APROVADO. RN11 no Windows sem validação.
+- [bug] Histórico só grava com a janela ativa: a gravação é `setInterval` na UI (`useMetricaCpu.ts`, `useMetricaDisco.ts`); janela oculta ou Mac suspenso deixa buracos. Mover a coleta para o Rust muda a arquitetura (decidir com o dono).
 - [teste] Leitura de GPU em Mac Intel ou com duas GPUs não conferida (nome e escolha do acelerador).
 
 ## Depois

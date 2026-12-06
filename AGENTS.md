@@ -57,7 +57,7 @@ Nenhuma dependência fora desta lista e do `docs/arquitetura.md` sem aprovação
 - Speed test e testes ativos de rede só com consentimento explícito (RN08).
 - Serviço privilegiado (IPC) separado da UI — UI não escala privilégios diretamente.
 - Só dados fictícios no repositório, nos testes e no seed.
-- App consome < 2% de CPU em repouso (RN11) — validar com benchmark de consumo nos testes.
+- App consome < 2% de CPU em repouso (RN11) — validar com `python3 -I scripts/medir-consumo.py` (macOS, app aberto; sai ≠ 0 se passar de 2%). Windows ainda sem validação.
 - Estado nunca indicado só por cor — sempre com texto ou símbolo também (acessibilidade).
 - Dados de rede: apenas metadados (processo, volume, destino) — sem captura de conteúdo de pacotes.
 - Drivers instalados só de fontes oficiais com verificação de assinatura e checksum (Fase 4).

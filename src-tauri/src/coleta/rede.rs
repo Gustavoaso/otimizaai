@@ -20,6 +20,11 @@ fn taxa_por_segundo(atual: u64, anterior: u64, decorrido: Duration) -> u64 {
     (atual.saturating_sub(anterior) as f64 / decorrido.as_secs_f64()).round() as u64
 }
 
+// Interface vista pela primeira vez usa o contador atual como base: taxa 0, sem pico
+fn contador_anterior(anteriores: &std::collections::HashMap<String, u64>, nome: &str, atual: u64) -> u64 {
+    anteriores.get(nome).copied().unwrap_or(atual)
+}
+
 pub struct EstadoRede {
     networks: Networks,
     ultimo_rx: std::collections::HashMap<String, u64>,
@@ -50,10 +55,11 @@ impl EstadoRede {
                 if name.contains("lo") && data.total_received() == 0 {
                     return None;
                 }
-                let rx_prev = self.ultimo_rx.get(name).copied().unwrap_or(0);
-                let tx_prev = self.ultimo_tx.get(name).copied().unwrap_or(0);
                 let rx_now = data.total_received();
                 let tx_now = data.total_transmitted();
+                // Interface vista pela primeira vez: o contador atual é a base (sem pico)
+                let rx_prev = contador_anterior(&self.ultimo_rx, name, rx_now);
+                let tx_prev = contador_anterior(&self.ultimo_tx, name, tx_now);
                 let down_bps = taxa_por_segundo(rx_now, rx_prev, decorrido);
                 let up_bps = taxa_por_segundo(tx_now, tx_prev, decorrido);
                 self.ultimo_rx.insert(name.clone(), rx_now);
@@ -95,6 +101,15 @@ mod tests {
         // Timer atrasado: 4000 bytes em 2 s são 2000 bytes/s
         assert_eq!(taxa_por_segundo(5_000, 1_000, ms(2_000)), 2_000);
         assert_eq!(taxa_por_segundo(5_000, 1_000, ms(500)), 8_000);
+    }
+
+    #[test]
+    fn interface_nova_nao_gera_pico() {
+        let mut conhecidas = std::collections::HashMap::new();
+        conhecidas.insert("en0".to_string(), 1_000u64);
+        assert_eq!(contador_anterior(&conhecidas, "en0", 5_000), 1_000);
+        let base = contador_anterior(&conhecidas, "utun3", 9_000_000_000);
+        assert_eq!(taxa_por_segundo(9_000_000_000, base, Duration::from_secs(1)), 0);
     }
 
     #[test]
