@@ -8,8 +8,8 @@ App desktop multiplataforma (Windows 10/11 + macOS 12+) de monitoramento e otimi
 
 Fluxo `novo-projeto`. Documentação em `docs/`: [regras-de-negocio.md](docs/regras-de-negocio.md), [arquitetura.md](docs/arquitetura.md), [visual.md](docs/visual.md), [roadmap.md](docs/roadmap.md) (etapas e situação), [decisoes.md](docs/decisoes.md).
 
-## Harness (Mission Control)
-Branch de trabalho: `agente/otimizaai`. Estado em `_ops/state/otimizaai/`. Pipeline gerenciado pelo Mission Control (`_ops/`). Commits são feitos pelo runner — não gere mensagem de commit manualmente.
+## Git
+Branch de trabalho: `dev`. Depois de cada trabalho concluído e aprovado, enviar com `git push origin dev dev:main`, sem forçar. Se uma trava pedir aprovação, aguardar o dono.
 
 ## Stack
 
@@ -46,7 +46,7 @@ Nenhuma dependência fora desta lista e do `docs/arquitetura.md` sem aprovação
 - Código Rust: `src-tauri/src/` organizado por módulo (coleta, histórico, ipc, plataforma).
 - Código UI: `src/` em `components/`, `screens/`, `hooks/`, `tokens/` (ver `docs/arquitetura.md`).
 - Telas seguem `docs/visual.md` + tokens em `src/tokens/theme.ts`.
-- O runner do harness faz um commit por tarefa no branch `agente/otimizaai`. Só o dono junta no branch principal.
+- Um commit por tarefa no `dev`.
 - Regra de negócio nova vai para `docs/regras-de-negocio.md` antes de ir para o código.
 - Premissas no código marcadas `// PREMISSA: <texto>`.
 

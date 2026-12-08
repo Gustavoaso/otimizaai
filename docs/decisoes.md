@@ -109,3 +109,9 @@
 **Decisão:** `scripts/medir-consumo.py` reprova (código 1) acima de 2% de um núcleo ou sem linhas gravadas; a RN11 é validada por ele (macOS; Windows sem validação).
 **Descartado:** validação só manual, sem critério de passa ou falha.
 **Afeta:** 7e27bb6 · scripts/medir-consumo.py, AGENTS.md, docs/regras-de-negocio.md
+
+## D-018 · 2026-12-08 · dono · aprovada
+**Contexto:** commits do Mac ficaram sem envio e a `main` parada; o `AGENTS.md` ainda mandava usar o harness antigo.
+**Decisão:** trabalho no `dev`; após cada trabalho aprovado, enviar o `dev` também para a `main`.
+**Descartado:** branch `agente/otimizaai`; `main` atualizada só pelo dono.
+**Afeta:** `AGENTS.md`, `docs/roadmap.md`
