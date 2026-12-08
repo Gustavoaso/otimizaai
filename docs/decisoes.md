@@ -115,3 +115,9 @@
 **Decisão:** trabalho no `dev`; após cada trabalho aprovado, enviar o `dev` também para a `main`.
 **Descartado:** branch `agente/otimizaai`; `main` atualizada só pelo dono.
 **Afeta:** `AGENTS.md`, `docs/roadmap.md`
+
+## D-019 · 2026-12-08 · dono · aprovada
+**Contexto:** a trava do Mission Control barrava a atualização da `main`.
+**Decisão:** toda alteração tem commit, envio do `dev` e atualização da `main`; a trava libera só esse envio padrão, em todos os projetos da VM.
+**Descartado:** aprovar cada envio; merge manual.
+**Afeta:** `AGENTS.md`, `_ops/policy/policy.json`

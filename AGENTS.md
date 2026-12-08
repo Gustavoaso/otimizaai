@@ -9,7 +9,7 @@ App desktop multiplataforma (Windows 10/11 + macOS 12+) de monitoramento e otimi
 Fluxo `novo-projeto`. Documentação em `docs/`: [regras-de-negocio.md](docs/regras-de-negocio.md), [arquitetura.md](docs/arquitetura.md), [visual.md](docs/visual.md), [roadmap.md](docs/roadmap.md) (etapas e situação), [decisoes.md](docs/decisoes.md).
 
 ## Git
-Branch de trabalho: `dev`. Depois de cada trabalho concluído e aprovado, enviar com `git push origin dev dev:main`, sem forçar. Se uma trava pedir aprovação, aguardar o dono.
+Branch de trabalho: `dev`. Toda alteração, inclusive de documentação: commit no `dev` e depois `git push origin dev dev:main` (envia o `dev` e atualiza a `main`), sem perguntar e sem forçar. Se uma trava pedir aprovação, aguardar o dono.
 
 ## Stack
 
