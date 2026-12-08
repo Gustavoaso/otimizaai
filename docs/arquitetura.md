@@ -54,7 +54,7 @@ src-tauri/tests/fixtures/    dados fictícios (1440 pontos, 1/min, 24 h)
 | Tipos | `npm run typecheck` |
 | Lint | `npm run lint` |
 | Testes UI | `npm test` |
-| Consumo (RN11) | Manual, só macOS: com o `.app` aberto e visível, `python3 -I scripts/medir-consumo.py 60` |
+| Consumo (RN11) | Opcional, só macOS: com o `.app` aberto e visível, `python3 -I scripts/medir-consumo.py 60` |
 | Testes Rust | `cargo test` em `src-tauri/` (exige Rust instalado) |
 | Instância de teste | `scripts/instancia-teste.sh subir\|derrubar` (porta 1421, só front-end em modo web) |
 

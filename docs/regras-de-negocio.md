@@ -35,7 +35,7 @@ Deu certo quando: o painel mostra CPU, GPU, RAM, disco, rede e temperatura com a
 - **RN08:** speed test e testes ativos de rede (inclusive ping) só com consentimento explícito (protege franquia de dados).
 - **RN09:** overclock/undervolt só se hardware e SO permitirem; senão, aviso claro (ex.: Apple Silicon não permite).
 - **RN10:** drivers só de fontes oficiais, com verificação de assinatura e checksum.
-- **RN11:** app consome < 2% de CPU em repouso (só monitoramento passivo). Validação: `scripts/medir-consumo.py` (macOS, app aberto; falha se > 2% ou sem linhas gravadas). Windows: ainda sem validação.
+- **RN11:** app consome < 2% de CPU em repouso (só monitoramento passivo). Medição não exigida (D-020); `scripts/medir-consumo.py` (macOS) fica disponível.
 - **RN12:** dados de rede são só metadados (processo, volume, destino); nunca conteúdo de pacotes.
 - **RN13:** estado nunca indicado só por cor; sempre texto ou símbolo junto.
 - **RN14:** erros e mensagens em português direto, com causa e ação sugerida.
