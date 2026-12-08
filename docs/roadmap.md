@@ -1,9 +1,9 @@
 # Roadmap — OtimizaAí
 
 ## Onde parei
-- **Último:** 2026-12-06 · consumo: menos releitura de disco e sensores, WAL, rede dividida pelo tempo, script de medição que reprova (7e27bb6); revisor e testador aprovaram, medição real pendente.
+- **Último:** 2026-12-06 · consumo: menos releitura de disco e sensores, WAL, rede dividida pelo tempo, script de medição que reprova (7e27bb6); revisor e testador aprovaram, medição no Mac dispensada pelo dono.
 - **Bloqueado:** —
-- **Próximo:** medir o consumo real com `scripts/medir-consumo.py` (bug de RN11 aberto) e gravação do histórico fora da janela.
+- **Próximo:** gravação do histórico fora da janela.
 
 ## Agora
 —
@@ -18,7 +18,6 @@
 - [teste] Testes de coleta (`cpu.rs`, `gpu.rs`, `rede.rs`) só checam valores montados no teste e `saude_ok` em `lib.rs` é placeholder; injetar fonte de dados e validar a leitura real.
 - [bug] Banco que não abre (permissão, disco cheio, corrompido) ainda derruba o app sem aviso (`lib.rs`); o caminho alternativo relativo também precisa de revisão.
 - [teste] Integração do histórico com arquivo real (reabertura, persistência) e `Db::abrir` no Windows.
-- [bug] Consumo acima da RN11 (< 2%): última medição antiga com ~7,5% de um núcleo. Aberto até `scripts/medir-consumo.py` (60 s, app aberto) sair com APROVADO. RN11 no Windows sem validação.
 - [bug] Histórico só grava com a janela ativa: a gravação é `setInterval` na UI (`useMetricaCpu.ts`, `useMetricaDisco.ts`); janela oculta ou Mac suspenso deixa buracos. Mover a coleta para o Rust muda a arquitetura (decidir com o dono).
 - [teste] Leitura de GPU em Mac Intel ou com duas GPUs não conferida (nome e escolha do acelerador).
 

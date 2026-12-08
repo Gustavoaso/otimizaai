@@ -121,3 +121,9 @@
 **Decisão:** toda alteração tem commit, envio do `dev` e atualização da `main`; a trava libera só esse envio padrão, em todos os projetos da VM.
 **Descartado:** aprovar cada envio; merge manual.
 **Afeta:** `AGENTS.md`, `_ops/policy/policy.json`
+
+## D-020 · 2026-12-08 · dono · aprovada
+**Contexto:** medição do consumo no Mac (RN11) estava pendente.
+**Decisão:** a medição não é mais necessária; o item sai das pendências. A meta da RN11 continua escrita.
+**Descartado:** manter o bug aberto até a medição aprovar.
+**Afeta:** AGENTS.md · docs/roadmap.md
