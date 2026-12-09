@@ -3,7 +3,7 @@
 ## Onde parei
 - **Último:** 2026-12-09 · leitura com mais de 5 s vira falha da coleta (0cffc74); cargo test passou.
 - **Bloqueado:** —
-- **Próximo:** aviso quando o banco não abre.
+- **Próximo:** notificação nativa ao passar do limiar.
 
 ## Agora
 —
@@ -14,7 +14,6 @@
 - [teste] Repetir o testador completo (`cargo test` já passa).
 - [teste] Repetir `seguranca` completo após as 4 correções da etapa 11, e rodar o `testador-usuario` (nunca rodou).
 - [teste] Testes de coleta (`cpu.rs`, `gpu.rs`, `rede.rs`) só checam valores montados no teste e `saude_ok` em `lib.rs` é placeholder; injetar fonte de dados e validar a leitura real.
-- [bug] Banco que não abre (permissão, disco cheio, corrompido) ainda derruba o app sem aviso (`lib.rs`); o caminho alternativo relativo também precisa de revisão.
 - [teste] Integração do histórico com arquivo real (reabertura, persistência) e `Db::abrir` no Windows.
 - [teste] Leitura de GPU em Mac Intel ou com duas GPUs não conferida (nome e escolha do acelerador).
 - [teste] No Mac, com a janela oculta por alguns minutos, conferir um ponto por segundo no banco (App Nap) e que o app abre.
@@ -25,12 +24,15 @@
 - Fase 3: otimizações de software e rede. Fase 4: drivers, GPU e S.M.A.R.T. reais. Fase 5: overclock.
 
 ## Esperando você
+- Confirmar (D-024): banco que não abre → segue em memória com aviso na tela (RN16); sem pasta de dados, usa `temp_dir()/OtimizaAi/`.
+- Conferir no app aberto o aviso do banco (pasta sem permissão de escrita); só testado por teste automático.
 - Confirmar: leitura vence depois de 5 s (RN15); se o intervalo de coleta virar configurável, o limite acompanha.
 - Health Score: critério da nota de rede (hoje sempre 100, P03). Sem leitura, GPU (Windows) e temperatura da CPU ainda contam como 100.
 - Confirmar (D-013): gráfico de detalhe relê a cada 5 s e interrompe a linha em buracos acima de 15 s.
 - Confirmar (D-013): Normal/Atenção/Crítico usa os limiares da tela Configurações.
 
 ## Feito
+- 2026-12-09 · aviso na tela quando o banco não abre (57a4301) · testador APROVADO.
 - 2026-11-22 · Etapas 1–10 aprovadas pelo testador: fundação (465a97f), dashboard e tema (511bd11), coleta CPU (b2fbc1f), GPU (292e5b3), RAM (9f4cbe9), disco (896c44a), rede (7e1a8e1), histórico SQLite (7583e3a), Health Score e alertas (8568242), preparação dos testes finais (d3ad009).
 - Etapa 11 (676d000): 4 correções de segurança (caminho do banco, `unwrap` em Mutex, validação de `tipo`, purge ao iniciar). Testador finalizou INCOMPLETO por falta do `cargo`.
 - 2026-11-26 · Rust instalado (rustc/cargo 1.100.0); código ajustado ao `sysinfo` 0.32 e teste de Health Score corrigido (509f885). Testador rápido APROVADO: cargo 22, UI 30, tipos e lint ok.

@@ -145,3 +145,9 @@
 **Decisão:** o Rust devolve erro para leitura com mais de 5 s (RN15); a primeira leitura é feita ao abrir o app.
 **Descartado:** controlar a idade em cada hook; reiniciar a thread.
 **Afeta:** 0cffc74 · src-tauri/src
+
+## D-024 · 2026-12-09 · agente N2 · premissa
+**Contexto:** banco que não abre derrubava o app sem aviso.
+**Decisão:** seguir com banco em memória e aviso fixo na tela (RN16); sem pasta de dados, caminho absoluto em `temp_dir()/OtimizaAi/`. Sem diálogo nativo (exigiria dependência nova).
+**Descartado:** plugin dialog; fechar o app; caminho relativo.
+**Afeta:** 57a4301 · src-tauri/src/historico/abertura.rs, src/components/AvisoHistorico
