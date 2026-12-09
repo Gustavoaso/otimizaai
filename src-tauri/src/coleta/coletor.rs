@@ -22,7 +22,6 @@ pub struct Coletor {
     components: Components,
     rede: EstadoRede,
     disco: EstadoDisco,
-    ultima: Option<Leituras>,
 }
 
 impl Coletor {
@@ -32,26 +31,11 @@ impl Coletor {
             components: Components::new_with_refreshed_list(),
             rede: EstadoRede::new(),
             disco: EstadoDisco::default(),
-            ultima: None,
         }
     }
 
-    /// Lê o hardware agora. Quem chama no ritmo de 1 s é a tarefa periódica.
-    pub fn amostrar(&mut self) -> &Leituras {
-        let leituras = self.ler();
-        self.ultima.insert(leituras)
-    }
-
-    /// Última amostra, sem reler; só lê se a tarefa ainda não fez a primeira.
-    pub fn atual(&mut self) -> &Leituras {
-        let leituras = match self.ultima.take() {
-            Some(leituras) => leituras,
-            None => self.ler(),
-        };
-        self.ultima.insert(leituras)
-    }
-
-    fn ler(&mut self) -> Leituras {
+    /// Lê o hardware agora
+    pub fn ler(&mut self) -> Leituras {
         Leituras {
             cpu: cpu::coletar(&mut self.sys, &mut self.components),
             gpu: gpu::coletar(&mut self.components),
@@ -59,28 +43,5 @@ impl Coletor {
             discos: self.disco.coletar(),
             redes: self.rede.coletar(),
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn atual_reaproveita_a_amostra_sem_reler() {
-        let mut coletor = Coletor::new();
-        coletor.amostrar();
-        // Marca impossível: se `atual` relesse o hardware, ela sumiria
-        if let Some(leituras) = coletor.ultima.as_mut() {
-            leituras.ram.total_mb = u64::MAX;
-        }
-
-        assert_eq!(coletor.atual().ram.total_mb, u64::MAX);
-        assert_ne!(coletor.amostrar().ram.total_mb, u64::MAX);
-    }
-
-    #[test]
-    fn atual_le_quando_ainda_nao_ha_amostra() {
-        assert!(Coletor::new().atual().ram.total_mb > 0);
     }
 }

@@ -39,6 +39,7 @@ Deu certo quando: o painel mostra CPU, GPU, RAM, disco, rede e temperatura com a
 - **RN12:** dados de rede são só metadados (processo, volume, destino); nunca conteúdo de pacotes.
 - **RN13:** estado nunca indicado só por cor; sempre texto ou símbolo junto.
 - **RN14:** erros e mensagens em português direto, com causa e ação sugerida.
+- **RN15:** leitura com mais de 5 s é falha da coleta (coleta parada ou travada): a métrica aparece como indisponível e a curva é interrompida, nunca o último valor como se fosse o atual.
 
 ## Telas
 

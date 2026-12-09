@@ -25,11 +25,8 @@ pub fn iniciar(app: AppHandle) {
 }
 
 fn ciclo(estado: &EstadoColeta, ultima_purga: &mut Instant, agora: Instant) {
-    // O coletor é solto antes de pegar o banco, para não segurar os commands
-    let leituras = {
-        let mut coletor = estado.coletor.lock().unwrap_or_else(|e| e.into_inner());
-        coletor.amostrar().clone()
-    };
+    // Publica antes de pegar o banco: banco lento não envelhece a leitura da tela
+    let leituras = estado.amostrar();
     let timestamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
@@ -91,7 +88,6 @@ mod tests {
     use crate::coleta::ram::MetricaRam;
     use crate::coleta::rede::MetricaRede;
     use std::path::Path;
-    use std::sync::Mutex;
 
     fn disco(total_gb: f64, uso_pct: f32) -> MetricaDisco {
         MetricaDisco {
@@ -178,10 +174,8 @@ mod tests {
 
     #[test]
     fn ciclo_grava_sem_ui_e_apaga_os_antigos_so_apos_o_intervalo() {
-        let estado = EstadoColeta {
-            coletor: Mutex::new(Coletor::new()),
-            db: Mutex::new(Db::abrir(Path::new(":memory:")).unwrap()),
-        };
+        let db = Db::abrir(Path::new(":memory:")).unwrap();
+        let estado = EstadoColeta::new(Coletor::new(), db);
         let contar = |tipo: &str| {
             let db = estado.db.lock().unwrap();
             db.consultar(tipo, i64::from(u32::MAX)).unwrap().len()

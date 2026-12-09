@@ -3,7 +3,7 @@ mod historico;
 mod health;
 
 use health::{EntradaHealth, ResultadoHealth};
-use coleta::coletor::Coletor;
+use coleta::coletor::{Coletor, Leituras};
 use coleta::cpu::MetricaCpu;
 use coleta::disco::MetricaDisco;
 use coleta::gpu::MetricaGpu;
@@ -12,11 +12,50 @@ use coleta::rede::MetricaRede;
 use historico::db::{Db, PontoHistorico};
 use historico::gravacao;
 use std::sync::Mutex;
+use std::time::{Duration, Instant};
 use tauri::{Manager, State};
 
+// PREMISSA: 5 s (cinco ciclos de 1 s) tolera um sensor ou disco lento sem alarme falso. Se o
+// intervalo de coleta virar configurável (RN01, até 10 s), este limite precisa acompanhar
+const VALIDADE_LEITURA: Duration = Duration::from_secs(5);
+
 pub struct EstadoColeta {
-    pub coletor: Mutex<Coletor>,
+    coletor: Mutex<Coletor>,
+    // Separada do coletor: uma leitura de sensor travada não pode prender os commands
+    ultima: Mutex<(Instant, Leituras)>,
     pub db: Mutex<Db>,
+}
+
+impl EstadoColeta {
+    /// Já faz a primeira leitura, para a tela não esperar o primeiro ciclo
+    pub fn new(mut coletor: Coletor, db: Db) -> Self {
+        let leituras = coletor.ler();
+        EstadoColeta {
+            coletor: Mutex::new(coletor),
+            ultima: Mutex::new((Instant::now(), leituras)),
+            db: Mutex::new(db),
+        }
+    }
+
+    /// Lê o hardware e publica a amostra. Quem chama no ritmo de 1 s é a tarefa periódica.
+    pub fn amostrar(&self) -> Leituras {
+        // unwrap_or_else recupera mutex envenenado por pânico em outra thread (#3)
+        let leituras = self.coletor.lock().unwrap_or_else(|e| e.into_inner()).ler();
+        let mut ultima = self.ultima.lock().unwrap_or_else(|e| e.into_inner());
+        *ultima = (Instant::now(), leituras.clone());
+        leituras
+    }
+
+    /// Parte da última amostra, sem reler o hardware
+    fn atual<T>(&self, agora: Instant, parte: impl FnOnce(&Leituras) -> T) -> Result<T, String> {
+        let ultima = self.ultima.lock().unwrap_or_else(|e| e.into_inner());
+        let (lida_em, leituras) = &*ultima;
+        // Tarefa morta ou travada: erro, para a tela não mostrar valor velho como atual (RN15)
+        if agora.saturating_duration_since(*lida_em) > VALIDADE_LEITURA {
+            return Err("A coleta parou de responder. Feche e abra o OtimizaAí.".into());
+        }
+        Ok(parte(leituras))
+    }
 }
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
@@ -26,34 +65,28 @@ fn greet(name: &str) -> String {
 }
 
 #[tauri::command]
-fn get_metricas_cpu(estado: State<EstadoColeta>) -> MetricaCpu {
-    // unwrap_or_else recupera mutex envenenado por pânico em outra thread (#3)
-    let mut coletor = estado.coletor.lock().unwrap_or_else(|e| e.into_inner());
-    coletor.atual().cpu.clone()
+fn get_metricas_cpu(estado: State<EstadoColeta>) -> Result<MetricaCpu, String> {
+    estado.atual(Instant::now(), |l| l.cpu.clone())
 }
 
 #[tauri::command]
-fn get_metricas_gpu(estado: State<EstadoColeta>) -> MetricaGpu {
-    let mut coletor = estado.coletor.lock().unwrap_or_else(|e| e.into_inner());
-    coletor.atual().gpu.clone()
+fn get_metricas_gpu(estado: State<EstadoColeta>) -> Result<MetricaGpu, String> {
+    estado.atual(Instant::now(), |l| l.gpu.clone())
 }
 
 #[tauri::command]
-fn get_metricas_ram(estado: State<EstadoColeta>) -> MetricaRam {
-    let mut coletor = estado.coletor.lock().unwrap_or_else(|e| e.into_inner());
-    coletor.atual().ram.clone()
+fn get_metricas_ram(estado: State<EstadoColeta>) -> Result<MetricaRam, String> {
+    estado.atual(Instant::now(), |l| l.ram.clone())
 }
 
 #[tauri::command]
-fn get_metricas_disco(estado: State<EstadoColeta>) -> Vec<MetricaDisco> {
-    let mut coletor = estado.coletor.lock().unwrap_or_else(|e| e.into_inner());
-    coletor.atual().discos.clone()
+fn get_metricas_disco(estado: State<EstadoColeta>) -> Result<Vec<MetricaDisco>, String> {
+    estado.atual(Instant::now(), |l| l.discos.clone())
 }
 
 #[tauri::command]
-fn get_metricas_rede(estado: State<EstadoColeta>) -> Vec<MetricaRede> {
-    let mut coletor = estado.coletor.lock().unwrap_or_else(|e| e.into_inner());
-    coletor.atual().redes.clone()
+fn get_metricas_rede(estado: State<EstadoColeta>) -> Result<Vec<MetricaRede>, String> {
+    estado.atual(Instant::now(), |l| l.redes.clone())
 }
 
 #[tauri::command]
@@ -89,10 +122,7 @@ pub fn run() {
             // Purga registros com mais de 24 h ao iniciar (#5)
             let _ = db.purgar_antigos(gravacao::RETENCAO_SEGUNDOS);
 
-            app.manage(EstadoColeta {
-                coletor: Mutex::new(Coletor::new()),
-                db: Mutex::new(db),
-            });
+            app.manage(EstadoColeta::new(Coletor::new(), db));
             // Coleta e gravação rodam aqui, não na UI: o WebView atrasa timers sem foco
             gravacao::iniciar(app.handle().clone());
             Ok(())
@@ -134,6 +164,67 @@ mod tests_historico {
 
         assert!(vazio.unwrap().is_empty());
         assert!(falha.unwrap_err().contains("metricas"));
+    }
+}
+
+#[cfg(test)]
+mod tests_leitura {
+    use super::*;
+    use std::path::Path;
+
+    fn estado() -> EstadoColeta {
+        EstadoColeta::new(Coletor::new(), Db::abrir(Path::new(":memory:")).unwrap())
+    }
+
+    fn lida_em(estado: &EstadoColeta) -> Instant {
+        estado.ultima.lock().unwrap().0
+    }
+
+    fn ram_total(estado: &EstadoColeta, agora: Instant) -> Result<u64, String> {
+        estado.atual(agora, |l| l.ram.total_mb)
+    }
+
+    #[test]
+    fn atual_reaproveita_a_amostra_sem_reler() {
+        let estado = estado();
+        // Marca impossível: se `atual` relesse o hardware, ela sumiria
+        estado.ultima.lock().unwrap().1.ram.total_mb = u64::MAX;
+
+        assert_eq!(ram_total(&estado, lida_em(&estado)), Ok(u64::MAX));
+        assert_ne!(estado.amostrar().ram.total_mb, u64::MAX);
+        assert_ne!(ram_total(&estado, lida_em(&estado)), Ok(u64::MAX));
+    }
+
+    #[test]
+    fn ha_leitura_antes_do_primeiro_ciclo() {
+        let estado = estado();
+        assert!(ram_total(&estado, lida_em(&estado)).unwrap() > 0);
+    }
+
+    #[test]
+    fn leitura_velha_e_falha_da_coleta_ate_a_proxima_amostra() {
+        let estado = estado();
+        let lida = lida_em(&estado);
+
+        // RN15: até 5 s é atraso tolerado; passou disso, a coleta parou
+        assert!(ram_total(&estado, lida + Duration::from_secs(5)).is_ok());
+        let depois = lida + Duration::from_millis(5001);
+        assert!(ram_total(&estado, depois).unwrap_err().contains("coleta"));
+
+        std::thread::sleep(Duration::from_millis(10));
+        estado.amostrar();
+        assert!(ram_total(&estado, lida + Duration::from_secs(5)).is_ok());
+    }
+
+    #[test]
+    fn coleta_travada_nao_prende_a_consulta() {
+        let estado = estado();
+        let lida = lida_em(&estado);
+        // Leitura de sensor que não volta: o coletor fica preso com a tarefa
+        let _preso = estado.coletor.lock().unwrap();
+
+        assert!(ram_total(&estado, lida).is_ok());
+        assert!(ram_total(&estado, lida + Duration::from_secs(60)).is_err());
     }
 }
 
