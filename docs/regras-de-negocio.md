@@ -40,6 +40,7 @@ Deu certo quando: o painel mostra CPU, GPU, RAM, disco, rede e temperatura com a
 - **RN13:** estado nunca indicado só por cor; sempre texto ou símbolo junto.
 - **RN14:** erros e mensagens em português direto, com causa e ação sugerida.
 - **RN15:** leitura com mais de 5 s é falha da coleta (coleta parada ou travada): a métrica aparece como indisponível e a curva é interrompida, nunca o último valor como se fosse o atual.
+- **RN16:** se o banco do histórico não abrir (permissão, disco cheio, arquivo corrompido), o app não fecha: segue com histórico só em memória e mostra na tela um aviso fixo, com a causa e o que fazer. Sem a pasta de dados do app, o banco fica na pasta temporária do sistema, nunca em caminho relativo.
 
 ## Telas
 

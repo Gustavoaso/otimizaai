@@ -8,6 +8,7 @@ import { DetalheGpu } from './screens/Detalhe/DetalheGpu'
 import { DetalheRam } from './screens/Detalhe/DetalheRam'
 import { DetalheDisco } from './screens/Detalhe/DetalheDisco'
 import { DetalheRede } from './screens/Detalhe/DetalheRede'
+import { AvisoHistorico } from './components/AvisoHistorico/AvisoHistorico'
 import { ProvedorMetricas } from './hooks/ProvedorMetricas'
 import { useMetricas } from './hooks/metricas'
 import styles from './App.module.css'
@@ -54,6 +55,7 @@ function App() {
         <Sidebar activeItem={itemAtivo} onNavigate={setItemAtivo} />
         <main className={styles.conteudo}>
           <Cabecalho titulo={titulo} />
+          <AvisoHistorico />
           <div className={styles.tela}>
             <Tela />
           </div>

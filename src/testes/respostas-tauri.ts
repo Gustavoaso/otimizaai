@@ -34,6 +34,7 @@ export const RESPOSTAS: Record<string, unknown> = {
     score: 80, status: 'Ok', cpu_score: 80, gpu_score: 100, ram_score: 75, disco_score: 40,
   },
   get_historico: [],
+  get_aviso_historico: null,
 }
 
 export function responderComando(trocas: Record<string, unknown> = {}) {

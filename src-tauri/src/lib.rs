@@ -104,6 +104,14 @@ fn ler_historico(db: &Db, tipo: &str, ultimos_segundos: i64) -> Result<Vec<Ponto
     db.consultar(tipo, ultimos_segundos).map_err(|e| e.to_string())
 }
 
+/// Aviso de que o histórico não está sendo gravado no disco (RN16); None = tudo certo
+struct AvisoHistorico(Option<String>);
+
+#[tauri::command]
+fn get_aviso_historico(aviso: State<AvisoHistorico>) -> Option<String> {
+    aviso.0.clone()
+}
+
 #[tauri::command]
 fn calcular_health_score(entrada: EntradaHealth) -> ResultadoHealth {
     health::calcular(&entrada)
@@ -113,15 +121,13 @@ fn calcular_health_score(entrada: EntradaHealth) -> ResultadoHealth {
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
-            // Usa app_data_dir para produção; fallback para arquivo local em dev (#2)
-            let caminho = app.path().app_data_dir()
-                .map(|d| d.join("otimizaai_historico.db"))
-                .unwrap_or_else(|_| std::path::PathBuf::from("otimizaai_historico.db"));
-
-            let db = historico::db::Db::abrir(&caminho).expect("falha ao abrir banco");
+            let caminho = historico::abertura::resolver_caminho(app.path().app_data_dir().ok());
+            // Banco que não abre não derruba o app: segue em memória e a tela avisa (RN16)
+            let (db, aviso) = historico::abertura::abrir_ou_memoria(&caminho)?;
             // Purga registros com mais de 24 h ao iniciar (#5)
             let _ = db.purgar_antigos(gravacao::RETENCAO_SEGUNDOS);
 
+            app.manage(AvisoHistorico(aviso));
             app.manage(EstadoColeta::new(Coletor::new(), db));
             // Coleta e gravação rodam aqui, não na UI: o WebView atrasa timers sem foco
             gravacao::iniciar(app.handle().clone());
@@ -137,10 +143,15 @@ pub fn run() {
             get_metricas_disco,
             get_metricas_rede,
             get_historico,
+            get_aviso_historico,
             calcular_health_score
         ])
         .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .unwrap_or_else(|e| {
+            // Sem janela para avisar: a mensagem vai para o terminal e o app encerra com código de erro
+            eprintln!("O OtimizaAí não conseguiu iniciar: {e}");
+            std::process::exit(1);
+        });
 }
 
 #[cfg(test)]
