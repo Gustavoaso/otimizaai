@@ -122,7 +122,7 @@ describe('Dashboard: só mostra o que foi lido', () => {
     await abrir({ get_metricas_cpu: cpuCom(80) })
     const estados = CARDS.map((nome) => within(card(nome)).getByText(/^(Normal|Atenção|Crítico|Info|Sem leitura)$/).textContent)
     // CPU, GPU, RAM, Disco, Rede, Temperatura
-    expect(estados).toEqual(['Atenção', 'Sem leitura', 'Normal', 'Crítico', 'Info', 'Atenção'])
+    expect(estados).toEqual(['Atenção', 'Sem leitura', 'Atenção', 'Crítico', 'Info', 'Atenção'])
   })
 
   it('coleta que para de responder não deixa a última leitura como atual', async () => {
@@ -169,5 +169,53 @@ describe('Dashboard: só mostra o que foi lido', () => {
   it('CPU: o estado segue os limiares, não é "Normal" fixo', async () => {
     await abrir({ get_metricas_cpu: cpuCom(90) })
     expect(within(card('CPU')).getByText('Crítico')).toBeVisible()
+  })
+})
+
+describe('Dashboard: limiares e buracos da coleta', () => {
+  beforeEach(() => vi.useFakeTimers())
+
+  afterEach(() => {
+    cleanup()
+    vi.useRealTimers()
+    vi.clearAllMocks()
+  })
+
+  it.each([
+    [74.9, 'Normal'],
+    [75, 'Atenção'],
+    [89.9, 'Atenção'],
+    [90, 'Crítico'],
+  ])('RAM com uso %s é "%s", como na tela de detalhe', async (uso_pct, estado) => {
+    await abrir({ get_metricas_ram: { ...(RESPOSTAS['get_metricas_ram'] as object), uso_pct } })
+    expect(within(card('RAM')).getByText(estado)).toBeVisible()
+  })
+
+  const comGpu = { get_metricas_gpu: gpuCom({ uso_pct: 30 }) }
+  const semDispositivo = { get_metricas_disco: [], get_metricas_rede: [] }
+
+  // Duas leituras, uma coleta sem dado e mais duas leituras
+  async function abrirComBuraco(buraco: Record<string, unknown>) {
+    await abrir(comGpu)
+    invokeMock.mockImplementation(responderComando(buraco))
+    await act(() => vi.advanceTimersByTimeAsync(1000))
+    invokeMock.mockImplementation(responderComando(comGpu))
+    await act(() => vi.advanceTimersByTimeAsync(2000))
+  }
+
+  const trechos = (nome: string) =>
+    [...card(nome).querySelectorAll('polyline')].map((linha) =>
+      (linha.getAttribute('points') ?? '').split(' ').map((par) => Number(par.split(',')[0])),
+    )
+
+  it.each(CARDS)('%s: a curva é interrompida onde a coleta falhou', async (nome) => {
+    await abrirComBuraco(semColeta())
+    // 5 posições no eixo x (0 a 100); a do meio é a falha
+    expect(trechos(nome)).toEqual([[0, 25], [75, 100]])
+  })
+
+  it.each(['Disco', 'Rede'])('%s: resposta sem nenhum dispositivo também interrompe a curva', async (nome) => {
+    await abrirComBuraco(semDispositivo)
+    expect(trechos(nome)).toEqual([[0, 25], [75, 100]])
   })
 })

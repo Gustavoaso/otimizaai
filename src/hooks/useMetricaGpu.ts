@@ -14,8 +14,8 @@ const HISTORICO_MAX = 60
 
 export function useMetricaGpu(intervalo = 1000) {
   const [metrica, setMetrica] = useState<MetricaGpu | null>(null)
-  const [historico, setHistorico] = useState<number[]>([])
-  const [historicoTemp, setHistoricoTemp] = useState<number[]>([])
+  const [historico, setHistorico] = useState<(number | null)[]>([])
+  const [historicoTemp, setHistoricoTemp] = useState<(number | null)[]>([])
   const [erro, setErro] = useState(false)
   const [lidoEm, setLidoEm] = useState<Date | null>(null)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -34,6 +34,9 @@ export function useMetricaGpu(intervalo = 1000) {
         setHistorico(prev => (m.uso_pct == null ? [] : [...prev.slice(-(HISTORICO_MAX - 1)), m.uso_pct]))
       } catch {
         setErro(true)
+        // null marca a coleta sem dado: a curva do card é interrompida ali
+        setHistorico(prev => [...prev.slice(-(HISTORICO_MAX - 1)), null])
+        setHistoricoTemp(prev => [...prev.slice(-(HISTORICO_MAX - 1)), null])
         // Rust não disponível em dev web — silencia para não poluir o console
       }
     }

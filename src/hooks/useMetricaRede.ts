@@ -20,8 +20,8 @@ const HISTORICO_MAX = 60
 export function useMetricaRede(intervalo = 1000) {
   const [interfaces, setInterfaces] = useState<MetricaRede[]>([])
   const [principal, setPrincipal] = useState<MetricaRede | null>(null)
-  const [historicoDown, setHistoricoDown] = useState<number[]>([])
-  const [historicoUp, setHistoricoUp] = useState<number[]>([])
+  const [historicoDown, setHistoricoDown] = useState<(number | null)[]>([])
+  const [historicoUp, setHistoricoUp] = useState<(number | null)[]>([])
   const [carregado, setCarregado] = useState(false)
   const [erro, setErro] = useState(false)
   const [lidoEm, setLidoEm] = useState<Date | null>(null)
@@ -46,20 +46,15 @@ export function useMetricaRede(intervalo = 1000) {
 
         setPrincipal(p)
 
-        if (p) {
-          const downMbps = paraMbps(p.down_bps)
-          const upMbps = paraMbps(p.up_bps)
-          setHistoricoDown(prev => [
-            ...prev.slice(-(HISTORICO_MAX - 1)),
-            downMbps,
-          ])
-          setHistoricoUp(prev => [
-            ...prev.slice(-(HISTORICO_MAX - 1)),
-            upMbps,
-          ])
-        }
+        const downMbps = p ? paraMbps(p.down_bps) : null
+        const upMbps = p ? paraMbps(p.up_bps) : null
+        setHistoricoDown(prev => [...prev.slice(-(HISTORICO_MAX - 1)), downMbps])
+        setHistoricoUp(prev => [...prev.slice(-(HISTORICO_MAX - 1)), upMbps])
       } catch {
         setErro(true)
+        // null marca a coleta sem dado: a curva do card é interrompida ali
+        setHistoricoDown(prev => [...prev.slice(-(HISTORICO_MAX - 1)), null])
+        setHistoricoUp(prev => [...prev.slice(-(HISTORICO_MAX - 1)), null])
         // Rust não disponível em dev web — silencia para não poluir o console
       }
     }

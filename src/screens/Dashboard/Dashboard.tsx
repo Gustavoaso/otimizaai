@@ -143,13 +143,7 @@ export function Dashboard() {
   const gpuStatus: StatusMetrica =
     nivelDe(metricaGpu?.temperatura_c, LIMIARES.temperatura) ?? (metricaGpu?.uso_pct != null ? 'info' : 'sem-leitura')
 
-  const ramStatus: StatusMetrica = !metricaRam
-    ? 'sem-leitura'
-    : metricaRam.uso_pct > 90
-      ? 'crit'
-      : metricaRam.uso_pct > 75
-        ? 'warn'
-        : 'ok'
+  const ramStatus: StatusMetrica = nivelDe(metricaRam?.uso_pct, LIMIARES.ramUso) ?? 'sem-leitura'
 
   const discoStatus: StatusMetrica =
     !discoPrincipal || discoPrincipal.saude === 'Desconhecido'
@@ -241,7 +235,7 @@ export function Dashboard() {
           status={redePrincipal ? 'info' : 'sem-leitura'}
           icon={<Network size={16} strokeWidth={1.5} />}
           chartData={redeChartData}
-          maximo={topoDaEscala(Math.max(...redeChartData))}
+          maximo={topoDaEscala(Math.max(...redeChartData.map((v) => v ?? 0)))}
           subValues={[
             { label: 'Upload', value: redePrincipal ? `↑ ${paraMbps(redePrincipal.up_bps).toFixed(1)} Mbps` : semRede },
             { label: 'Interface', value: redePrincipal?.interface ?? semRede },

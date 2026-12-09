@@ -15,7 +15,7 @@ const HISTORICO_MAX = 60
 
 export function useMetricaRam(intervalo = 1000) {
   const [metrica, setMetrica] = useState<MetricaRam | null>(null)
-  const [historico, setHistorico] = useState<number[]>([])
+  const [historico, setHistorico] = useState<(number | null)[]>([])
   const [erro, setErro] = useState(false)
   const [lidoEm, setLidoEm] = useState<Date | null>(null)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -30,6 +30,8 @@ export function useMetricaRam(intervalo = 1000) {
         setHistorico(prev => [...prev.slice(-(HISTORICO_MAX - 1)), m.uso_pct])
       } catch {
         setErro(true)
+        // null marca a coleta sem dado: a curva do card é interrompida ali
+        setHistorico(prev => [...prev.slice(-(HISTORICO_MAX - 1)), null])
         // Rust não disponível em dev web — silencia para não poluir o console
       }
     }

@@ -17,7 +17,7 @@ const HISTORICO_MAX = 60
 export function useMetricaDisco(intervalo = 1000) {
   const [discos, setDiscos] = useState<MetricaDisco[]>([])
   const [principal, setPrincipal] = useState<MetricaDisco | null>(null)
-  const [historico, setHistorico] = useState<number[]>([])
+  const [historico, setHistorico] = useState<(number | null)[]>([])
   const [carregado, setCarregado] = useState(false)
   const [erro, setErro] = useState(false)
   const [lidoEm, setLidoEm] = useState<Date | null>(null)
@@ -40,11 +40,11 @@ export function useMetricaDisco(intervalo = 1000) {
 
         setPrincipal(p)
 
-        if (p) {
-          setHistorico(prev => [...prev.slice(-(HISTORICO_MAX - 1)), p.uso_pct])
-        }
+        setHistorico(prev => [...prev.slice(-(HISTORICO_MAX - 1)), p?.uso_pct ?? null])
       } catch {
         setErro(true)
+        // null marca a coleta sem dado: a curva do card é interrompida ali
+        setHistorico(prev => [...prev.slice(-(HISTORICO_MAX - 1)), null])
         // Rust não disponível em dev web — silencia para não poluir o console
       }
     }

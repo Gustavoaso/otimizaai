@@ -1,4 +1,4 @@
-import { AreaSvg } from '../AreaSvg/AreaSvg'
+import { AreaSvg, type Ponto } from '../AreaSvg/AreaSvg'
 import styles from './MetricCard.module.css'
 
 export type StatusMetrica = 'ok' | 'warn' | 'crit' | 'info' | 'sem-leitura'
@@ -9,7 +9,7 @@ interface MetricCardProps {
   status: StatusMetrica
   icon: React.ReactNode
   subValues?: Array<{ label: string; value: string }>
-  chartData?: number[]
+  chartData?: (number | null)[] // null = coleta sem dado
   maximo?: number // topo do gráfico; o padrão serve para percentuais
 }
 
@@ -29,17 +29,22 @@ const LABEL_STATUS: Record<StatusMetrica, string> = {
   'sem-leitura': 'Sem leitura',
 }
 
-function GraficoArea({ dados, corStatus, maximo }: { dados: number[]; corStatus: string; maximo: number }) {
+function GraficoArea({ dados, corStatus, maximo }: { dados: (number | null)[]; corStatus: string; maximo: number }) {
   if (dados.length < 2) return null
 
   const largura = 100
   const altura = 60
 
-  const pontos = dados.map((v, i) => [(i / (dados.length - 1)) * largura, altura - v * (altura / maximo)] as const)
+  // Cada null fecha o trecho atual, sem perder a posição no eixo x
+  const segmentos: Ponto[][] = [[]]
+  dados.forEach((v, i) => {
+    if (v === null) segmentos.push([])
+    else segmentos[segmentos.length - 1]?.push([(i / (dados.length - 1)) * largura, altura - v * (altura / maximo)])
+  })
 
   return (
     <AreaSvg
-      segmentos={[pontos]}
+      segmentos={segmentos}
       largura={largura}
       altura={altura}
       cor={corStatus}
