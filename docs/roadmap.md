@@ -1,16 +1,15 @@
 # Roadmap — OtimizaAí
 
 ## Onde parei
-- **Último:** 2026-12-06 · consumo: menos releitura de disco e sensores, WAL, rede dividida pelo tempo, script de medição que reprova (7e27bb6); revisor e testador aprovaram, medição no Mac dispensada pelo dono.
+- **Último:** 2026-12-09 · histórico gravado pelo Rust, sem depender da janela, e purga com o app aberto (3f16e0f); revisor e testador aprovaram.
 - **Bloqueado:** —
-- **Próximo:** gravação do histórico fora da janela.
+- **Próximo:** limiar do card de RAM e buraco na curva dos cards.
 
 ## Agora
 —
 
 ## Próximo
 - [bug] Card RAM usa limiar `>` e o detalhe usa `>=`; a curva dos cards não mostra o buraco depois de falha da coleta.
-- [bug] Histórico só é purgado ao abrir o app (RN de 24 h).
 - [visual] Conferir as telas em 800x600; mostrar o topo da escala no card de Rede.
 - [feature] Disparar a notificação nativa quando uma métrica passa do limiar (plugin registrado em `lib.rs`, sem chamada na UI).
 - [teste] Repetir o testador completo (`cargo test` já passa).
@@ -18,8 +17,9 @@
 - [teste] Testes de coleta (`cpu.rs`, `gpu.rs`, `rede.rs`) só checam valores montados no teste e `saude_ok` em `lib.rs` é placeholder; injetar fonte de dados e validar a leitura real.
 - [bug] Banco que não abre (permissão, disco cheio, corrompido) ainda derruba o app sem aviso (`lib.rs`); o caminho alternativo relativo também precisa de revisão.
 - [teste] Integração do histórico com arquivo real (reabertura, persistência) e `Db::abrir` no Windows.
-- [bug] Histórico só grava com a janela ativa: a gravação é `setInterval` na UI (`useMetricaCpu.ts`, `useMetricaDisco.ts`); janela oculta ou Mac suspenso deixa buracos. Mover a coleta para o Rust muda a arquitetura (decidir com o dono).
 - [teste] Leitura de GPU em Mac Intel ou com duas GPUs não conferida (nome e escolha do acelerador).
+- [teste] No Mac, com a janela oculta por alguns minutos, conferir um ponto por segundo no banco (App Nap) e que o app abre.
+- [bug] Se a thread de coleta morrer, a tela segue mostrando a última amostra como nova (`historico/gravacao.rs`).
 
 ## Depois
 - Fase 2: diagnóstico inteligente, benchmarks, speed test com consentimento (RN08), ping/jitter, limiares editáveis (hoje só leitura), tema claro.
@@ -38,3 +38,4 @@
 - 2026-12-05 · Telas de detalhe com gráficos de 5 min; corrigidos histórico vazio e Mbps (0b7bceb, 7e7c23e). Revisor e testador APROVADOS na 2ª tentativa: UI 68, cargo 26.
 - 2026-12-05 · Valores inventados removidos da tela; estado escrito nos cards (0be50c2, 1cdce55). Revisor e testador APROVADOS na 2ª tentativa: UI 86, cargo 26.
 - 2026-12-05 · GPU lida pelo IOKit no macOS (66d81f9). Revisor e testador APROVADOS: UI 86, cargo 31.
+- 2026-12-09 · Coleta e histórico movidos para o Rust (3f16e0f). Revisor e testador APROVADOS: UI 82, cargo 38, tipos e lint ok.

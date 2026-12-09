@@ -127,3 +127,9 @@
 **Decisão:** a medição não é mais necessária; o item sai das pendências. A meta da RN11 continua escrita.
 **Descartado:** manter o bug aberto até a medição aprovar.
 **Afeta:** AGENTS.md · docs/roadmap.md
+
+## D-021 · 2026-12-09 · dono · aprovada
+**Contexto:** a gravação por `setInterval` na UI deixava buracos com a janela oculta.
+**Decisão:** coleta e gravação do histórico rodam no processo Rust; a UI só lê.
+**Descartado:** manter a gravação na UI.
+**Afeta:** 3f16e0f · `src-tauri/src/coleta`, `src-tauri/src/historico`, `src/hooks`
