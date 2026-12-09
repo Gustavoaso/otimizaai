@@ -18,11 +18,3 @@ export async function getHistorico(tipo: string, ultimosSegundos: number): Promi
     return []
   }
 }
-
-export async function registrarMetrica(tipo: string, valor: number): Promise<void> {
-  try {
-    await invoke('registrar_metrica', { tipo, valor })
-  } catch {
-    // silencia em dev web
-  }
-}

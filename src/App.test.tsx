@@ -11,12 +11,6 @@ vi.mock('@tauri-apps/api/core', () => ({
 
 const invokeMock = vi.mocked(invoke)
 
-function tiposGravados() {
-  return invokeMock.mock.calls
-    .filter(([comando]) => comando === 'registrar_metrica')
-    .map(([, args]) => (args as { tipo: string }).tipo)
-}
-
 function chamadas(nome: string) {
   return invokeMock.mock.calls.filter(([comando]) => comando === nome).length
 }
@@ -71,24 +65,6 @@ describe('App', () => {
     invokeMock.mockImplementation(async () => Promise.reject('sem IPC'))
     await act(() => vi.advanceTimersByTimeAsync(3000))
     expect(screen.getByLabelText('Última atualização')).toHaveTextContent('12:00:01')
-  })
-
-  it('continua gravando o histórico fora da Visão Geral', async () => {
-    render(<App />)
-    fireEvent.click(screen.getByRole('button', { name: 'Configurações' }))
-    await act(() => vi.advanceTimersByTimeAsync(0))
-    invokeMock.mockClear()
-
-    await act(() => vi.advanceTimersByTimeAsync(1000))
-
-    expect(tiposGravados().sort()).toEqual([
-      'cpu_temp',
-      'cpu_uso',
-      'disco_uso',
-      'ram_uso',
-      'rede_down_mbps',
-      'rede_up_mbps',
-    ])
   })
 
   it('coleta cada métrica uma única vez por segundo em qualquer tela (RN11)', async () => {

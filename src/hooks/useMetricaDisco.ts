@@ -1,6 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
 import { useEffect, useRef, useState } from 'react'
-import { registrarMetrica } from './useHistorico'
 
 export interface MetricaDisco {
   nome: string
@@ -43,7 +42,6 @@ export function useMetricaDisco(intervalo = 1000) {
 
         if (p) {
           setHistorico(prev => [...prev.slice(-(HISTORICO_MAX - 1)), p.uso_pct])
-          registrarMetrica('disco_uso', p.uso_pct)
         }
       } catch {
         setErro(true)

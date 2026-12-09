@@ -1,6 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
 import { useEffect, useRef, useState } from 'react'
-import { registrarMetrica } from './useHistorico'
 
 export interface MetricaGpu {
   uso_pct: number | null
@@ -33,9 +32,6 @@ export function useMetricaGpu(intervalo = 1000) {
         // uso_pct é null sem leitura (hoje só o macOS lê; Windows fica para a Fase 4)
         // Sem leitura não há ponto: zero seria um valor inventado, e a curva recomeça depois
         setHistorico(prev => (m.uso_pct == null ? [] : [...prev.slice(-(HISTORICO_MAX - 1)), m.uso_pct]))
-        // No histórico só entra o que o sistema entregou de fato
-        if (m.uso_pct != null) registrarMetrica('gpu_uso', m.uso_pct)
-        if (m.temperatura_c != null) registrarMetrica('gpu_temp', m.temperatura_c)
       } catch {
         setErro(true)
         // Rust não disponível em dev web — silencia para não poluir o console

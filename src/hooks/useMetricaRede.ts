@@ -1,6 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
 import { useEffect, useRef, useState } from 'react'
-import { registrarMetrica } from './useHistorico'
 
 export interface MetricaRede {
   interface: string
@@ -58,8 +57,6 @@ export function useMetricaRede(intervalo = 1000) {
             ...prev.slice(-(HISTORICO_MAX - 1)),
             upMbps,
           ])
-          registrarMetrica('rede_down_mbps', downMbps)
-          registrarMetrica('rede_up_mbps', upMbps)
         }
       } catch {
         setErro(true)

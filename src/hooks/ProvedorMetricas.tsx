@@ -6,8 +6,8 @@ import { useMetricaRam } from './useMetricaRam'
 import { useMetricaDisco } from './useMetricaDisco'
 import { useMetricaRede } from './useMetricaRede'
 
-// Único ponto que faz polling (RN01/RN11). Também mantém o consumo de rede correto:
-// o Rust calcula a banda pela diferença desde a última chamada, então só pode haver um leitor.
+// Único ponto da UI que faz polling (RN01/RN11). Quem lê os sensores e grava o histórico é a
+// tarefa do Rust; os commands só devolvem a última amostra dela.
 export function ProvedorMetricas({ children }: { children: ReactNode }) {
   const cpu = useMetricaCpu()
   const gpu = useMetricaGpu()

@@ -1,6 +1,6 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 import * as tauriCore from '@tauri-apps/api/core'
-import { getHistorico, registrarMetrica } from './useHistorico'
+import { getHistorico } from './useHistorico'
 
 // vi.mock é hoistado — não pode referenciar variáveis declaradas antes
 vi.mock('@tauri-apps/api/core', () => ({
@@ -34,22 +34,6 @@ describe('useHistorico', () => {
       invokeMock.mockRejectedValueOnce(new Error('Tauri não disponível'))
       const pontos = await getHistorico('cpu_uso', 3600)
       expect(pontos).toEqual([])
-    })
-  })
-
-  describe('registrarMetrica', () => {
-    it('não lança exceção quando invoke resolve', async () => {
-      invokeMock.mockResolvedValueOnce(undefined)
-      await expect(registrarMetrica('cpu_uso', 72.5)).resolves.toBeUndefined()
-      expect(invokeMock).toHaveBeenCalledWith('registrar_metrica', {
-        tipo: 'cpu_uso',
-        valor: 72.5,
-      })
-    })
-
-    it('não lança exceção quando invoke rejeita', async () => {
-      invokeMock.mockRejectedValueOnce(new Error('Tauri não disponível'))
-      await expect(registrarMetrica('cpu_uso', 72.5)).resolves.toBeUndefined()
     })
   })
 })

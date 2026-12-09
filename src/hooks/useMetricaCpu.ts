@@ -1,6 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
 import { useEffect, useRef, useState } from 'react'
-import { registrarMetrica } from './useHistorico'
 
 export interface MetricaCpu {
   uso_total: number
@@ -32,8 +31,6 @@ export function useMetricaCpu(intervalo = 1000) {
         const temp = m.temperatura_c
         setHistoricoTemp(prev => (temp == null ? [] : [...prev.slice(-(HISTORICO_MAX - 1)), temp]))
         setHistorico(prev => [...prev.slice(-(HISTORICO_MAX - 1)), m.uso_total])
-        registrarMetrica('cpu_uso', m.uso_total)
-        if (m.temperatura_c != null) registrarMetrica('cpu_temp', m.temperatura_c)
       } catch {
         setErro(true)
         // Rust não disponível em dev web — silencia para não poluir o console

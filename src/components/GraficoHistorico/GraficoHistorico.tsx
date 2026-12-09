@@ -9,7 +9,7 @@ const ALTURA = 100
 
 interface Props {
   titulo: string
-  tipo: string // nome gravado em registrar_metrica
+  tipo: string // nome gravado em historico/gravacao.rs
   unidade: string
   cor: string
   maximo?: number // sem máximo, a escala acompanha o maior valor

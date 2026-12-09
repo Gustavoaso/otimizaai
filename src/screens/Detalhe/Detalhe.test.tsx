@@ -99,12 +99,11 @@ describe('telas de detalhe', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('CPU em 85°C — acima do limite configurado de 85°C')
   })
 
-  it('GPU: sem dados do sistema, tudo indisponível e nenhum histórico gravado', async () => {
+  it('GPU: sem dados do sistema, tudo indisponível', async () => {
     await abrir(<DetalheGpu />)
     expect(dado('Uso')).toBe('UsoIndisponível')
     expect(dado('VRAM total')).toBe('VRAM totalIndisponível')
     expect(screen.getByText(/não conseguiu ler o uso da GPU/)).toBeInTheDocument()
-    expect(invokeMock).not.toHaveBeenCalledWith('registrar_metrica', expect.objectContaining({ tipo: 'gpu_uso' }))
   })
 
   it('RAM: mostra uso, swap e estado em texto', async () => {

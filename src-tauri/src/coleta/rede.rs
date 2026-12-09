@@ -11,7 +11,7 @@ pub struct MetricaRede {
     pub up_mb_total: f64,    // total enviado desde o boot (MB)
 }
 
-// Bytes/s pelo tempo realmente decorrido: o timer da UI pode atrasar
+// Bytes/s pelo tempo realmente decorrido: o timer da coleta pode atrasar
 fn taxa_por_segundo(atual: u64, anterior: u64, decorrido: Duration) -> u64 {
     if decorrido.is_zero() {
         return 0;

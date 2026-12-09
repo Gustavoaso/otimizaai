@@ -1,6 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
 import { useEffect, useRef, useState } from 'react'
-import { registrarMetrica } from './useHistorico'
 
 export interface MetricaRam {
   usada_mb: number
@@ -29,7 +28,6 @@ export function useMetricaRam(intervalo = 1000) {
         setLidoEm(new Date())
         setErro(false)
         setHistorico(prev => [...prev.slice(-(HISTORICO_MAX - 1)), m.uso_pct])
-        registrarMetrica('ram_uso', m.uso_pct)
       } catch {
         setErro(true)
         // Rust não disponível em dev web — silencia para não poluir o console

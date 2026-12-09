@@ -3,21 +3,19 @@ mod historico;
 mod health;
 
 use health::{EntradaHealth, ResultadoHealth};
+use coleta::coletor::Coletor;
 use coleta::cpu::MetricaCpu;
 use coleta::disco::MetricaDisco;
 use coleta::gpu::MetricaGpu;
 use coleta::ram::MetricaRam;
 use coleta::rede::MetricaRede;
 use historico::db::{Db, PontoHistorico};
-use sysinfo::{Components, System};
+use historico::gravacao;
 use std::sync::Mutex;
 use tauri::{Manager, State};
 
 pub struct EstadoColeta {
-    pub sys: Mutex<System>,
-    pub components: Mutex<Components>,
-    pub rede: Mutex<coleta::rede::EstadoRede>,
-    pub disco: Mutex<coleta::disco::EstadoDisco>,
+    pub coletor: Mutex<Coletor>,
     pub db: Mutex<Db>,
 }
 
@@ -30,47 +28,32 @@ fn greet(name: &str) -> String {
 #[tauri::command]
 fn get_metricas_cpu(estado: State<EstadoColeta>) -> MetricaCpu {
     // unwrap_or_else recupera mutex envenenado por pânico em outra thread (#3)
-    let mut sys = estado.sys.lock().unwrap_or_else(|e| e.into_inner());
-    let mut components = estado.components.lock().unwrap_or_else(|e| e.into_inner());
-    coleta::cpu::coletar(&mut sys, &mut components)
+    let mut coletor = estado.coletor.lock().unwrap_or_else(|e| e.into_inner());
+    coletor.atual().cpu.clone()
 }
 
 #[tauri::command]
 fn get_metricas_gpu(estado: State<EstadoColeta>) -> MetricaGpu {
-    let mut components = estado.components.lock().unwrap_or_else(|e| e.into_inner());
-    coleta::gpu::coletar(&mut components)
+    let mut coletor = estado.coletor.lock().unwrap_or_else(|e| e.into_inner());
+    coletor.atual().gpu.clone()
 }
 
 #[tauri::command]
 fn get_metricas_ram(estado: State<EstadoColeta>) -> MetricaRam {
-    let mut sys = estado.sys.lock().unwrap_or_else(|e| e.into_inner());
-    coleta::ram::coletar(&mut sys)
+    let mut coletor = estado.coletor.lock().unwrap_or_else(|e| e.into_inner());
+    coletor.atual().ram.clone()
 }
 
 #[tauri::command]
 fn get_metricas_disco(estado: State<EstadoColeta>) -> Vec<MetricaDisco> {
-    let mut disco = estado.disco.lock().unwrap_or_else(|e| e.into_inner());
-    disco.coletar()
+    let mut coletor = estado.coletor.lock().unwrap_or_else(|e| e.into_inner());
+    coletor.atual().discos.clone()
 }
 
 #[tauri::command]
 fn get_metricas_rede(estado: State<EstadoColeta>) -> Vec<MetricaRede> {
-    let mut rede = estado.rede.lock().unwrap_or_else(|e| e.into_inner());
-    rede.coletar()
-}
-
-#[tauri::command]
-fn registrar_metrica(estado: State<EstadoColeta>, tipo: String, valor: f64) -> Result<(), String> {
-    // Limita tamanho do campo tipo para evitar persistência de strings arbitrárias (#4)
-    if tipo.len() > 64 {
-        return Err("tipo muito longo".into());
-    }
-    let db = estado.db.lock().unwrap_or_else(|e| e.into_inner());
-    let agora = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs() as i64;
-    db.inserir(&tipo, agora, valor).map_err(|e| e.to_string())
+    let mut coletor = estado.coletor.lock().unwrap_or_else(|e| e.into_inner());
+    coletor.atual().redes.clone()
 }
 
 #[tauri::command]
@@ -104,15 +87,14 @@ pub fn run() {
 
             let db = historico::db::Db::abrir(&caminho).expect("falha ao abrir banco");
             // Purga registros com mais de 24 h ao iniciar (#5)
-            let _ = db.purgar_antigos(86_400);
+            let _ = db.purgar_antigos(gravacao::RETENCAO_SEGUNDOS);
 
             app.manage(EstadoColeta {
-                sys: Mutex::new(System::new_all()),
-                components: Mutex::new(Components::new_with_refreshed_list()),
-                rede: Mutex::new(coleta::rede::EstadoRede::new()),
-                disco: Mutex::default(),
+                coletor: Mutex::new(Coletor::new()),
                 db: Mutex::new(db),
             });
+            // Coleta e gravação rodam aqui, não na UI: o WebView atrasa timers sem foco
+            gravacao::iniciar(app.handle().clone());
             Ok(())
         })
         .plugin(tauri_plugin_notification::init())
@@ -124,7 +106,6 @@ pub fn run() {
             get_metricas_ram,
             get_metricas_disco,
             get_metricas_rede,
-            registrar_metrica,
             get_historico,
             calcular_health_score
         ])
