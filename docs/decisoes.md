@@ -151,3 +151,9 @@
 **Decisão:** seguir com banco em memória e aviso fixo na tela (RN16); sem pasta de dados, caminho absoluto em `temp_dir()/OtimizaAi/`. Sem diálogo nativo (exigiria dependência nova).
 **Descartado:** plugin dialog; fechar o app; caminho relativo.
 **Afeta:** 57a4301 · src-tauri/src/historico/abertura.rs, src/components/AvisoHistorico
+
+## D-025 · 2026-12-09 · agente N2 · premissa
+**Contexto:** o plugin de notificação estava registrado, sem chamada.
+**Decisão:** a thread de coleta notifica ao entrar em Crítico (RN17); repete só após queda de mais de 5 pontos e 5 min; no disco vale o maior volume; os limites são repetidos no Rust, com teste contra divergência da UI.
+**Descartado:** notificar em Atenção; a UI disparar ou enviar os limites.
+**Afeta:** 64d2717 · src-tauri/src/alertas.rs, src-tauri/src/historico/gravacao.rs

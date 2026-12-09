@@ -1,16 +1,15 @@
 # Roadmap — OtimizaAí
 
 ## Onde parei
-- **Último:** 2026-12-09 · leitura com mais de 5 s vira falha da coleta (0cffc74); cargo test passou.
+- **Último:** 2026-12-09 · notificação nativa quando uma métrica entra em Crítico (64d2717); testes passaram.
 - **Bloqueado:** —
-- **Próximo:** notificação nativa ao passar do limiar.
+- **Próximo:** reiniciar a coleta se a thread parar.
 
 ## Agora
 —
 
 ## Próximo
 - [visual] Conferir as telas em 800x600; mostrar o topo da escala no card de Rede.
-- [feature] Disparar a notificação nativa quando uma métrica passa do limiar (plugin registrado em `lib.rs`, sem chamada na UI).
 - [teste] Repetir o testador completo (`cargo test` já passa).
 - [teste] Repetir `seguranca` completo após as 4 correções da etapa 11, e rodar o `testador-usuario` (nunca rodou).
 - [teste] Testes de coleta (`cpu.rs`, `gpu.rs`, `rede.rs`) só checam valores montados no teste e `saude_ok` em `lib.rs` é placeholder; injetar fonte de dados e validar a leitura real.
@@ -24,6 +23,8 @@
 - Fase 3: otimizações de software e rede. Fase 4: drivers, GPU e S.M.A.R.T. reais. Fase 5: overclock.
 
 ## Esperando você
+- Confirmar (D-025): só Crítico notifica; repete após cair mais de 5 pontos e passar 5 min; no disco vale o maior volume. Um pico de 1 s de CPU já notifica.
+- Conferir a notificação no app instalado (Windows e macOS); só testada com envio simulado.
 - Confirmar (D-024): banco que não abre → segue em memória com aviso na tela (RN16); sem pasta de dados, usa `temp_dir()/OtimizaAi/`.
 - Conferir no app aberto o aviso do banco (pasta sem permissão de escrita); só testado por teste automático.
 - Confirmar: leitura vence depois de 5 s (RN15); se o intervalo de coleta virar configurável, o limite acompanha.
@@ -32,6 +33,7 @@
 - Confirmar (D-013): Normal/Atenção/Crítico usa os limiares da tela Configurações.
 
 ## Feito
+- 2026-12-09 · notificação nativa em Crítico, RN17 (64d2717) · testador APROVADO.
 - 2026-12-09 · aviso na tela quando o banco não abre (57a4301) · testador APROVADO.
 - 2026-11-22 · Etapas 1–10 aprovadas pelo testador: fundação (465a97f), dashboard e tema (511bd11), coleta CPU (b2fbc1f), GPU (292e5b3), RAM (9f4cbe9), disco (896c44a), rede (7e1a8e1), histórico SQLite (7583e3a), Health Score e alertas (8568242), preparação dos testes finais (d3ad009).
 - Etapa 11 (676d000): 4 correções de segurança (caminho do banco, `unwrap` em Mutex, validação de `tipo`, purge ao iniciar). Testador finalizou INCOMPLETO por falta do `cargo`.
