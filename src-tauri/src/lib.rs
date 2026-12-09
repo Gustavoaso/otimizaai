@@ -1,3 +1,4 @@
+mod alertas;
 mod coleta;
 mod historico;
 mod health;

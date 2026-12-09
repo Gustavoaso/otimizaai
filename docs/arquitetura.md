@@ -37,7 +37,7 @@ src-tauri/tests/fixtures/    dados fictícios (1440 pontos, 1/min, 24 h)
 - Banco em WAL com `synchronous = NORMAL`: queda de energia pode perder os últimos pontos.
 - Histórico: tabela `metricas` (timestamp, tipo, valor, json_extra) em `app_data_dir()/otimizaai_historico.db` (cai para arquivo local se o diretório faltar). `purgar_antigos(86_400)` roda ao iniciar o app e a cada 10 min com ele aberto (RN02).
 - Health Score: `health.rs`, command `calcular_health_score`; o hook recalcula quando CPU/GPU/RAM/Disco mudam. Sem as leituras de CPU, RAM e disco, ou se o cálculo falhar, não há score: a tela diz "Carregando…" ou "Indisponível". Estado exibido por cor e texto (RN13).
-- Alertas: o plugin de notificação está registrado em `lib.rs`; ainda não há chamada na UI.
+- Alertas (RN17): a decisão e o texto ficam em `alertas.rs` (puro, com os limites "Crit" repetidos de `regras-detalhe.ts`; um teste acusa divergência). A thread de coleta envia pelo `tauri-plugin-notification`, então funciona com a janela oculta; a UI não envia notificação.
 
 ## Limitações atuais
 

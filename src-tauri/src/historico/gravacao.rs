@@ -2,9 +2,11 @@
 
 use super::db::Db;
 use crate::EstadoColeta;
+use crate::alertas::{Alertas, Aviso};
 use crate::coleta::coletor::Leituras;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager};
+use tauri_plugin_notification::NotificationExt;
 
 pub const RETENCAO_SEGUNDOS: i64 = 86_400; // RN02
 const INTERVALO_COLETA: Duration = Duration::from_secs(1); // RN01
@@ -16,15 +18,26 @@ pub fn iniciar(app: AppHandle) {
     std::thread::spawn(move || {
         let estado = app.state::<EstadoColeta>();
         let mut ultima_purga = Instant::now(); // o app já apagou ao abrir
+        let mut alertas = Alertas::default();
+        let mut enviar = |aviso: &Aviso| {
+            app.notification()
+                .builder()
+                .title(&aviso.titulo)
+                .body(&aviso.texto)
+                .show()
+        };
         loop {
             // Espera antes de ler: CPU e rede precisam de um intervalo para a diferença
             std::thread::sleep(INTERVALO_COLETA);
-            ciclo(&estado, &mut ultima_purga, Instant::now());
+            let agora = Instant::now();
+            let leituras = ciclo(&estado, &mut ultima_purga, agora);
+            // Depois do ciclo, já sem o banco preso
+            avisar(&mut alertas, &leituras, agora, &mut enviar);
         }
     });
 }
 
-fn ciclo(estado: &EstadoColeta, ultima_purga: &mut Instant, agora: Instant) {
+fn ciclo(estado: &EstadoColeta, ultima_purga: &mut Instant, agora: Instant) -> Leituras {
     // Publica antes de pegar o banco: banco lento não envelhece a leitura da tela
     let leituras = estado.amostrar();
     let timestamp = SystemTime::now()
@@ -37,6 +50,21 @@ fn ciclo(estado: &EstadoColeta, ultima_purga: &mut Instant, agora: Instant) {
         // Falhou: tenta de novo no próximo ciclo
         if db.purgar_antigos(RETENCAO_SEGUNDOS).is_ok() {
             *ultima_purga = agora;
+        }
+    }
+    leituras
+}
+
+fn avisar<E: std::fmt::Display>(
+    alertas: &mut Alertas,
+    leituras: &Leituras,
+    agora: Instant,
+    enviar: &mut impl FnMut(&Aviso) -> Result<(), E>,
+) {
+    for aviso in alertas.avaliar(leituras, agora) {
+        // Notificação que falha não para a coleta nem as demais, e não é repetida a cada segundo
+        if let Err(erro) = enviar(&aviso) {
+            eprintln!("Não foi possível enviar a notificação \"{}\": {erro}", aviso.titulo);
         }
     }
 }
@@ -170,6 +198,26 @@ mod tests {
         let tipos: Vec<_> = pontos(&l).into_iter().map(|(tipo, _)| tipo).collect();
 
         assert_eq!(tipos, vec!["cpu_uso", "ram_uso"]);
+    }
+
+    #[test]
+    fn falha_ao_notificar_nao_interrompe_nem_repete() {
+        let mut l = leituras();
+        l.cpu.uso_total = 95.0;
+        l.ram.uso_pct = 95.0;
+        let mut alertas = Alertas::default();
+        let mut tentativas = Vec::new();
+        let mut enviar = |aviso: &Aviso| {
+            tentativas.push(aviso.titulo.clone());
+            Err("sem serviço de notificação")
+        };
+        let agora = Instant::now();
+
+        // O maior volume está em 68%; o de 99% não é o principal e não notifica
+        avisar(&mut alertas, &l, agora, &mut enviar);
+        avisar(&mut alertas, &l, agora + Duration::from_secs(1), &mut enviar);
+
+        assert_eq!(tentativas, ["Crítico: uso da CPU", "Crítico: uso da RAM"]);
     }
 
     #[test]
