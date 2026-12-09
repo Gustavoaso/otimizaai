@@ -1,15 +1,14 @@
 # Roadmap — OtimizaAí
 
 ## Onde parei
-- **Último:** 2026-12-09 · histórico gravado pelo Rust, sem depender da janela, e purga com o app aberto (3f16e0f); revisor e testador aprovaram.
+- **Último:** 2026-12-09 · limiar do card de RAM e buraco na curva dos cards (ca970e7); testador aprovou.
 - **Bloqueado:** —
-- **Próximo:** limiar do card de RAM e buraco na curva dos cards.
+- **Próximo:** aviso quando a coleta travar.
 
 ## Agora
 —
 
 ## Próximo
-- [bug] Card RAM usa limiar `>` e o detalhe usa `>=`; a curva dos cards não mostra o buraco depois de falha da coleta.
 - [visual] Conferir as telas em 800x600; mostrar o topo da escala no card de Rede.
 - [feature] Disparar a notificação nativa quando uma métrica passa do limiar (plugin registrado em `lib.rs`, sem chamada na UI).
 - [teste] Repetir o testador completo (`cargo test` já passa).
@@ -39,3 +38,4 @@
 - 2026-12-05 · Valores inventados removidos da tela; estado escrito nos cards (0be50c2, 1cdce55). Revisor e testador APROVADOS na 2ª tentativa: UI 86, cargo 26.
 - 2026-12-05 · GPU lida pelo IOKit no macOS (66d81f9). Revisor e testador APROVADOS: UI 86, cargo 31.
 - 2026-12-09 · Coleta e histórico movidos para o Rust (3f16e0f). Revisor e testador APROVADOS: UI 82, cargo 38, tipos e lint ok.
+- 2026-12-09 · Card de RAM com o mesmo limiar do detalhe; curva dos cards interrompida em falha da coleta (ca970e7). Testador APROVADO: UI 94, tipos e lint ok.

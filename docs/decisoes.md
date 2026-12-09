@@ -133,3 +133,9 @@
 **Decisão:** coleta e gravação do histórico rodam no processo Rust; a UI só lê.
 **Descartado:** manter a gravação na UI.
 **Afeta:** 3f16e0f · `src-tauri/src/coleta`, `src-tauri/src/historico`, `src/hooks`
+
+## D-022 · 2026-12-09 · agente N1 · aprovada
+**Contexto:** curva dos cards ligava os pontos antes e depois de uma falha da coleta.
+**Decisão:** falha (ou resposta sem dispositivo, em disco e rede) vira `null` no histórico de 60 posições e interrompe a curva.
+**Descartado:** guardar horários e separar trechos por intervalo.
+**Afeta:** ca970e7 · src/hooks, MetricCard, Dashboard
