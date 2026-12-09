@@ -139,3 +139,9 @@
 **Decisão:** falha (ou resposta sem dispositivo, em disco e rede) vira `null` no histórico de 60 posições e interrompe a curva.
 **Descartado:** guardar horários e separar trechos por intervalo.
 **Afeta:** ca970e7 · src/hooks, MetricCard, Dashboard
+
+## D-023 · 2026-12-09 · agente N2 · premissa
+**Contexto:** com a coleta parada, a última amostra parecia atual.
+**Decisão:** o Rust devolve erro para leitura com mais de 5 s (RN15); a primeira leitura é feita ao abrir o app.
+**Descartado:** controlar a idade em cada hook; reiniciar a thread.
+**Afeta:** 0cffc74 · src-tauri/src

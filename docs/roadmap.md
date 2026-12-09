@@ -1,9 +1,9 @@
 # Roadmap — OtimizaAí
 
 ## Onde parei
-- **Último:** 2026-12-09 · limiar do card de RAM e buraco na curva dos cards (ca970e7); testador aprovou.
+- **Último:** 2026-12-09 · leitura com mais de 5 s vira falha da coleta (0cffc74); cargo test passou.
 - **Bloqueado:** —
-- **Próximo:** aviso quando a coleta travar.
+- **Próximo:** aviso quando o banco não abre.
 
 ## Agora
 —
@@ -18,13 +18,14 @@
 - [teste] Integração do histórico com arquivo real (reabertura, persistência) e `Db::abrir` no Windows.
 - [teste] Leitura de GPU em Mac Intel ou com duas GPUs não conferida (nome e escolha do acelerador).
 - [teste] No Mac, com a janela oculta por alguns minutos, conferir um ponto por segundo no banco (App Nap) e que o app abre.
-- [bug] Se a thread de coleta morrer, a tela segue mostrando a última amostra como nova (`historico/gravacao.rs`).
+- [bug] Se a thread de coleta parar, só reabrir o app volta a coletar (`historico/gravacao.rs`).
 
 ## Depois
 - Fase 2: diagnóstico inteligente, benchmarks, speed test com consentimento (RN08), ping/jitter, limiares editáveis (hoje só leitura), tema claro.
 - Fase 3: otimizações de software e rede. Fase 4: drivers, GPU e S.M.A.R.T. reais. Fase 5: overclock.
 
 ## Esperando você
+- Confirmar: leitura vence depois de 5 s (RN15); se o intervalo de coleta virar configurável, o limite acompanha.
 - Health Score: critério da nota de rede (hoje sempre 100, P03). Sem leitura, GPU (Windows) e temperatura da CPU ainda contam como 100.
 - Confirmar (D-013): gráfico de detalhe relê a cada 5 s e interrompe a linha em buracos acima de 15 s.
 - Confirmar (D-013): Normal/Atenção/Crítico usa os limiares da tela Configurações.
@@ -39,3 +40,4 @@
 - 2026-12-05 · GPU lida pelo IOKit no macOS (66d81f9). Revisor e testador APROVADOS: UI 86, cargo 31.
 - 2026-12-09 · Coleta e histórico movidos para o Rust (3f16e0f). Revisor e testador APROVADOS: UI 82, cargo 38, tipos e lint ok.
 - 2026-12-09 · Card de RAM com o mesmo limiar do detalhe; curva dos cards interrompida em falha da coleta (ca970e7). Testador APROVADO: UI 94, tipos e lint ok.
+- 2026-12-09 · Leitura velha deixa de aparecer como atual (0cffc74). Testador: 40 cargo ok, INCOMPLETO só por falta do `clippy`; UI 94, tipos e lint rodados pelo desenvolvedor.
