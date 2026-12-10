@@ -25,6 +25,12 @@ fn contador_anterior(anteriores: &std::collections::HashMap<String, u64>, nome: 
     anteriores.get(nome).copied().unwrap_or(atual)
 }
 
+// Nome exato no Linux, macOS e Windows: "lo" dentro do nome não basta (wlo1, Local Area Connection).
+// O IP não serve de critério: o lo0 do macOS também tem endereço fe80:: (link-local)
+fn eh_loopback(nome: &str) -> bool {
+    matches!(nome, "lo" | "lo0" | "Loopback Pseudo-Interface 1")
+}
+
 /// O que a coleta de rede pede ao sistema
 pub trait FonteRede {
     fn atualizar(&mut self);
@@ -34,7 +40,8 @@ pub trait FonteRede {
 
 impl FonteRede for Networks {
     fn atualizar(&mut self) {
-        self.refresh();
+        // refresh() só atualiza os contadores de quem já está na lista
+        self.refresh_list();
     }
 
     fn contadores(&self) -> Vec<(String, u64, u64)> {
@@ -73,17 +80,20 @@ impl<F: FonteRede> EstadoRede<F> {
         self.fonte.atualizar();
         let decorrido = agora.saturating_duration_since(self.lido_em);
         self.lido_em = agora;
+        // As bases só guardam quem está presente: interface que some e volta recomeça em zero
+        let anteriores_rx = std::mem::take(&mut self.ultimo_rx);
+        let anteriores_tx = std::mem::take(&mut self.ultimo_tx);
         self.fonte
             .contadores()
             .into_iter()
             .filter_map(|(name, rx_now, tx_now)| {
                 // Filtrar loopback sem tráfego acumulado
-                if name.contains("lo") && rx_now == 0 {
+                if eh_loopback(&name) && rx_now == 0 {
                     return None;
                 }
                 // Interface vista pela primeira vez: o contador atual é a base (sem pico)
-                let rx_prev = contador_anterior(&self.ultimo_rx, &name, rx_now);
-                let tx_prev = contador_anterior(&self.ultimo_tx, &name, tx_now);
+                let rx_prev = contador_anterior(&anteriores_rx, &name, rx_now);
+                let tx_prev = contador_anterior(&anteriores_tx, &name, tx_now);
                 let down_bps = taxa_por_segundo(rx_now, rx_prev, decorrido);
                 let up_bps = taxa_por_segundo(tx_now, tx_prev, decorrido);
                 self.ultimo_rx.insert(name.clone(), rx_now);
@@ -214,6 +224,57 @@ mod tests {
         let mut rede = estado(vec![("lo0", 0, 0), ("en0", 0, 0)], vec![], inicio);
 
         assert_eq!(taxas(&rede.coletar_em(inicio + S)), [("en0", 0, 0)]);
+    }
+
+    #[test]
+    fn mantem_placa_real_sem_trafego_com_lo_no_nome() {
+        let inicio = Instant::now();
+        let mut rede = estado(
+            vec![("wlo1", 0, 0), ("Local Area Connection", 0, 0)],
+            vec![],
+            inicio,
+        );
+
+        assert_eq!(
+            taxas(&rede.coletar_em(inicio + S)),
+            [("wlo1", 0, 0), ("Local Area Connection", 0, 0)]
+        );
+    }
+
+    #[test]
+    fn reconhece_o_loopback_de_cada_sistema_pelo_nome_exato() {
+        let inicio = Instant::now();
+        let mut rede = estado(
+            vec![("lo", 0, 0), ("lo0", 0, 0), ("Loopback Pseudo-Interface 1", 0, 0)],
+            vec![],
+            inicio,
+        );
+
+        assert!(rede.coletar_em(inicio + S).is_empty());
+    }
+
+    // Fonte real, só leitura: parte da lista vazia, como se toda interface surgisse depois
+    #[test]
+    fn atualizar_inclui_interface_que_ainda_nao_estava_na_lista() {
+        let mut fonte = Networks::new();
+
+        fonte.atualizar();
+
+        assert!(!fonte.contadores().is_empty());
+    }
+
+    #[test]
+    fn interface_que_volta_depois_de_sumir_comeca_em_zero() {
+        let inicio = Instant::now();
+        let mut rede = estado(
+            vec![("utun3", 1_000, 1_000)],
+            vec![vec![], vec![("utun3", 9_000_000, 9_000_000)]],
+            inicio,
+        );
+
+        rede.coletar_em(inicio + S);
+
+        assert_eq!(taxas(&rede.coletar_em(inicio + 2 * S)), [("utun3", 0, 0)]);
     }
 
     #[test]
