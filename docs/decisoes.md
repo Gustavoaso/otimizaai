@@ -157,3 +157,9 @@
 **Decisão:** a thread de coleta notifica ao entrar em Crítico (RN17); repete só após queda de mais de 5 pontos e 5 min; no disco vale o maior volume; os limites são repetidos no Rust, com teste contra divergência da UI.
 **Descartado:** notificar em Atenção; a UI disparar ou enviar os limites.
 **Afeta:** 64d2717 · src-tauri/src/alertas.rs, src-tauri/src/historico/gravacao.rs
+
+## D-026 · 2026-12-10 · dono · aprovada
+**Contexto:** premissas e conferências estavam em "Esperando você".
+**Decisão:** validados os comportamentos de D-013, D-024, D-025 e o limite de 5 s (RN15), e dados por conferidos a notificação e o aviso do banco. Seguir com os trabalhos do "Próximo".
+**Descartado:** —
+**Afeta:** docs/roadmap.md

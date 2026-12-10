@@ -3,7 +3,7 @@
 ## Onde parei
 - **Último:** 2026-12-09 · notificação nativa quando uma métrica entra em Crítico (64d2717); testes passaram.
 - **Bloqueado:** —
-- **Próximo:** reiniciar a coleta se a thread parar.
+- **Próximo:** fila do "Próximo": segurança, coleta que para, testes, 800x600.
 
 ## Agora
 —
@@ -23,14 +23,7 @@
 - Fase 3: otimizações de software e rede. Fase 4: drivers, GPU e S.M.A.R.T. reais. Fase 5: overclock.
 
 ## Esperando você
-- Confirmar (D-025): só Crítico notifica; repete após cair mais de 5 pontos e passar 5 min; no disco vale o maior volume. Um pico de 1 s de CPU já notifica.
-- Conferir a notificação no app instalado (Windows e macOS); só testada com envio simulado.
-- Confirmar (D-024): banco que não abre → segue em memória com aviso na tela (RN16); sem pasta de dados, usa `temp_dir()/OtimizaAi/`.
-- Conferir no app aberto o aviso do banco (pasta sem permissão de escrita); só testado por teste automático.
-- Confirmar: leitura vence depois de 5 s (RN15); se o intervalo de coleta virar configurável, o limite acompanha.
 - Health Score: critério da nota de rede (hoje sempre 100, P03). Sem leitura, GPU (Windows) e temperatura da CPU ainda contam como 100.
-- Confirmar (D-013): gráfico de detalhe relê a cada 5 s e interrompe a linha em buracos acima de 15 s.
-- Confirmar (D-013): Normal/Atenção/Crítico usa os limiares da tela Configurações.
 
 ## Feito
 - 2026-12-09 · notificação nativa em Crítico, RN17 (64d2717) · testador APROVADO.
