@@ -178,6 +178,44 @@ mod tests {
         assert_eq!(pontos.len(), 0);
     }
 
+    // Arquivo real: cada `abrir` é como uma nova execução do app
+    #[test]
+    fn grava_em_arquivo_persiste_ao_reabrir_e_a_purga_vale_no_disco() {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let pasta = std::env::temp_dir()
+            .join(format!("otimizaai-teste-ciclo-{}-{nanos}", std::process::id()));
+        let caminho = pasta.join("historico.db");
+        let agora = (nanos / 1_000_000_000) as i64;
+        let valores = |db: &Db, tipo: &str| -> Vec<(i64, f64)> {
+            db.consultar(tipo, 86_400 * 3)
+                .unwrap()
+                .iter()
+                .map(|p| (p.timestamp, p.valor))
+                .collect()
+        };
+
+        let db = Db::abrir(&caminho).unwrap();
+        db.inserir("cpu_uso", agora - 86_400 - 60, 10.0).unwrap();
+        db.inserir("cpu_uso", agora - 30, 20.0).unwrap();
+        db.inserir("ram_uso", agora - 30, 75.0).unwrap();
+        drop(db);
+
+        let db = Db::abrir(&caminho).unwrap();
+        assert_eq!(valores(&db, "cpu_uso"), [(agora - 86_400 - 60, 10.0), (agora - 30, 20.0)]);
+        assert_eq!(valores(&db, "ram_uso"), [(agora - 30, 75.0)]);
+        assert_eq!(db.purgar_antigos(86_400).unwrap(), 1);
+        drop(db);
+
+        let db = Db::abrir(&caminho).unwrap();
+        assert_eq!(valores(&db, "cpu_uso"), [(agora - 30, 20.0)]);
+        assert_eq!(valores(&db, "ram_uso"), [(agora - 30, 75.0)]);
+        drop(db);
+        std::fs::remove_dir_all(&pasta).unwrap();
+    }
+
     #[test]
     fn ponto_historico_serializa() {
         let p = PontoHistorico { timestamp: 1700000000, valor: 65.3 };

@@ -1,3 +1,4 @@
+use super::sensor::{self, Sensor};
 use serde::{Deserialize, Serialize};
 use sysinfo::{Components, System};
 
@@ -11,91 +12,140 @@ pub struct MetricaCpu {
     pub num_nucleos_logicos: usize,
 }
 
-pub fn coletar(sys: &mut System, components: &mut Components) -> MetricaCpu {
-    sys.refresh_cpu_all();
-    let cpus = sys.cpus();
-    let uso_total = sys.global_cpu_usage();
-    let uso_por_nucleo: Vec<f32> = cpus.iter().map(|c| c.cpu_usage()).collect();
-    let frequencia_mhz = cpus.first().map(|c| c.frequency()).unwrap_or(0);
+/// O que a coleta de CPU pede ao sistema
+pub trait FonteCpu {
+    fn atualizar(&mut self);
+    fn uso_total(&self) -> f32;
+    /// (uso em %, frequência em MHz) de cada núcleo lógico
+    fn nucleos(&self) -> Vec<(f32, u64)>;
+    fn nucleos_fisicos(&self) -> Option<usize>;
+}
 
+impl FonteCpu for System {
+    fn atualizar(&mut self) {
+        self.refresh_cpu_all();
+    }
+
+    fn uso_total(&self) -> f32 {
+        self.global_cpu_usage()
+    }
+
+    fn nucleos(&self) -> Vec<(f32, u64)> {
+        self.cpus().iter().map(|c| (c.cpu_usage(), c.frequency())).collect()
+    }
+
+    fn nucleos_fisicos(&self) -> Option<usize> {
+        self.physical_core_count()
+    }
+}
+
+pub fn coletar(sys: &mut System, components: &mut Components) -> MetricaCpu {
     // Busca sensor com nome relacionado à CPU — suporte varia por SO e hardware
-    // Atualiza só o sensor usado: ler todos os sensores a cada segundo custa caro (RN11)
-    let temperatura_c = components
-        .iter_mut()
-        .find(|c| {
-            let name = c.label().to_lowercase();
-            name.contains("cpu") || name.contains("package") || name.contains("tdie")
-        })
-        .map(|c| {
-            c.refresh();
-            c.temperature()
-        });
+    ler(sys, components.iter_mut())
+}
+
+fn ler<'a, S: Sensor + 'a>(
+    fonte: &mut impl FonteCpu,
+    sensores: impl IntoIterator<Item = &'a mut S>,
+) -> MetricaCpu {
+    fonte.atualizar();
+    let nucleos = fonte.nucleos();
 
     MetricaCpu {
-        uso_total,
-        uso_por_nucleo,
-        frequencia_mhz,
-        temperatura_c,
-        num_nucleos_fisicos: sys.physical_core_count().unwrap_or(0),
-        num_nucleos_logicos: cpus.len(),
+        uso_total: fonte.uso_total(),
+        uso_por_nucleo: nucleos.iter().map(|(uso, _)| *uso).collect(),
+        frequencia_mhz: nucleos.first().map(|(_, mhz)| *mhz).unwrap_or(0),
+        temperatura_c: sensor::temperatura(sensores, &["cpu", "package", "tdie"]),
+        num_nucleos_fisicos: fonte.nucleos_fisicos().unwrap_or(0),
+        num_nucleos_logicos: nucleos.len(),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::coleta::sensor::falso::SensorFalso;
 
-    #[test]
-    fn metrica_cpu_serializa() {
-        let m = MetricaCpu {
-            uso_total: 42.0,
-            uso_por_nucleo: vec![40.0, 44.0],
-            frequencia_mhz: 3600,
-            temperatura_c: Some(65.0),
-            num_nucleos_fisicos: 1,
-            num_nucleos_logicos: 2,
-        };
-        let json = serde_json::to_string(&m).unwrap();
-        assert!(json.contains("uso_total"));
-        assert!(json.contains("42.0"));
+    // Só publica os valores depois de atualizada, como o sysinfo
+    #[derive(Default)]
+    struct CpuFalsa {
+        atualizada: bool,
+        nucleos: Vec<(f32, u64)>,
+        fisicos: Option<usize>,
+    }
+
+    impl FonteCpu for CpuFalsa {
+        fn atualizar(&mut self) {
+            self.atualizada = true;
+        }
+
+        fn uso_total(&self) -> f32 {
+            if self.atualizada { 42.0 } else { 0.0 }
+        }
+
+        fn nucleos(&self) -> Vec<(f32, u64)> {
+            if self.atualizada { self.nucleos.clone() } else { vec![] }
+        }
+
+        fn nucleos_fisicos(&self) -> Option<usize> {
+            self.fisicos
+        }
+    }
+
+    fn cpu_falsa() -> CpuFalsa {
+        CpuFalsa { nucleos: vec![(40.0, 3600), (44.0, 2400)], fisicos: Some(1), ..Default::default() }
+    }
+
+    fn temperatura_de(sensores: &mut [SensorFalso]) -> Option<f32> {
+        ler(&mut cpu_falsa(), sensores).temperatura_c
     }
 
     #[test]
-    fn uso_total_em_faixa_valida() {
-        let m = MetricaCpu {
-            uso_total: 72.5,
-            uso_por_nucleo: vec![72.5],
-            frequencia_mhz: 2400,
-            temperatura_c: None,
-            num_nucleos_fisicos: 1,
-            num_nucleos_logicos: 1,
-        };
-        assert!(m.uso_total >= 0.0 && m.uso_total <= 100.0);
+    fn converte_a_leitura_do_sistema() {
+        let m = ler(&mut cpu_falsa(), &mut [SensorFalso::new("CPU die", 65.0)]);
+
+        assert_eq!(m.uso_total, 42.0);
+        assert_eq!(m.uso_por_nucleo, vec![40.0, 44.0]);
+        assert_eq!(m.frequencia_mhz, 3600);
+        assert_eq!(m.temperatura_c, Some(65.0));
+        assert_eq!(m.num_nucleos_fisicos, 1);
+        assert_eq!(m.num_nucleos_logicos, 2);
     }
 
     #[test]
-    fn temperatura_c_pode_ser_none() {
-        let m = MetricaCpu {
-            uso_total: 10.0,
-            uso_por_nucleo: vec![10.0],
-            frequencia_mhz: 1800,
-            temperatura_c: None,
-            num_nucleos_fisicos: 1,
-            num_nucleos_logicos: 1,
-        };
-        assert!(m.temperatura_c.is_none());
+    fn sistema_sem_dados_vira_zero() {
+        let m = ler(&mut CpuFalsa::default(), &mut Vec::<SensorFalso>::new());
+
+        assert!(m.uso_por_nucleo.is_empty());
+        assert_eq!(m.frequencia_mhz, 0);
+        assert_eq!(m.num_nucleos_fisicos, 0);
+        assert_eq!(m.num_nucleos_logicos, 0);
+        assert_eq!(m.temperatura_c, None);
     }
 
     #[test]
-    fn uso_por_nucleo_vazio_e_valido() {
-        let m = MetricaCpu {
-            uso_total: 0.0,
-            uso_por_nucleo: vec![],
-            frequencia_mhz: 0,
-            temperatura_c: None,
-            num_nucleos_fisicos: 0,
-            num_nucleos_logicos: 0,
-        };
-        assert_eq!(m.uso_por_nucleo.len(), m.num_nucleos_logicos);
+    fn reconhece_os_nomes_de_sensor_de_cpu_e_le_so_o_escolhido() {
+        for rotulo in ["CPU die", "Package id 0", "k10temp Tdie"] {
+            let mut sensores = [
+                SensorFalso::new("nvme", 30.0),
+                SensorFalso::new(rotulo, 71.0),
+                SensorFalso::new("cpu 2", 90.0),
+            ];
+
+            assert_eq!(temperatura_de(&mut sensores), Some(71.0), "{rotulo}");
+            assert_eq!(sensores.map(|s| s.leituras), [0, 1, 0]);
+        }
+    }
+
+    #[test]
+    fn sem_sensor_de_cpu_nao_ha_temperatura() {
+        assert_eq!(temperatura_de(&mut [SensorFalso::new("nvme", 30.0)]), None);
+    }
+
+    #[test]
+    fn falha_de_leitura_do_sensor_nao_vira_temperatura() {
+        for valor in [f32::NAN, f32::INFINITY] {
+            assert_eq!(temperatura_de(&mut [SensorFalso::new("cpu", valor)]), None);
+        }
     }
 }

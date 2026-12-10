@@ -6,3 +6,4 @@ pub mod gpu;
 mod gpu_macos;
 pub mod ram;
 pub mod rede;
+mod sensor;

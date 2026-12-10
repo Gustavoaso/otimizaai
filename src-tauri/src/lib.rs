@@ -59,7 +59,7 @@ impl EstadoColeta {
         let (lida_em, leituras) = &*ultima;
         // Tarefa morta ou travada: erro, para a tela não mostrar valor velho como atual (RN15)
         if agora.saturating_duration_since(*lida_em) > VALIDADE_LEITURA {
-            return Err("A coleta parou de responder. Feche e abra o OtimizaAí.".into());
+            return Err("A coleta parou de responder. Se não voltar em alguns segundos, feche e abra o OtimizaAí.".into());
         }
         Ok(parte(leituras))
     }
@@ -249,15 +249,5 @@ mod tests_leitura {
 
         assert!(ram_total(&estado, lida).is_ok());
         assert!(ram_total(&estado, lida + Duration::from_secs(60)).is_err());
-    }
-}
-
-mod saude {
-    #[cfg(test)]
-    mod tests {
-        #[test]
-        fn saude_ok() {
-            assert_eq!(2 + 2, 4);
-        }
     }
 }

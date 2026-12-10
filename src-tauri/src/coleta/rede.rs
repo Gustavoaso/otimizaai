@@ -25,8 +25,27 @@ fn contador_anterior(anteriores: &std::collections::HashMap<String, u64>, nome: 
     anteriores.get(nome).copied().unwrap_or(atual)
 }
 
-pub struct EstadoRede {
-    networks: Networks,
+/// O que a coleta de rede pede ao sistema
+pub trait FonteRede {
+    fn atualizar(&mut self);
+    /// (nome, bytes recebidos, bytes enviados) acumulados por interface
+    fn contadores(&self) -> Vec<(String, u64, u64)>;
+}
+
+impl FonteRede for Networks {
+    fn atualizar(&mut self) {
+        self.refresh();
+    }
+
+    fn contadores(&self) -> Vec<(String, u64, u64)> {
+        self.iter()
+            .map(|(nome, dados)| (nome.clone(), dados.total_received(), dados.total_transmitted()))
+            .collect()
+    }
+}
+
+pub struct EstadoRede<F: FonteRede = Networks> {
+    fonte: F,
     ultimo_rx: std::collections::HashMap<String, u64>,
     ultimo_tx: std::collections::HashMap<String, u64>,
     lido_em: Instant,
@@ -34,38 +53,43 @@ pub struct EstadoRede {
 
 impl EstadoRede {
     pub fn new() -> Self {
-        let networks = Networks::new_with_refreshed_list();
-        let ultimo_rx = networks.iter()
-            .map(|(name, data)| (name.clone(), data.total_received()))
-            .collect();
-        let ultimo_tx = networks.iter()
-            .map(|(name, data)| (name.clone(), data.total_transmitted()))
-            .collect();
-        EstadoRede { networks, ultimo_rx, ultimo_tx, lido_em: Instant::now() }
+        Self::com_fonte(Networks::new_with_refreshed_list(), Instant::now())
+    }
+}
+
+impl<F: FonteRede> EstadoRede<F> {
+    fn com_fonte(fonte: F, agora: Instant) -> Self {
+        let contadores = fonte.contadores();
+        let ultimo_rx = contadores.iter().map(|(nome, rx, _)| (nome.clone(), *rx)).collect();
+        let ultimo_tx = contadores.iter().map(|(nome, _, tx)| (nome.clone(), *tx)).collect();
+        EstadoRede { fonte, ultimo_rx, ultimo_tx, lido_em: agora }
     }
 
     pub fn coletar(&mut self) -> Vec<MetricaRede> {
-        self.networks.refresh();
-        let decorrido = self.lido_em.elapsed();
-        self.lido_em = Instant::now();
-        self.networks
-            .iter()
-            .filter_map(|(name, data)| {
+        self.coletar_em(Instant::now())
+    }
+
+    fn coletar_em(&mut self, agora: Instant) -> Vec<MetricaRede> {
+        self.fonte.atualizar();
+        let decorrido = agora.saturating_duration_since(self.lido_em);
+        self.lido_em = agora;
+        self.fonte
+            .contadores()
+            .into_iter()
+            .filter_map(|(name, rx_now, tx_now)| {
                 // Filtrar loopback sem tráfego acumulado
-                if name.contains("lo") && data.total_received() == 0 {
+                if name.contains("lo") && rx_now == 0 {
                     return None;
                 }
-                let rx_now = data.total_received();
-                let tx_now = data.total_transmitted();
                 // Interface vista pela primeira vez: o contador atual é a base (sem pico)
-                let rx_prev = contador_anterior(&self.ultimo_rx, name, rx_now);
-                let tx_prev = contador_anterior(&self.ultimo_tx, name, tx_now);
+                let rx_prev = contador_anterior(&self.ultimo_rx, &name, rx_now);
+                let tx_prev = contador_anterior(&self.ultimo_tx, &name, tx_now);
                 let down_bps = taxa_por_segundo(rx_now, rx_prev, decorrido);
                 let up_bps = taxa_por_segundo(tx_now, tx_prev, decorrido);
                 self.ultimo_rx.insert(name.clone(), rx_now);
                 self.ultimo_tx.insert(name.clone(), tx_now);
                 Some(MetricaRede {
-                    interface: name.clone(),
+                    interface: name,
                     down_bps,
                     up_bps,
                     down_mb_total: rx_now as f64 / 1_048_576.0,
@@ -79,20 +103,6 @@ impl EstadoRede {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn metrica_rede_serializa() {
-        let m = MetricaRede {
-            interface: "en0".to_string(),
-            down_bps: 5_000_000,
-            up_bps: 1_000_000,
-            down_mb_total: 1024.0,
-            up_mb_total: 256.0,
-        };
-        let json = serde_json::to_string(&m).unwrap();
-        assert!(json.contains("interface"));
-        assert!(json.contains("en0"));
-    }
 
     #[test]
     fn taxa_divide_pelo_tempo_decorrido() {
@@ -118,15 +128,101 @@ mod tests {
         assert_eq!(taxa_por_segundo(1_000, 5_000, Duration::from_secs(1)), 0);
     }
 
+    // Cada atualização publica o próximo quadro de contadores; sem mais quadros, repete o último
+    struct RedeFalsa {
+        atual: Vec<(&'static str, u64, u64)>,
+        proximos: std::collections::VecDeque<Vec<(&'static str, u64, u64)>>,
+    }
+
+    impl FonteRede for RedeFalsa {
+        fn atualizar(&mut self) {
+            if let Some(quadro) = self.proximos.pop_front() {
+                self.atual = quadro;
+            }
+        }
+
+        fn contadores(&self) -> Vec<(String, u64, u64)> {
+            self.atual.iter().map(|&(nome, rx, tx)| (nome.to_string(), rx, tx)).collect()
+        }
+    }
+
+    type Quadro = Vec<(&'static str, u64, u64)>;
+
+    fn estado(inicial: Quadro, proximos: Vec<Quadro>, agora: Instant) -> EstadoRede<RedeFalsa> {
+        EstadoRede::com_fonte(RedeFalsa { atual: inicial, proximos: proximos.into() }, agora)
+    }
+
+    fn taxas(metricas: &[MetricaRede]) -> Vec<(&str, u64, u64)> {
+        metricas.iter().map(|m| (m.interface.as_str(), m.down_bps, m.up_bps)).collect()
+    }
+
+    const S: Duration = Duration::from_secs(1);
+
     #[test]
-    fn down_bps_zero_quando_sem_trafego() {
-        let m = MetricaRede {
-            interface: "eth0".to_string(),
-            down_bps: 0,
-            up_bps: 0,
-            down_mb_total: 0.0,
-            up_mb_total: 0.0,
-        };
-        assert_eq!(m.down_bps, 0);
+    fn converte_contadores_em_taxa_e_total() {
+        let inicio = Instant::now();
+        let mut rede = estado(
+            vec![("en0", 1_048_576, 2_097_152)],
+            vec![vec![("en0", 3_145_728, 3_145_728)]],
+            inicio,
+        );
+
+        let lidas = rede.coletar_em(inicio + 2 * S);
+
+        assert_eq!(taxas(&lidas), [("en0", 1_048_576, 524_288)]);
+        assert_eq!(lidas[0].down_mb_total, 3.0);
+        assert_eq!(lidas[0].up_mb_total, 3.0);
+    }
+
+    #[test]
+    fn a_base_de_cada_taxa_e_a_leitura_anterior() {
+        let inicio = Instant::now();
+        let mut rede = estado(
+            vec![("en0", 100, 100)],
+            vec![vec![("en0", 600, 200)], vec![("en0", 900, 250)]],
+            inicio,
+        );
+
+        assert_eq!(taxas(&rede.coletar_em(inicio + S)), [("en0", 500, 100)]);
+        assert_eq!(taxas(&rede.coletar_em(inicio + 2 * S)), [("en0", 300, 50)]);
+    }
+
+    #[test]
+    fn interface_que_aparece_depois_comeca_em_zero() {
+        let inicio = Instant::now();
+        let mut rede = estado(vec![], vec![vec![("utun3", 9_000, 9_000)]], inicio);
+
+        assert_eq!(taxas(&rede.coletar_em(inicio + S)), [("utun3", 0, 0)]);
+    }
+
+    #[test]
+    fn contador_zerado_nao_gera_taxa_e_vira_a_nova_base() {
+        let inicio = Instant::now();
+        let mut rede = estado(
+            vec![("en0", 5_000, 5_000)],
+            vec![vec![("en0", 100, 100)], vec![("en0", 400, 200)]],
+            inicio,
+        );
+
+        assert_eq!(taxas(&rede.coletar_em(inicio + S)), [("en0", 0, 0)]);
+        assert_eq!(taxas(&rede.coletar_em(inicio + 2 * S)), [("en0", 300, 100)]);
+    }
+
+    #[test]
+    fn omite_loopback_sem_trafego() {
+        let inicio = Instant::now();
+        let mut rede = estado(vec![("lo0", 0, 0), ("en0", 0, 0)], vec![], inicio);
+
+        assert_eq!(taxas(&rede.coletar_em(inicio + S)), [("en0", 0, 0)]);
+    }
+
+    #[test]
+    fn sistema_sem_interfaces_ou_que_as_perdeu_devolve_lista_vazia() {
+        let inicio = Instant::now();
+        let mut vazia = estado(vec![], vec![], inicio);
+        let mut perdeu = estado(vec![("en0", 10, 10)], vec![vec![]], inicio);
+
+        assert!(vazia.coletar_em(inicio + S).is_empty());
+        assert!(perdeu.coletar_em(inicio + S).is_empty());
     }
 }
