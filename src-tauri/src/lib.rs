@@ -59,12 +59,6 @@ impl EstadoColeta {
     }
 }
 
-// Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-#[tauri::command]
-fn greet(name: &str) -> String {
-    format!("Hello, {}! You've been greeted from Rust!", name)
-}
-
 #[tauri::command]
 fn get_metricas_cpu(estado: State<EstadoColeta>) -> Result<MetricaCpu, String> {
     estado.atual(Instant::now(), |l| l.cpu.clone())
@@ -135,9 +129,7 @@ pub fn run() {
             Ok(())
         })
         .plugin(tauri_plugin_notification::init())
-        .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
-            greet,
             get_metricas_cpu,
             get_metricas_gpu,
             get_metricas_ram,
