@@ -163,3 +163,9 @@
 **Decisão:** validados os comportamentos de D-013, D-024, D-025 e o limite de 5 s (RN15), e dados por conferidos a notificação e o aviso do banco. Seguir com os trabalhos do "Próximo".
 **Descartado:** —
 **Afeta:** docs/roadmap.md
+
+## D-027 · 2026-12-10 · agente N2 · premissa
+**Contexto:** pânico na thread de coleta parava a coleta até reabrir o app.
+**Decisão:** recomeçar após 5 s com coletor novo, mantendo os alertas; release sem `panic = "abort"`.
+**Descartado:** exigir reabrir o app; criar thread nova em travamento.
+**Afeta:** 66f505f · src-tauri

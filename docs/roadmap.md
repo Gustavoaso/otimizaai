@@ -1,31 +1,34 @@
 # Roadmap — OtimizaAí
 
 ## Onde parei
-- **Último:** 2026-12-09 · notificação nativa quando uma métrica entra em Crítico (64d2717); testes passaram.
+- **Último:** 2026-12-10 · ajustes de segurança, coleta recomeça após pânico, testes reais e 800x600 (db6f6ac); testador completo APROVADO.
 - **Bloqueado:** —
-- **Próximo:** fila do "Próximo": segurança, coleta que para, testes, 800x600.
+- **Próximo:** filtro de loopback da rede.
 
 ## Agora
 —
 
 ## Próximo
-- [visual] Conferir as telas em 800x600; mostrar o topo da escala no card de Rede.
-- [teste] Repetir o testador completo (`cargo test` já passa).
-- [teste] Repetir `seguranca` completo após as 4 correções da etapa 11, e rodar o `testador-usuario` (nunca rodou).
-- [teste] Testes de coleta (`cpu.rs`, `gpu.rs`, `rede.rs`) só checam valores montados no teste e `saude_ok` em `lib.rs` é placeholder; injetar fonte de dados e validar a leitura real.
-- [teste] Integração do histórico com arquivo real (reabertura, persistência) e `Db::abrir` no Windows.
+- [bug] Filtro de loopback em `coleta/rede.rs` (`contains("lo")`) descarta interface com "lo" no nome e sem tráfego recebido.
+- [bug] VPN ou interface criada com o app aberto não aparece (`Networks::refresh` do sysinfo).
+- [bug] Leitura travada sem pânico só volta ao reabrir o app.
+- [visual] Card de Rede mostra "MBPS" em maiúsculas; texto de falha do banco em `GraficoHistorico.tsx`; `src/App.css` parece sem uso.
+- [teste] No Mac e no Windows: compilar, rodar os testes de macOS, `Db::abrir` no Windows e telas em 800x600.
+- [teste] `testador-usuario` (nunca rodou) e teste de ponta a ponta coleta → tela.
 - [teste] Leitura de GPU em Mac Intel ou com duas GPUs não conferida (nome e escolha do acelerador).
 - [teste] No Mac, com a janela oculta por alguns minutos, conferir um ponto por segundo no banco (App Nap) e que o app abre.
-- [bug] Se a thread de coleta parar, só reabrir o app volta a coletar (`historico/gravacao.rs`).
 
 ## Depois
 - Fase 2: diagnóstico inteligente, benchmarks, speed test com consentimento (RN08), ping/jitter, limiares editáveis (hoje só leitura), tema claro.
 - Fase 3: otimizações de software e rede. Fase 4: drivers, GPU e S.M.A.R.T. reais. Fase 5: overclock.
 
 ## Esperando você
+- Confirmar (D-027): coleta recomeça 5 s após um pânico.
 - Health Score: critério da nota de rede (hoje sempre 100, P03). Sem leitura, GPU (Windows) e temperatura da CPU ainda contam como 100.
 
 ## Feito
+- 2026-12-10 · endurecimento: dependências, `opener` e `greet` removidos (146c6af) · seguranca sem CORRIGIR (INCOMPLETO: sem testes práticos).
+- 2026-12-10 · coleta recomeça após pânico (66f505f); testes de coleta e histórico (b19e108); 800x600 (db6f6ac) · testador completo APROVADO.
 - 2026-12-09 · notificação nativa em Crítico, RN17 (64d2717) · testador APROVADO.
 - 2026-12-09 · aviso na tela quando o banco não abre (57a4301) · testador APROVADO.
 - 2026-11-22 · Etapas 1–10 aprovadas pelo testador: fundação (465a97f), dashboard e tema (511bd11), coleta CPU (b2fbc1f), GPU (292e5b3), RAM (9f4cbe9), disco (896c44a), rede (7e1a8e1), histórico SQLite (7583e3a), Health Score e alertas (8568242), preparação dos testes finais (d3ad009).
