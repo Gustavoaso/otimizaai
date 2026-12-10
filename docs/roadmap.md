@@ -1,20 +1,19 @@
 # Roadmap — OtimizaAí
 
 ## Onde parei
-- **Último:** 2026-12-10 · ajustes de segurança, coleta recomeça após pânico, testes reais e 800x600 (db6f6ac); testador completo APROVADO.
+- **Último:** 2026-12-10 · loopback e interfaces novas na rede (5171022); testador rápido APROVADO.
 - **Bloqueado:** —
-- **Próximo:** filtro de loopback da rede.
+- **Próximo:** acertos visuais pequenos.
 
 ## Agora
 —
 
 ## Próximo
-- [bug] Filtro de loopback em `coleta/rede.rs` (`contains("lo")`) descarta interface com "lo" no nome e sem tráfego recebido.
-- [bug] VPN ou interface criada com o app aberto não aparece (`Networks::refresh` do sysinfo).
 - [bug] Leitura travada sem pânico só volta ao reabrir o app.
 - [visual] Card de Rede mostra "MBPS" em maiúsculas; texto de falha do banco em `GraficoHistorico.tsx`; `src/App.css` parece sem uso.
 - [teste] No Mac e no Windows: compilar, rodar os testes de macOS, `Db::abrir` no Windows e telas em 800x600.
 - [teste] `testador-usuario` (nunca rodou) e teste de ponta a ponta coleta → tela.
+- [teste] No Windows, com VPN ligada: o sysinfo pode omitir interface sem endereço físico.
 - [teste] Leitura de GPU em Mac Intel ou com duas GPUs não conferida (nome e escolha do acelerador).
 - [teste] No Mac, com a janela oculta por alguns minutos, conferir um ponto por segundo no banco (App Nap) e que o app abre.
 
@@ -27,6 +26,7 @@
 - Health Score: critério da nota de rede (hoje sempre 100, P03). Sem leitura, GPU (Windows) e temperatura da CPU ainda contam como 100.
 
 ## Feito
+- 2026-12-10 · loopback pelo nome exato e interfaces novas na rede (5171022) · testador rápido APROVADO: cargo 65.
 - 2026-12-10 · endurecimento: dependências, `opener` e `greet` removidos (146c6af) · seguranca sem CORRIGIR (INCOMPLETO: sem testes práticos).
 - 2026-12-10 · coleta recomeça após pânico (66f505f); testes de coleta e histórico (b19e108); 800x600 (db6f6ac) · testador completo APROVADO.
 - 2026-12-09 · notificação nativa em Crítico, RN17 (64d2717) · testador APROVADO.

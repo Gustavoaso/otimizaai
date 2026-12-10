@@ -169,3 +169,9 @@
 **Decisão:** recomeçar após 5 s com coletor novo, mantendo os alertas; release sem `panic = "abort"`.
 **Descartado:** exigir reabrir o app; criar thread nova em travamento.
 **Afeta:** 66f505f · src-tauri
+
+## D-028 · 2026-12-10 · agente N1 · aprovada
+**Contexto:** `contains("lo")` descartava placa real; interface criada com o app aberto não aparecia.
+**Decisão:** loopback pelo nome exato, ainda escondido só sem tráfego; lista de interfaces relida a cada coleta, descartando as bases de taxa das que somem.
+**Descartado:** identificar o loopback pelos IPs; escondê-lo sempre.
+**Afeta:** 5171022 · src-tauri/src/coleta/rede.rs, docs/arquitetura.md
