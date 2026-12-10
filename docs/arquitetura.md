@@ -26,7 +26,7 @@ src-tauri/tests/fixtures/    dados fictícios (1440 pontos, 1/min, 24 h)
 ## Fluxo de dados
 
 - A UI consulta o Rust por **commands** Tauri (`get_metricas_*`, `get_historico`, `calcular_health_score`), com polling por hook (RN01). Não há eventos Tauri de coleta.
-- Uma thread no Rust (`historico/gravacao.rs`), iniciada com o app, coleta a cada 1 s e grava o histórico, sem depender do foco da janela. É a única leitora dos sensores (`coleta/coletor.rs`); `get_metricas_*` devolve a última amostra (só lê se ainda não houver nenhuma). Fechar o app encerra a coleta.
+- Uma thread no Rust (`historico/gravacao.rs`), iniciada com o app, coleta a cada 1 s e grava o histórico, sem depender do foco da janela. É a única leitora dos sensores (`coleta/coletor.rs`); `get_metricas_*` devolve a última amostra (só lê se ainda não houver nenhuma). Fechar o app encerra a coleta. Pânico na thread é capturado e a coleta recomeça após 5 s com um coletor novo (por isso o release não usa `panic = "abort"`).
 - Os hooks de coleta rodam uma única vez, no `ProvedorMetricas` (acima das telas): trocar de tela não duplica polling. A UI não grava histórico.
 - Tipos gravados: `cpu_uso`, `cpu_temp`, `gpu_uso`, `gpu_temp` (só se o sistema entregar), `ram_uso`, `disco_uso` (maior volume), `rede_down_mbps`, `rede_up_mbps` (interface mais ativa).
 - Gráficos de 5 min das telas de detalhe releem `get_historico` a cada 5 s. Argumentos de command vão em camelCase (`ultimosSegundos`).

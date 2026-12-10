@@ -4,6 +4,7 @@ use super::db::Db;
 use crate::EstadoColeta;
 use crate::alertas::{Alertas, Aviso};
 use crate::coleta::coletor::Leituras;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_notification::NotificationExt;
@@ -13,6 +14,8 @@ const INTERVALO_COLETA: Duration = Duration::from_secs(1); // RN01
 // PREMISSA: apagar a cada 10 min basta (o banco guarda no máximo 24 h e 10 min). A cada
 // segundo seria desperdício: o DELETE por timestamp percorre a tabela inteira (RN11)
 const INTERVALO_PURGA: Duration = Duration::from_secs(600);
+// PREMISSA: 5 s entre um pânico e o recomeço evitam girar em laço quando a falha se repete
+const INTERVALO_REINICIO: Duration = Duration::from_secs(5);
 
 pub fn iniciar(app: AppHandle) {
     std::thread::spawn(move || {
@@ -26,15 +29,33 @@ pub fn iniciar(app: AppHandle) {
                 .body(&aviso.texto)
                 .show()
         };
-        loop {
-            // Espera antes de ler: CPU e rede precisam de um intervalo para a diferença
-            std::thread::sleep(INTERVALO_COLETA);
-            let agora = Instant::now();
-            let leituras = ciclo(&estado, &mut ultima_purga, agora);
-            // Depois do ciclo, já sem o banco preso
-            avisar(&mut alertas, &leituras, agora, &mut enviar);
-        }
+        let mut ja_rodou = false;
+        // `alertas` e `ultima_purga` ficam fora: o recomeço não repete notificação
+        let rodar = || {
+            // O pânico pode ter deixado o coletor pela metade: recomeça com um novo
+            if std::mem::replace(&mut ja_rodou, true) {
+                estado.reiniciar_coletor();
+            }
+            loop {
+                // Espera antes de ler: CPU e rede precisam de um intervalo para a diferença
+                std::thread::sleep(INTERVALO_COLETA);
+                let agora = Instant::now();
+                let leituras = ciclo(&estado, &mut ultima_purga, agora);
+                // Depois do ciclo, já sem o banco preso
+                avisar(&mut alertas, &leituras, agora, &mut enviar);
+            }
+        };
+        supervisionar(rodar, std::thread::sleep);
     });
+}
+
+/// Um pânico não encerra a coleta: `rodar` recomeça depois da espera. Enquanto isso vale a
+/// RN15. Leitura travada (sem pânico) não é coberta: a thread presa não pode ser encerrada.
+fn supervisionar(mut rodar: impl FnMut(), mut esperar: impl FnMut(Duration)) {
+    while catch_unwind(AssertUnwindSafe(&mut rodar)).is_err() {
+        eprintln!("A coleta falhou; recomeçando em {} s", INTERVALO_REINICIO.as_secs());
+        esperar(INTERVALO_REINICIO);
+    }
 }
 
 fn ciclo(estado: &EstadoColeta, ultima_purga: &mut Instant, agora: Instant) -> Leituras {
@@ -218,6 +239,42 @@ mod tests {
         avisar(&mut alertas, &l, agora + Duration::from_secs(1), &mut enviar);
 
         assert_eq!(tentativas, ["Crítico: uso da CPU", "Crítico: uso da RAM"]);
+    }
+
+    #[test]
+    fn panico_reinicia_a_coleta_apos_a_espera_sem_repetir_alerta() {
+        let mut l = leituras();
+        l.cpu.uso_total = 95.0;
+        let mut alertas = Alertas::default();
+        let mut enviados = 0;
+        let mut execucoes = 0;
+        let mut esperas = Vec::new();
+
+        supervisionar(
+            || {
+                execucoes += 1;
+                avisar(&mut alertas, &l, Instant::now(), &mut |_: &Aviso| {
+                    enviados += 1;
+                    Ok::<(), String>(())
+                });
+                if execucoes < 3 {
+                    panic!("sensor falhou (de propósito, no teste)");
+                }
+            },
+            |espera| esperas.push(espera),
+        );
+
+        assert_eq!(execucoes, 3);
+        assert_eq!(esperas, vec![Duration::from_secs(5); 2]);
+        // O estado dos alertas atravessa o reinício
+        assert_eq!(enviados, 1);
+    }
+
+    // Com `panic = "abort"` o pânico fecha o app antes de a supervisão agir
+    #[test]
+    fn build_de_release_permite_capturar_o_panico() {
+        let manifesto = include_str!("../../Cargo.toml");
+        assert!(!manifesto.lines().any(|linha| linha.replace(' ', "") == "panic=\"abort\""));
     }
 
     #[test]

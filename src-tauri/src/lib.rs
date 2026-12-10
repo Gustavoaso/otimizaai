@@ -47,6 +47,12 @@ impl EstadoColeta {
         leituras
     }
 
+    /// Troca o coletor depois de um pânico na coleta. A última amostra continua e envelhece (RN15)
+    fn reiniciar_coletor(&self) {
+        let novo = Coletor::new();
+        *self.coletor.lock().unwrap_or_else(|e| e.into_inner()) = novo;
+    }
+
     /// Parte da última amostra, sem reler o hardware
     fn atual<T>(&self, agora: Instant, parte: impl FnOnce(&Leituras) -> T) -> Result<T, String> {
         let ultima = self.ultima.lock().unwrap_or_else(|e| e.into_inner());
@@ -218,6 +224,20 @@ mod tests_leitura {
         std::thread::sleep(Duration::from_millis(10));
         estado.amostrar();
         assert!(ram_total(&estado, lida + Duration::from_secs(5)).is_ok());
+    }
+
+    #[test]
+    fn volta_a_amostrar_depois_de_um_panico_com_o_coletor_preso() {
+        let estado = estado();
+        let falha = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _preso = estado.coletor.lock().unwrap();
+            panic!("sensor falhou (de propósito, no teste)");
+        }));
+        assert!(falha.is_err());
+
+        estado.reiniciar_coletor();
+
+        assert!(estado.amostrar().ram.total_mb > 0);
     }
 
     #[test]
