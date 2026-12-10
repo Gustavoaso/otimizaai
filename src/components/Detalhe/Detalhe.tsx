@@ -24,8 +24,8 @@ export function TelaDetalhe({ carregado, erro, children }: TelaDetalheProps) {
       {erro && (
         <p className={styles.alerta} role="alert">
           {carregado
-            ? 'A coleta falhou: os valores são da última leitura. Feche e abra o app se continuar.'
-            : 'Métricas indisponíveis: a coleta não respondeu. Feche e abra o app.'}
+            ? 'A coleta falhou: os valores são da última leitura. Se não voltar em alguns segundos, feche e abra o app.'
+            : 'Métricas indisponíveis: a coleta não respondeu. Se não voltar em alguns segundos, feche e abra o app.'}
         </p>
       )}
       {!carregado && !erro && (

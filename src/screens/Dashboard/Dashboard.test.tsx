@@ -43,6 +43,7 @@ describe('Dashboard: escala dos gráficos dos cards', () => {
   it('Rede: 400 Mbps fica dentro do gráfico, em escala 0–500', async () => {
     await abrir({ get_metricas_rede: rede(50_000_000) })
     expect(alturas('Rede')).toEqual([12, 12])
+    expect(card('Rede')).toHaveTextContent('Escala0–500 Mbps')
   })
 
   it('Rede: sem tráfego a linha fica na base', async () => {

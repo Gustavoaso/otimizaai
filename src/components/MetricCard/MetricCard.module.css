@@ -76,6 +76,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
 }
 
 .subLabel {
@@ -89,4 +90,7 @@
   font-size: 11px;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: right;
 }

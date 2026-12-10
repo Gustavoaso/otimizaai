@@ -96,9 +96,9 @@ const ROTULO_STATUS: Record<string, string> = {
 
 // RN14: causa e ação. Enquanto falta a primeira leitura, é só espera
 function descreverSemScore(coletaFalhou: boolean, semDiscos: boolean, calculoFalhou: boolean) {
-  if (coletaFalhou) return 'Health Score indisponível: a coleta de métricas não respondeu. Feche e abra o app.'
-  if (semDiscos) return 'Health Score indisponível: a coleta não encontrou nenhum disco. Feche e abra o app.'
-  if (calculoFalhou) return 'Health Score indisponível: o cálculo não respondeu. Feche e abra o app.'
+  if (coletaFalhou) return 'Health Score indisponível: a coleta de métricas não respondeu. Se não voltar em alguns segundos, feche e abra o app.'
+  if (semDiscos) return 'Health Score indisponível: a coleta não encontrou nenhum disco. Se ele não aparecer em cerca de um minuto, feche e abra o app.'
+  if (calculoFalhou) return 'Health Score indisponível: o cálculo não respondeu. Ele é tentado de novo a cada leitura; se continuar, feche e abra o app.'
   return null
 }
 
@@ -165,6 +165,7 @@ export function Dashboard() {
 
   // Rede não tem teto fixo (Mbps): a escala acompanha o maior valor da janela
   const redeChartData = redePrincipal ? rede.historicoDown : []
+  const topoRede = topoDaEscala(Math.max(...redeChartData.map((v) => v ?? 0)))
 
   return (
     <div className={styles.dashboard}>
@@ -235,8 +236,10 @@ export function Dashboard() {
           status={redePrincipal ? 'info' : 'sem-leitura'}
           icon={<Network size={16} strokeWidth={1.5} />}
           chartData={redeChartData}
-          maximo={topoDaEscala(Math.max(...redeChartData.map((v) => v ?? 0)))}
+          maximo={topoRede}
           subValues={[
+            // Sem curva desenhada não há escala a informar
+            ...(redeChartData.length >= 2 ? [{ label: 'Escala', value: `0–${topoRede} Mbps` }] : []),
             { label: 'Upload', value: redePrincipal ? `↑ ${paraMbps(redePrincipal.up_bps).toFixed(1)} Mbps` : semRede },
             { label: 'Interface', value: redePrincipal?.interface ?? semRede },
           ]}
