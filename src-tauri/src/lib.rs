@@ -12,7 +12,7 @@ use coleta::ram::MetricaRam;
 use coleta::rede::MetricaRede;
 use historico::db::{Db, PontoHistorico};
 use historico::gravacao;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::{Manager, State};
 
@@ -21,7 +21,9 @@ use tauri::{Manager, State};
 const VALIDADE_LEITURA: Duration = Duration::from_secs(5);
 
 pub struct EstadoColeta {
-    coletor: Mutex<Coletor>,
+    // O Arc interno permite abandonar um coletor preso por leitura travada: quem travou segue
+    // com o antigo e a coleta nova pega um coletor novo, sem esperar o lock que nunca solta
+    coletor: Mutex<Arc<Mutex<Coletor>>>,
     // Separada do coletor: uma leitura de sensor travada não pode prender os commands
     ultima: Mutex<(Instant, Leituras)>,
     pub db: Mutex<Db>,
@@ -32,7 +34,7 @@ impl EstadoColeta {
     pub fn new(mut coletor: Coletor, db: Db) -> Self {
         let leituras = coletor.ler();
         EstadoColeta {
-            coletor: Mutex::new(coletor),
+            coletor: Mutex::new(Arc::new(Mutex::new(coletor))),
             ultima: Mutex::new((Instant::now(), leituras)),
             db: Mutex::new(db),
         }
@@ -41,16 +43,17 @@ impl EstadoColeta {
     /// Lê o hardware e publica a amostra. Quem chama no ritmo de 1 s é a tarefa periódica.
     pub fn amostrar(&self) -> Leituras {
         // unwrap_or_else recupera mutex envenenado por pânico em outra thread (#3)
-        let leituras = self.coletor.lock().unwrap_or_else(|e| e.into_inner()).ler();
+        let coletor = self.coletor.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        let leituras = coletor.lock().unwrap_or_else(|e| e.into_inner()).ler();
         let mut ultima = self.ultima.lock().unwrap_or_else(|e| e.into_inner());
         *ultima = (Instant::now(), leituras.clone());
         leituras
     }
 
-    /// Troca o coletor depois de um pânico na coleta. A última amostra continua e envelhece (RN15)
+    /// Troca o coletor depois de um pânico ou travamento na coleta. A última amostra continua e envelhece (RN15)
     fn reiniciar_coletor(&self) {
         let novo = Coletor::new();
-        *self.coletor.lock().unwrap_or_else(|e| e.into_inner()) = novo;
+        *self.coletor.lock().unwrap_or_else(|e| e.into_inner()) = Arc::new(Mutex::new(novo));
     }
 
     /// Parte da última amostra, sem reler o hardware
@@ -230,10 +233,23 @@ mod tests_leitura {
     fn volta_a_amostrar_depois_de_um_panico_com_o_coletor_preso() {
         let estado = estado();
         let falha = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            let _preso = estado.coletor.lock().unwrap();
+            let coletor = estado.coletor.lock().unwrap().clone();
+            let _preso = coletor.lock().unwrap();
             panic!("sensor falhou (de propósito, no teste)");
         }));
         assert!(falha.is_err());
+
+        estado.reiniciar_coletor();
+
+        assert!(estado.amostrar().ram.total_mb > 0);
+    }
+
+    #[test]
+    fn coleta_nova_nao_espera_o_coletor_travado() {
+        let estado = estado();
+        let coletor = estado.coletor.lock().unwrap().clone();
+        // Leitura de sensor que não volta, sem pânico: o lock nunca é solto
+        let _preso = coletor.lock().unwrap();
 
         estado.reiniciar_coletor();
 
@@ -245,7 +261,8 @@ mod tests_leitura {
         let estado = estado();
         let lida = lida_em(&estado);
         // Leitura de sensor que não volta: o coletor fica preso com a tarefa
-        let _preso = estado.coletor.lock().unwrap();
+        let coletor = estado.coletor.lock().unwrap().clone();
+        let _preso = coletor.lock().unwrap();
 
         assert!(ram_total(&estado, lida).is_ok());
         assert!(ram_total(&estado, lida + Duration::from_secs(60)).is_err());

@@ -4,7 +4,9 @@ use super::db::Db;
 use crate::EstadoColeta;
 use crate::alertas::{Alertas, Aviso};
 use crate::coleta::coletor::Leituras;
-use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::thread::JoinHandle;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_notification::NotificationExt;
@@ -16,44 +18,108 @@ const INTERVALO_COLETA: Duration = Duration::from_secs(1); // RN01
 const INTERVALO_PURGA: Duration = Duration::from_secs(600);
 // PREMISSA: 5 s entre um pânico e o recomeço evitam girar em laço quando a falha se repete
 const INTERVALO_REINICIO: Duration = Duration::from_secs(5);
+// PREMISSA: 10 s sem ciclo concluído é travamento: o dobro da validade da leitura (RN15, 5 s), então
+// o app já mostra a falha antes de a thread ser trocada, e folgado para um disco ou sensor lento
+const LIMITE_TRAVAMENTO: Duration = Duration::from_secs(10);
+const SONDAGEM: Duration = Duration::from_secs(1);
+
+/// Sinal entre a supervisão e a thread de coleta: a thread marca que está viva e a
+/// supervisão pode dispensá-la
+struct Vigia {
+    batimento: Mutex<Instant>,
+    dispensada: AtomicBool,
+}
+
+impl Vigia {
+    fn new() -> Self {
+        Vigia { batimento: Mutex::new(Instant::now()), dispensada: AtomicBool::new(false) }
+    }
+
+    fn bater(&self) {
+        *self.batimento.lock().unwrap_or_else(|e| e.into_inner()) = Instant::now();
+    }
+
+    fn parada_ha(&self) -> Duration {
+        self.batimento.lock().unwrap_or_else(|e| e.into_inner()).elapsed()
+    }
+
+    fn dispensada(&self) -> bool {
+        self.dispensada.load(Ordering::Relaxed)
+    }
+}
 
 pub fn iniciar(app: AppHandle) {
     std::thread::spawn(move || {
-        let estado = app.state::<EstadoColeta>();
-        let mut ultima_purga = Instant::now(); // o app já apagou ao abrir
-        let mut alertas = Alertas::default();
-        let mut enviar = |aviso: &Aviso| {
-            app.notification()
-                .builder()
-                .title(&aviso.titulo)
-                .body(&aviso.texto)
-                .show()
-        };
+        // Ficam fora da thread de coleta: o recomeço não repete notificação nem a purga
+        let alertas = Arc::new(Mutex::new(Alertas::default()));
+        let ultima_purga = Arc::new(Mutex::new(Instant::now())); // o app já apagou ao abrir
         let mut ja_rodou = false;
-        // `alertas` e `ultima_purga` ficam fora: o recomeço não repete notificação
-        let rodar = || {
-            // O pânico pode ter deixado o coletor pela metade: recomeça com um novo
-            if std::mem::replace(&mut ja_rodou, true) {
-                estado.reiniciar_coletor();
-            }
-            loop {
-                // Espera antes de ler: CPU e rede precisam de um intervalo para a diferença
-                std::thread::sleep(INTERVALO_COLETA);
-                let agora = Instant::now();
-                let leituras = ciclo(&estado, &mut ultima_purga, agora);
-                // Depois do ciclo, já sem o banco preso
-                avisar(&mut alertas, &leituras, agora, &mut enviar);
-            }
+        let lancar = move |vigia: Arc<Vigia>| {
+            let app = app.clone();
+            let alertas = alertas.clone();
+            let ultima_purga = ultima_purga.clone();
+            // A primeira coleta usa o coletor criado ao abrir; as seguintes, um novo
+            let reiniciar = std::mem::replace(&mut ja_rodou, true);
+            std::thread::spawn(move || {
+                let estado = app.state::<EstadoColeta>();
+                if reiniciar {
+                    // Pânico pode ter deixado o coletor pela metade; travamento o deixou preso
+                    estado.reiniciar_coletor();
+                }
+                let mut enviar = |aviso: &Aviso| {
+                    app.notification().builder().title(&aviso.titulo).body(&aviso.texto).show()
+                };
+                while !vigia.dispensada() {
+                    vigia.bater();
+                    // Espera antes de ler: CPU e rede precisam de um intervalo para a diferença
+                    std::thread::sleep(INTERVALO_COLETA);
+                    // Dispensada durante uma leitura travada que enfim voltou: não publica
+                    if vigia.dispensada() {
+                        return;
+                    }
+                    let agora = Instant::now();
+                    let mut purga = *ultima_purga.lock().unwrap_or_else(|e| e.into_inner());
+                    let leituras = ciclo(&estado, &mut purga, agora);
+                    *ultima_purga.lock().unwrap_or_else(|e| e.into_inner()) = purga;
+                    vigia.bater();
+                    // Depois do ciclo, já sem o banco preso
+                    let mut alertas = alertas.lock().unwrap_or_else(|e| e.into_inner());
+                    avisar(&mut alertas, &leituras, agora, &mut enviar);
+                }
+            })
         };
-        supervisionar(rodar, std::thread::sleep);
+        supervisionar(lancar, LIMITE_TRAVAMENTO, SONDAGEM, std::thread::sleep);
     });
 }
 
-/// Um pânico não encerra a coleta: `rodar` recomeça depois da espera. Enquanto isso vale a
-/// RN15. Leitura travada (sem pânico) não é coberta: a thread presa não pode ser encerrada.
-fn supervisionar(mut rodar: impl FnMut(), mut esperar: impl FnMut(Duration)) {
-    while catch_unwind(AssertUnwindSafe(&mut rodar)).is_err() {
-        eprintln!("A coleta falhou; recomeçando em {} s", INTERVALO_REINICIO.as_secs());
+/// Recomeça a coleta depois de um pânico (a thread terminou) ou de um travamento (sem batimento
+/// por `limite`), esperando `INTERVALO_REINICIO`. Enquanto isso vale a RN15. A thread travada não
+/// pode ser encerrada: fica abandonada, dispensada, e sai sozinha se a leitura voltar. Retorna
+/// só se a thread terminar sem pânico, o que a coleta real nunca faz.
+fn supervisionar(
+    mut lancar: impl FnMut(Arc<Vigia>) -> JoinHandle<()>,
+    limite: Duration,
+    sondagem: Duration,
+    mut esperar: impl FnMut(Duration),
+) {
+    loop {
+        let vigia = Arc::new(Vigia::new());
+        let thread = lancar(vigia.clone());
+        loop {
+            if thread.is_finished() {
+                if thread.join().is_ok() {
+                    return;
+                }
+                eprintln!("A coleta falhou; recomeçando em {} s", INTERVALO_REINICIO.as_secs());
+                break;
+            }
+            if vigia.parada_ha() > limite {
+                vigia.dispensada.store(true, Ordering::Relaxed);
+                eprintln!("A coleta travou; recomeçando em {} s", INTERVALO_REINICIO.as_secs());
+                break;
+            }
+            std::thread::sleep(sondagem);
+        }
         esperar(INTERVALO_REINICIO);
     }
 }
@@ -245,29 +311,71 @@ mod tests {
     fn panico_reinicia_a_coleta_apos_a_espera_sem_repetir_alerta() {
         let mut l = leituras();
         l.cpu.uso_total = 95.0;
-        let mut alertas = Alertas::default();
-        let mut enviados = 0;
+        let alertas = Arc::new(Mutex::new(Alertas::default()));
+        let enviados = Arc::new(Mutex::new(0));
         let mut execucoes = 0;
         let mut esperas = Vec::new();
 
         supervisionar(
-            || {
+            |_| {
                 execucoes += 1;
-                avisar(&mut alertas, &l, Instant::now(), &mut |_: &Aviso| {
-                    enviados += 1;
-                    Ok::<(), String>(())
-                });
-                if execucoes < 3 {
-                    panic!("sensor falhou (de propósito, no teste)");
-                }
+                let (alertas, enviados, l) = (alertas.clone(), enviados.clone(), l.clone());
+                let n = execucoes;
+                std::thread::spawn(move || {
+                    avisar(&mut alertas.lock().unwrap(), &l, Instant::now(), &mut |_: &Aviso| {
+                        *enviados.lock().unwrap() += 1;
+                        Ok::<(), String>(())
+                    });
+                    if n < 3 {
+                        panic!("sensor falhou (de propósito, no teste)");
+                    }
+                })
             },
+            Duration::from_secs(10),
+            Duration::from_millis(1),
             |espera| esperas.push(espera),
         );
 
         assert_eq!(execucoes, 3);
         assert_eq!(esperas, vec![Duration::from_secs(5); 2]);
         // O estado dos alertas atravessa o reinício
-        assert_eq!(enviados, 1);
+        assert_eq!(*enviados.lock().unwrap(), 1);
+    }
+
+    #[test]
+    fn leitura_travada_sem_panico_reinicia_a_coleta() {
+        let mut execucoes = 0;
+        let mut esperas = Vec::new();
+        // Enquanto `solta` existir, a leitura simulada não volta
+        let (solta, presa) = std::sync::mpsc::channel::<()>();
+        let mut presa = Some(presa);
+        let mut vigias = Vec::new();
+
+        supervisionar(
+            |vigia| {
+                execucoes += 1;
+                vigias.push(vigia.clone());
+                if execucoes == 1 {
+                    // Leitura de sensor que não volta: sem pânico, sem batimento
+                    let presa = presa.take().unwrap();
+                    std::thread::spawn(move || {
+                        let _ = presa.recv();
+                    })
+                } else {
+                    std::thread::spawn(|| {})
+                }
+            },
+            Duration::from_millis(20),
+            Duration::from_millis(1),
+            |espera| esperas.push(espera),
+        );
+        drop(solta);
+
+        assert_eq!(execucoes, 2);
+        assert_eq!(esperas, vec![Duration::from_secs(5)]);
+        // A thread abandonada é avisada para não publicar mais nada
+        assert!(vigias[0].dispensada());
+        assert!(!vigias[1].dispensada());
     }
 
     // Com `panic = "abort"` o pânico fecha o app antes de a supervisão agir
