@@ -10,7 +10,7 @@
 
 ## Próximo
 - [bug] Leitura travada sem pânico só volta ao reabrir o app.
-- [visual] Card de Rede mostra "MBPS" em maiúsculas; texto de falha do banco em `GraficoHistorico.tsx`; `src/App.css` parece sem uso.
+- [visual] Card de Rede mostra "MBPS" em maiúsculas (não reproduzido no código: nenhum estilo põe a unidade em caixa alta); revisar o texto de falha do banco em `GraficoHistorico.tsx`.
 - [teste] No Mac e no Windows: compilar, rodar os testes de macOS, `Db::abrir` no Windows e telas em 800x600.
 - [teste] `testador-usuario` (nunca rodou) e teste de ponta a ponta coleta → tela.
 - [teste] No Windows, com VPN ligada: o sysinfo pode omitir interface sem endereço físico.
