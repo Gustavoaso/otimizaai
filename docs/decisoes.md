@@ -175,3 +175,9 @@
 **Decisão:** loopback pelo nome exato, ainda escondido só sem tráfego; lista de interfaces relida a cada coleta, descartando as bases de taxa das que somem.
 **Descartado:** identificar o loopback pelos IPs; escondê-lo sempre.
 **Afeta:** 5171022 · src-tauri/src/coleta/rede.rs, docs/arquitetura.md
+
+## D-029 · 2026-12-11 · agente N2 · premissa
+**Contexto:** leitura travada sem pânico parava a coleta até reabrir o app (D-027 descartava criar thread nova).
+**Decisão:** sem ciclo concluído por 10 s (sondagem a cada 1 s, dobro da validade de 5 s da RN15), a supervisão abandona a thread, que fica proibida de publicar, e recomeça após 5 s com coletor novo; o coletor fica em `Arc` trocável para o lock preso não bloquear o novo.
+**Descartado:** matar a thread (inseguro em Rust); `try_lock` com timeout.
+**Afeta:** 7e41edd · src-tauri/src/historico/gravacao.rs, src-tauri/src/lib.rs, docs/regras-de-negocio.md

@@ -1,15 +1,14 @@
 # Roadmap — OtimizaAí
 
 ## Onde parei
-- **Último:** 2026-12-10 · loopback e interfaces novas na rede (5171022); testador rápido APROVADO.
+- **Último:** 2026-12-11 · coleta recomeça também quando a leitura trava sem pânico (7e41edd); testador rápido APROVADO.
 - **Bloqueado:** —
-- **Próximo:** acertos visuais pequenos.
+- **Próximo:** acertos visuais (dependem do dono dizer onde vê "MBPS" e o que mudar no texto do banco).
 
 ## Agora
 —
 
 ## Próximo
-- [bug] Leitura travada sem pânico só volta ao reabrir o app.
 - [visual] Card de Rede mostra "MBPS" em maiúsculas (não reproduzido no código: nenhum estilo põe a unidade em caixa alta); revisar o texto de falha do banco em `GraficoHistorico.tsx`.
 - [teste] No Mac e no Windows: compilar, rodar os testes de macOS, `Db::abrir` no Windows e telas em 800x600.
 - [teste] `testador-usuario` (nunca rodou) e teste de ponta a ponta coleta → tela.
@@ -23,9 +22,12 @@
 
 ## Esperando você
 - Confirmar (D-027): coleta recomeça 5 s após um pânico.
+- Confirmar (D-029): coleta recomeça após 10 s sem ciclo concluído, mais 5 s de espera.
+- Texto de erro da tela ainda diz "feche e abra o OtimizaAí", mas a coleta volta sozinha: revisar.
 - Health Score: critério da nota de rede (hoje sempre 100, P03). Sem leitura, GPU (Windows) e temperatura da CPU ainda contam como 100.
 
 ## Feito
+- 2026-12-11 · coleta recomeça após leitura travada sem pânico (7e41edd) · testador rápido APROVADO: cargo 67, UI 99, tipos e lint ok.
 - 2026-12-10 · loopback pelo nome exato e interfaces novas na rede (5171022) · testador rápido APROVADO: cargo 65.
 - 2026-12-10 · endurecimento: dependências, `opener` e `greet` removidos (146c6af) · seguranca sem CORRIGIR (INCOMPLETO: sem testes práticos).
 - 2026-12-10 · coleta recomeça após pânico (66f505f); testes de coleta e histórico (b19e108); 800x600 (db6f6ac) · testador completo APROVADO.
