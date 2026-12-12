@@ -187,3 +187,9 @@
 **Decisão:** limiares editáveis (RN18) e tema claro com Escuro/Claro/Sistema (RN19), sem dependência nova; Health Score não muda com os limiares.
 **Descartado:** começar por diagnóstico, speed test ou benchmarks (dependem de regras e consentimento ainda não escritos).
 **Afeta:** docs/regras-de-negocio.md
+
+## D-031 · 2026-12-12 · agente N1 · aprovada
+**Contexto:** detalhes da RN18 não definidos pelo dono.
+**Decisão:** só o limite Crítico é editável; Warn fixo e Crit > Warn; valores inteiros; um botão "Salvar limites" grava os cinco juntos; falha ao gravar mantém o valor em vigor; valor guardado estragado volta ao padrão; UI e Rust validam com as mesmas mensagens; tabela `configuracao(chave, valor)` serve também à RN19.
+**Descartado:** decimais, salvar campo a campo, aplicar só em memória, tabela só de limiares.
+**Afeta:** bd6f2b0 · src-tauri/src/limiares.rs, src/screens/Configuracoes

@@ -1,12 +1,12 @@
 # Roadmap — OtimizaAí
 
 ## Onde parei
-- **Último:** 2026-12-12 · texto de erro da coleta avisa que ela tenta de novo sozinha; UI 99, tipos e lint ok.
+- **Último:** 2026-12-12 · limiares editáveis (RN18, bd6f2b0); revisor e testador APROVADOS.
 - **Bloqueado:** —
-- **Próximo:** limiares editáveis (RN18); acertos visuais (dependem do dono dizer onde vê "MBPS" e o que mudar no texto do banco).
+- **Próximo:** tema claro (RN19); acertos visuais (dependem do dono dizer onde vê "MBPS" e o que mudar no texto do banco).
 
 ## Agora
-- [melhoria] Limiares editáveis (RN18), depois tema claro (RN19, com mockup do designer antes do código).
+- [melhoria] Tema claro (RN19): mockup do designer antes do código.
 
 ## Próximo
 - [visual] Card de Rede mostra "MBPS" em maiúsculas (não reproduzido no código: nenhum estilo põe a unidade em caixa alta); revisar o texto de falha do banco em `GraficoHistorico.tsx`.
@@ -16,6 +16,9 @@
 - [teste] Leitura de GPU em Mac Intel ou com duas GPUs não conferida (nome e escolha do acelerador).
 - [teste] No Mac, com a janela oculta por alguns minutos, conferir um ponto por segundo no banco (App Nap) e que o app abre.
 
+- [limpeza] `saude_disco` (`disco.rs`) e o campo `saude` em `useMetricaDisco.ts` ficaram sem uso.
+- [ajuste] Faixas mínimas da RN18 (50% e 60 °C) são inalcançáveis: o Warn fixo (75%, 70 °C) exige Crit maior. Rever faixas ou nota.
+
 ## Depois
 - Fase 2: diagnóstico inteligente, benchmarks, speed test com consentimento (RN08), ping/jitter, limiares editáveis (hoje só leitura), tema claro.
 - Fase 3: otimizações de software e rede. Fase 4: drivers, GPU e S.M.A.R.T. reais. Fase 5: overclock.
@@ -23,9 +26,11 @@
 ## Esperando você
 - Confirmar (D-027): coleta recomeça 5 s após um pânico.
 - Confirmar (D-029): coleta recomeça após 10 s sem ciclo concluído, mais 5 s de espera.
+- Confirmar (D-031): faixas e regras de detalhe da RN18 (Warn fixo, Crit > Warn).
 - Health Score: critério da nota de rede (hoje sempre 100, P03). Sem leitura, GPU (Windows) e temperatura da CPU ainda contam como 100.
 
 ## Feito
+- 2026-12-12 · limiar Crítico editável em Configurações, guardado no banco (bd6f2b0) · revisor e testador rápido APROVADOS: cargo 82, UI 117, tipos e lint ok. Tela não aberta no app.
 - 2026-12-12 · texto de erro da coleta (Dashboard e detalhes) diz que ela tenta de novo sozinha e só pede reabrir após cerca de 1 min · UI 99, tipos e lint ok.
 - 2026-12-11 · coleta recomeça após leitura travada sem pânico (7e41edd) · testador rápido APROVADO: cargo 67, UI 99, tipos e lint ok.
 - 2026-12-10 · loopback pelo nome exato e interfaces novas na rede (5171022) · testador rápido APROVADO: cargo 65.
