@@ -1,4 +1,4 @@
-use rusqlite::{Connection, Result, params};
+use rusqlite::{Connection, OptionalExtension, Result, params};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -36,9 +36,34 @@ impl Db {
                 valor     REAL NOT NULL
             );
             CREATE INDEX IF NOT EXISTS idx_metricas_tipo_ts
-                ON metricas (tipo, timestamp);",
+                ON metricas (tipo, timestamp);
+            -- Configurações do app (RN18). IF NOT EXISTS: um banco que já tem histórico ganha a
+            -- tabela ao abrir, sem tocar nas métricas.
+            CREATE TABLE IF NOT EXISTS configuracao (
+                chave TEXT PRIMARY KEY,
+                valor TEXT NOT NULL
+            );",
         )?;
         Ok(Db { conn })
+    }
+
+    pub fn ler_config(&self, chave: &str) -> Result<Option<String>> {
+        self.conn
+            .query_row("SELECT valor FROM configuracao WHERE chave = ?1", params![chave], |l| l.get(0))
+            .optional()
+    }
+
+    /// Grava todos os pares ou nenhum: meia configuração salva seria pior que nenhuma
+    pub fn gravar_configs(&self, pares: &[(&str, String)]) -> Result<()> {
+        let transacao = self.conn.unchecked_transaction()?;
+        for (chave, valor) in pares {
+            transacao.execute(
+                "INSERT INTO configuracao (chave, valor) VALUES (?1, ?2)
+                 ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor",
+                params![chave, valor],
+            )?;
+        }
+        transacao.commit()
     }
 
     pub fn inserir(&self, tipo: &str, timestamp: i64, valor: f64) -> Result<()> {

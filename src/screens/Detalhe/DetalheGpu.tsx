@@ -1,20 +1,22 @@
 import { Alerta, COR_NIVEL, FaixaDados, Nota, Secao, TelaDetalhe } from '../../components/Detalhe/Detalhe'
 import { GraficoHistorico } from '../../components/GraficoHistorico/GraficoHistorico'
 import { useMetricas } from '../../hooks/metricas'
-import { alertaTermico, LIMIARES, nivelDe } from '../../components/Detalhe/regras-detalhe'
+import { useLimiares } from '../../hooks/limiares'
+import { alertaTermico, nivelDe } from '../../components/Detalhe/regras-detalhe'
 
 export function DetalheGpu() {
   const { metrica, erro } = useMetricas().gpu
+  const { limiares } = useLimiares()
 
   return (
     <TelaDetalhe carregado={metrica !== null} erro={erro}>
       {() => {
         if (!metrica) return null
         const { uso_pct: uso, temperatura_c: temperatura, vram_usada_mb: usada, vram_total_mb: total } = metrica
-        const nivelTemp = nivelDe(temperatura, LIMIARES.temperatura)
+        const nivelTemp = nivelDe(temperatura, limiares.gpuTemperatura)
         return (
           <>
-            <Alerta texto={alertaTermico('GPU', temperatura)} />
+            <Alerta texto={alertaTermico('GPU', temperatura, limiares.gpuTemperatura)} />
             <FaixaDados
               dados={[
                 { rotulo: 'Modelo', valor: metrica.nome },

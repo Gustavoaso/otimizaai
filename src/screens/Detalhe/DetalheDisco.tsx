@@ -1,17 +1,19 @@
 import { COR_NIVEL, FaixaDados, Nota, Secao, Tabela, TelaDetalhe } from '../../components/Detalhe/Detalhe'
 import { GraficoHistorico } from '../../components/GraficoHistorico/GraficoHistorico'
 import { useMetricas } from '../../hooks/metricas'
-import { LIMIARES, nivelDe } from '../../components/Detalhe/regras-detalhe'
+import { useLimiares } from '../../hooks/limiares'
+import { nivelDe } from '../../components/Detalhe/regras-detalhe'
 
 const ROTULO_OCUPACAO = { ok: 'Normal', warn: 'Atenção', crit: 'Crítico' }
 
 export function DetalheDisco() {
   const { discos, principal, carregado, erro } = useMetricas().disco
+  const { limiares } = useLimiares()
 
   return (
     <TelaDetalhe carregado={carregado} erro={erro}>
       {() => {
-        const nivel = nivelDe(principal?.uso_pct, LIMIARES.discoUso)
+        const nivel = nivelDe(principal?.uso_pct, limiares.discoUso)
         return (
           <>
             {!principal && <Nota>Nenhum disco encontrado pelo sistema.</Nota>}
@@ -40,7 +42,7 @@ export function DetalheDisco() {
               <Tabela
                 colunas={['Nome', 'Montagem', 'Tipo', 'Usado', 'Total', 'Ocupação']}
                 linhas={discos.map((d) => {
-                  const nivelVolume = nivelDe(d.uso_pct, LIMIARES.discoUso)
+                  const nivelVolume = nivelDe(d.uso_pct, limiares.discoUso)
                   return [
                     d.nome || '—',
                     d.ponto_montagem,

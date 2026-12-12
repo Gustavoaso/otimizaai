@@ -1,7 +1,8 @@
 import { Cpu, Monitor, MemoryStick, HardDrive, Network, Thermometer } from 'lucide-react'
 import { MetricCard, type StatusMetrica } from '../../components/MetricCard/MetricCard'
-import { LIMIARES, nivelDe, topoDaEscala } from '../../components/Detalhe/regras-detalhe'
+import { nivelDe, topoDaEscala, type Nivel } from '../../components/Detalhe/regras-detalhe'
 import { useMetricas } from '../../hooks/metricas'
+import { useLimiares } from '../../hooks/limiares'
 import { paraMbps } from '../../hooks/useMetricaRede'
 import { useHealthScore, type ResultadoHealth } from '../../hooks/useHealthScore'
 import { CARREGANDO, INDISPONIVEL, leituraAtual, textoSemLeitura } from '../../hooks/leitura'
@@ -107,6 +108,7 @@ const celsius = (valor: number | null | undefined, semLeitura: string) =>
 
 export function Dashboard() {
   const { cpu, gpu, ram, disco, rede } = useMetricas()
+  const { limiares } = useLimiares()
   // null = sem leitura atual (ainda carregando ou coleta falhando)
   const metricaCpu = leituraAtual(cpu.metrica, cpu.erro)
   const metricaGpu = leituraAtual(gpu.metrica, gpu.erro)
@@ -133,7 +135,7 @@ export function Dashboard() {
 
   // CPU: vale o pior entre uso e temperatura, como na RN04
   const niveisCpu = metricaCpu
-    ? [nivelDe(metricaCpu.uso_total, LIMIARES.cpuUso), nivelDe(metricaCpu.temperatura_c, LIMIARES.temperatura)]
+    ? [nivelDe(metricaCpu.uso_total, limiares.cpuUso), nivelDe(metricaCpu.temperatura_c, limiares.cpuTemperatura)]
     : []
   const cpuStatus: StatusMetrica = !metricaCpu
     ? 'sem-leitura'
@@ -141,26 +143,27 @@ export function Dashboard() {
 
   // GPU não tem limiar de uso: o estado vem da temperatura, se houver
   const gpuStatus: StatusMetrica =
-    nivelDe(metricaGpu?.temperatura_c, LIMIARES.temperatura) ?? (metricaGpu?.uso_pct != null ? 'info' : 'sem-leitura')
+    nivelDe(metricaGpu?.temperatura_c, limiares.gpuTemperatura) ?? (metricaGpu?.uso_pct != null ? 'info' : 'sem-leitura')
 
-  const ramStatus: StatusMetrica = nivelDe(metricaRam?.uso_pct, LIMIARES.ramUso) ?? 'sem-leitura'
+  const ramStatus: StatusMetrica = nivelDe(metricaRam?.uso_pct, limiares.ramUso) ?? 'sem-leitura'
 
   const discoStatus: StatusMetrica =
     !discoPrincipal || discoPrincipal.saude === 'Desconhecido'
       ? 'sem-leitura'
-      : discoPrincipal.saude === 'Crit'
-        ? 'crit'
-        : discoPrincipal.saude === 'Warn'
-          ? 'warn'
-          : 'ok'
+      : // O estado vem do limite em vigor (RN18), não do `saude` fixo que o Rust calcula
+        (nivelDe(discoPrincipal.uso_pct, limiares.discoUso) ?? 'sem-leitura')
 
-  // Card Temperatura: número, estado e curva são do componente mais quente com leitura
+  // Card Temperatura: número, estado e curva são do componente em pior estado (CPU e GPU têm
+  // limites próprios, RN18) e, no mesmo estado, do mais quente
+  const GRAVIDADE: Record<Nivel, number> = { ok: 0, warn: 1, crit: 2 }
   const [maisQuente] = [
-    { temperatura: metricaCpu?.temperatura_c, historico: cpu.historicoTemp },
-    { temperatura: metricaGpu?.temperatura_c, historico: gpu.historicoTemp },
+    { temperatura: metricaCpu?.temperatura_c, historico: cpu.historicoTemp, limiar: limiares.cpuTemperatura },
+    { temperatura: metricaGpu?.temperatura_c, historico: gpu.historicoTemp, limiar: limiares.gpuTemperatura },
   ]
-    .flatMap(({ temperatura, historico }) => (temperatura == null ? [] : [{ temperatura, historico }]))
-    .sort((a, b) => b.temperatura - a.temperatura)
+    .flatMap(({ temperatura, historico, limiar }) =>
+      temperatura == null ? [] : [{ temperatura, historico, nivel: nivelDe(temperatura, limiar) ?? 'ok' }],
+    )
+    .sort((a, b) => GRAVIDADE[b.nivel] - GRAVIDADE[a.nivel] || b.temperatura - a.temperatura)
   const semTemperatura = semCpu === CARREGANDO || semGpu === CARREGANDO ? CARREGANDO : INDISPONIVEL
 
   // Rede não tem teto fixo (Mbps): a escala acompanha o maior valor da janela
@@ -247,7 +250,7 @@ export function Dashboard() {
         <MetricCard
           label="Temperatura"
           value={celsius(maisQuente?.temperatura, semTemperatura)}
-          status={nivelDe(maisQuente?.temperatura, LIMIARES.temperatura) ?? 'sem-leitura'}
+          status={maisQuente?.nivel ?? 'sem-leitura'}
           icon={<Thermometer size={16} strokeWidth={1.5} />}
           chartData={maisQuente?.historico ?? []}
           maximo={110}

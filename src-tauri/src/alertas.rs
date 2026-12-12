@@ -2,6 +2,7 @@
 //! texto: quem envia é a tarefa de coleta.
 
 use crate::coleta::coletor::Leituras;
+use crate::limiares::{Limiares, PADRAO};
 use std::time::{Duration, Instant};
 
 // PREMISSA: só o nível Crítico notifica; Atenção fica na tela (RN17)
@@ -29,12 +30,12 @@ const fn limite(titulo: &'static str, nome: &'static str, critico: f32, unidade:
     Limite { titulo, nome, critico, unidade }
 }
 
-// Os mesmos valores "Crit" da tela Configurações (LIMIARES em regras-detalhe.ts)
-const CPU_USO: Limite = limite("uso da CPU", "CPU", 90.0, Unidade::Percentual);
-const CPU_TEMPERATURA: Limite = limite("temperatura da CPU", "CPU", 85.0, Unidade::Celsius);
-const GPU_TEMPERATURA: Limite = limite("temperatura da GPU", "GPU", 85.0, Unidade::Celsius);
-const RAM_USO: Limite = limite("uso da RAM", "RAM", 90.0, Unidade::Percentual);
-const DISCO_USO: Limite = limite("uso do disco", "Disco", 95.0, Unidade::Percentual);
+// O valor aqui é o padrão; o limite em vigor (RN18) entra em `Alertas::avaliar`
+const CPU_USO: Limite = limite("uso da CPU", "CPU", PADRAO.cpu_uso, Unidade::Percentual);
+const CPU_TEMPERATURA: Limite = limite("temperatura da CPU", "CPU", PADRAO.cpu_temperatura, Unidade::Celsius);
+const GPU_TEMPERATURA: Limite = limite("temperatura da GPU", "GPU", PADRAO.gpu_temperatura, Unidade::Celsius);
+const RAM_USO: Limite = limite("uso da RAM", "RAM", PADRAO.ram_uso, Unidade::Percentual);
+const DISCO_USO: Limite = limite("uso do disco", "Disco", PADRAO.disco_uso, Unidade::Percentual);
 
 #[derive(Debug, PartialEq)]
 pub struct Aviso {
@@ -90,8 +91,9 @@ pub struct Alertas {
 }
 
 impl Alertas {
-    /// Os avisos que esta amostra faz disparar
-    pub fn avaliar(&mut self, l: &Leituras, agora: Instant) -> Vec<Aviso> {
+    /// Os avisos que esta amostra faz disparar, pelos limites Críticos em vigor (RN18)
+    pub fn avaliar(&mut self, l: &Leituras, limiares: &Limiares, agora: Instant) -> Vec<Aviso> {
+        let com = |base: Limite, critico: f32| Limite { critico, ..base };
         // PREMISSA: no disco vale o maior volume, como no Dashboard e no histórico; imagens
         // montadas (.dmg) vivem cheias e gerariam alarme falso
         let disco = l
@@ -100,11 +102,11 @@ impl Alertas {
             .reduce(|maior, d| if d.total_gb > maior.total_gb { d } else { maior });
 
         [
-            self.cpu_uso.avaliar(CPU_USO, Some(l.cpu.uso_total), agora),
-            self.cpu_temperatura.avaliar(CPU_TEMPERATURA, l.cpu.temperatura_c, agora),
-            self.gpu_temperatura.avaliar(GPU_TEMPERATURA, l.gpu.temperatura_c, agora),
-            self.ram_uso.avaliar(RAM_USO, Some(l.ram.uso_pct), agora),
-            self.disco_uso.avaliar(DISCO_USO, disco.map(|d| d.uso_pct), agora),
+            self.cpu_uso.avaliar(com(CPU_USO, limiares.cpu_uso), Some(l.cpu.uso_total), agora),
+            self.cpu_temperatura.avaliar(com(CPU_TEMPERATURA, limiares.cpu_temperatura), l.cpu.temperatura_c, agora),
+            self.gpu_temperatura.avaliar(com(GPU_TEMPERATURA, limiares.gpu_temperatura), l.gpu.temperatura_c, agora),
+            self.ram_uso.avaliar(com(RAM_USO, limiares.ram_uso), Some(l.ram.uso_pct), agora),
+            self.disco_uso.avaliar(com(DISCO_USO, limiares.disco_uso), disco.map(|d| d.uso_pct), agora),
         ]
         .into_iter()
         .flatten()
@@ -173,21 +175,5 @@ mod tests {
 
         assert_eq!(s.avaliar(CPU_TEMPERATURA, None, depois(t, 400)), None);
         assert_eq!(s.avaliar(CPU_TEMPERATURA, Some(90.0), depois(t, 401)), None);
-    }
-
-    // A tela e a notificação não podem divergir: confere o valor Crit na fonte da UI
-    #[test]
-    fn limites_iguais_aos_da_ui() {
-        let ui = include_str!("../../src/components/Detalhe/regras-detalhe.ts");
-        for (chave, limite) in [
-            ("cpuUso: { warn: 75", CPU_USO),
-            ("temperatura: { warn: 70", CPU_TEMPERATURA),
-            ("temperatura: { warn: 70", GPU_TEMPERATURA),
-            ("ramUso: { warn: 75", RAM_USO),
-            ("discoUso: { warn: 80", DISCO_USO),
-        ] {
-            let esperado = format!("{chave}, crit: {} }}", limite.critico);
-            assert!(ui.contains(&esperado), "limite divergente da UI: {esperado}");
-        }
     }
 }

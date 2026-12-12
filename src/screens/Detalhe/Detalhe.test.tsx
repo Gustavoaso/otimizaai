@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { invoke } from '@tauri-apps/api/core'
 import { ProvedorMetricas } from '../../hooks/ProvedorMetricas'
+import { ProvedorLimiares } from '../../hooks/ProvedorLimiares'
 import { RESPOSTAS, responderComando } from '../../testes/respostas-tauri'
 import { DetalheCpu } from './DetalheCpu'
 import { DetalheGpu } from './DetalheGpu'
@@ -97,6 +98,21 @@ describe('telas de detalhe', () => {
     const cpu = { ...(RESPOSTAS['get_metricas_cpu'] as object), temperatura_c: 85 }
     await abrir(<DetalheCpu />, { get_metricas_cpu: cpu })
     expect(screen.getByRole('alert')).toHaveTextContent('CPU em 85°C — acima do limite configurado de 85°C')
+  })
+
+  it('CPU: o alerta da RN03 usa o limite editado (RN18)', async () => {
+    const cpu = { ...(RESPOSTAS['get_metricas_cpu'] as object), temperatura_c: 80 }
+    const limiares = { cpuUso: 90, cpuTemperatura: 75, gpuTemperatura: 85, ramUso: 90, discoUso: 95 }
+    invokeMock.mockImplementation(responderComando({ get_metricas_cpu: cpu, get_limiares: limiares }))
+    render(
+      <ProvedorLimiares>
+        <ProvedorMetricas>
+          <DetalheCpu />
+        </ProvedorMetricas>
+      </ProvedorLimiares>,
+    )
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(screen.getByRole('alert')).toHaveTextContent('CPU em 80°C — acima do limite configurado de 75°C')
   })
 
   it('GPU: sem dados do sistema, tudo indisponível', async () => {

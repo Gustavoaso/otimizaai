@@ -1,22 +1,24 @@
 import { Alerta, COR_NIVEL, FaixaDados, ROTULO_NIVEL, Secao, Nota, TelaDetalhe } from '../../components/Detalhe/Detalhe'
 import { GraficoHistorico } from '../../components/GraficoHistorico/GraficoHistorico'
 import { useMetricas } from '../../hooks/metricas'
-import { alertaTermico, LIMIARES, nivelDe } from '../../components/Detalhe/regras-detalhe'
+import { useLimiares } from '../../hooks/limiares'
+import { alertaTermico, nivelDe } from '../../components/Detalhe/regras-detalhe'
 import styles from './DetalheCpu.module.css'
 
 export function DetalheCpu() {
   const { metrica, erro } = useMetricas().cpu
+  const { limiares } = useLimiares()
 
   return (
     <TelaDetalhe carregado={metrica !== null} erro={erro}>
       {() => {
         if (!metrica) return null
         const temperatura = metrica.temperatura_c
-        const nivelUso = nivelDe(metrica.uso_total, LIMIARES.cpuUso)
-        const nivelTemp = nivelDe(temperatura, LIMIARES.temperatura)
+        const nivelUso = nivelDe(metrica.uso_total, limiares.cpuUso)
+        const nivelTemp = nivelDe(temperatura, limiares.cpuTemperatura)
         return (
           <>
-            <Alerta texto={alertaTermico('CPU', temperatura)} />
+            <Alerta texto={alertaTermico('CPU', temperatura, limiares.cpuTemperatura)} />
             <FaixaDados
               dados={[
                 { rotulo: 'Uso total', valor: `${metrica.uso_total.toFixed(0)}%`, nivel: nivelUso },
@@ -60,7 +62,7 @@ export function DetalheCpu() {
               ) : (
                 <ul className={styles.nucleos}>
                   {metrica.uso_por_nucleo.map((uso, indice) => {
-                    const nivel = nivelDe(uso, LIMIARES.cpuUso)
+                    const nivel = nivelDe(uso, limiares.cpuUso)
                     return (
                       <li key={indice} className={styles.nucleo}>
                         <span className={styles.nome}>Núcleo {indice}</span>

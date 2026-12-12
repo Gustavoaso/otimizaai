@@ -4,6 +4,7 @@ use super::db::Db;
 use crate::EstadoColeta;
 use crate::alertas::{Alertas, Aviso};
 use crate::coleta::coletor::Leituras;
+use crate::limiares::Limiares;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
@@ -82,9 +83,10 @@ pub fn iniciar(app: AppHandle) {
                     let leituras = ciclo(&estado, &mut purga, agora);
                     *ultima_purga.lock().unwrap_or_else(|e| e.into_inner()) = purga;
                     vigia.bater();
-                    // Depois do ciclo, já sem o banco preso
+                    // Depois do ciclo, já sem o banco preso; o limite vale desde a gravação da tela (RN18)
+                    let limiares = *estado.limiares.lock().unwrap_or_else(|e| e.into_inner());
                     let mut alertas = alertas.lock().unwrap_or_else(|e| e.into_inner());
-                    avisar(&mut alertas, &leituras, agora, &mut enviar);
+                    avisar(&mut alertas, &leituras, &limiares, agora, &mut enviar);
                 }
             })
         };
@@ -145,10 +147,11 @@ fn ciclo(estado: &EstadoColeta, ultima_purga: &mut Instant, agora: Instant) -> L
 fn avisar<E: std::fmt::Display>(
     alertas: &mut Alertas,
     leituras: &Leituras,
+    limiares: &Limiares,
     agora: Instant,
     enviar: &mut impl FnMut(&Aviso) -> Result<(), E>,
 ) {
-    for aviso in alertas.avaliar(leituras, agora) {
+    for aviso in alertas.avaliar(leituras, limiares, agora) {
         // Notificação que falha não para a coleta nem as demais, e não é repetida a cada segundo
         if let Err(erro) = enviar(&aviso) {
             eprintln!("Não foi possível enviar a notificação \"{}\": {erro}", aviso.titulo);
@@ -301,10 +304,37 @@ mod tests {
         let agora = Instant::now();
 
         // O maior volume está em 68%; o de 99% não é o principal e não notifica
-        avisar(&mut alertas, &l, agora, &mut enviar);
-        avisar(&mut alertas, &l, agora + Duration::from_secs(1), &mut enviar);
+        avisar(&mut alertas, &l, &Limiares::default(), agora, &mut enviar);
+        avisar(&mut alertas, &l, &Limiares::default(), agora + Duration::from_secs(1), &mut enviar);
 
         assert_eq!(tentativas, ["Crítico: uso da CPU", "Crítico: uso da RAM"]);
+    }
+
+    #[test]
+    fn notificacao_usa_o_limiar_editado() {
+        let mut l = leituras();
+        l.cpu.uso_total = 65.0;
+        l.gpu.temperatura_c = Some(88.0);
+        let mut textos = Vec::new();
+        let mut enviar = |aviso: &Aviso| {
+            textos.push(aviso.texto.clone());
+            Ok::<(), String>(())
+        };
+        let agora = Instant::now();
+
+        // Padrões (CPU 90%, GPU 85 °C): só a GPU está acima
+        avisar(&mut Alertas::default(), &l, &Limiares::default(), agora, &mut enviar);
+        // Limiares editados: CPU passa a notificar em 60%; a GPU, em 95 °C, deixa de notificar
+        let editados = Limiares { cpu_uso: 60.0, gpu_temperatura: 95.0, ..Limiares::default() };
+        avisar(&mut Alertas::default(), &l, &editados, agora, &mut enviar);
+
+        assert_eq!(
+            textos,
+            [
+                "GPU em 88°C — acima do limite configurado de 85°C",
+                "CPU em 65% — acima do limite configurado de 60%",
+            ]
+        );
     }
 
     #[test]
@@ -322,7 +352,7 @@ mod tests {
                 let (alertas, enviados, l) = (alertas.clone(), enviados.clone(), l.clone());
                 let n = execucoes;
                 std::thread::spawn(move || {
-                    avisar(&mut alertas.lock().unwrap(), &l, Instant::now(), &mut |_: &Aviso| {
+                    avisar(&mut alertas.lock().unwrap(), &l, &Limiares::default(), Instant::now(), &mut |_: &Aviso| {
                         *enviados.lock().unwrap() += 1;
                         Ok::<(), String>(())
                     });

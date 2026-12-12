@@ -2,6 +2,7 @@ mod alertas;
 mod coleta;
 mod historico;
 mod health;
+mod limiares;
 
 use health::{EntradaHealth, ResultadoHealth};
 use coleta::coletor::{Coletor, Leituras};
@@ -12,6 +13,7 @@ use coleta::ram::MetricaRam;
 use coleta::rede::MetricaRede;
 use historico::db::{Db, PontoHistorico};
 use historico::gravacao;
+use limiares::Limiares;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::{Manager, State};
@@ -27,17 +29,30 @@ pub struct EstadoColeta {
     // Separada do coletor: uma leitura de sensor travada não pode prender os commands
     ultima: Mutex<(Instant, Leituras)>,
     pub db: Mutex<Db>,
+    // Limites Críticos em vigor (RN18): a tarefa de coleta lê a cada ciclo, a tela troca
+    pub limiares: Mutex<Limiares>,
 }
 
 impl EstadoColeta {
     /// Já faz a primeira leitura, para a tela não esperar o primeiro ciclo
     pub fn new(mut coletor: Coletor, db: Db) -> Self {
         let leituras = coletor.ler();
+        let limiares = limiares::carregar(&db);
         EstadoColeta {
             coletor: Mutex::new(Arc::new(Mutex::new(coletor))),
             ultima: Mutex::new((Instant::now(), leituras)),
             db: Mutex::new(db),
+            limiares: Mutex::new(limiares),
         }
+    }
+
+    /// Valida, guarda no banco e só então passa a valer; se falhar, nada muda (RN18).
+    /// Com o banco em memória (RN16) o valor vale até fechar o app.
+    fn salvar_limiares(&self, novos: Limiares) -> Result<Limiares, String> {
+        let db = self.db.lock().unwrap_or_else(|e| e.into_inner());
+        limiares::salvar(&db, &novos)?;
+        *self.limiares.lock().unwrap_or_else(|e| e.into_inner()) = novos;
+        Ok(novos)
     }
 
     /// Lê o hardware e publica a amostra. Quem chama no ritmo de 1 s é a tarefa periódica.
@@ -117,6 +132,21 @@ fn get_aviso_historico(aviso: State<AvisoHistorico>) -> Option<String> {
 }
 
 #[tauri::command]
+fn get_limiares(estado: State<EstadoColeta>) -> Limiares {
+    *estado.limiares.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+#[tauri::command]
+fn salvar_limiares(estado: State<EstadoColeta>, limiares: Limiares) -> Result<Limiares, String> {
+    estado.salvar_limiares(limiares)
+}
+
+#[tauri::command]
+fn restaurar_limiares(estado: State<EstadoColeta>) -> Result<Limiares, String> {
+    estado.salvar_limiares(Limiares::default())
+}
+
+#[tauri::command]
 fn calcular_health_score(entrada: EntradaHealth) -> ResultadoHealth {
     health::calcular(&entrada)
 }
@@ -146,6 +176,9 @@ pub fn run() {
             get_metricas_rede,
             get_historico,
             get_aviso_historico,
+            get_limiares,
+            salvar_limiares,
+            restaurar_limiares,
             calcular_health_score
         ])
         .run(tauri::generate_context!())
@@ -266,5 +299,65 @@ mod tests_leitura {
 
         assert!(ram_total(&estado, lida).is_ok());
         assert!(ram_total(&estado, lida + Duration::from_secs(60)).is_err());
+    }
+}
+
+#[cfg(test)]
+mod tests_limiares {
+    use super::*;
+    use std::path::Path;
+
+    fn estado() -> EstadoColeta {
+        EstadoColeta::new(Coletor::new(), Db::abrir(Path::new(":memory:")).unwrap())
+    }
+
+    fn em_vigor(estado: &EstadoColeta) -> Limiares {
+        *estado.limiares.lock().unwrap()
+    }
+
+    #[test]
+    fn salvar_passa_a_valer_e_vai_para_o_banco() {
+        let estado = estado();
+        let novos = Limiares { cpu_uso: 80.0, ..Limiares::default() };
+
+        assert_eq!(estado.salvar_limiares(novos), Ok(novos));
+
+        assert_eq!(em_vigor(&estado), novos);
+        assert_eq!(limiares::carregar(&estado.db.lock().unwrap()), novos);
+    }
+
+    #[test]
+    fn valor_recusado_nao_muda_o_que_estava_em_vigor() {
+        let estado = estado();
+        let valido = Limiares { ram_uso: 80.0, ..Limiares::default() };
+        estado.salvar_limiares(valido).unwrap();
+
+        let erro = estado.salvar_limiares(Limiares { ram_uso: 70.0, ..valido }).unwrap_err();
+
+        assert!(erro.contains("maior que o de atenção"));
+        assert_eq!(em_vigor(&estado), valido);
+        assert_eq!(limiares::carregar(&estado.db.lock().unwrap()), valido);
+    }
+
+    #[test]
+    fn restaurar_padrao_volta_ao_padrao_e_guarda() {
+        let estado = estado();
+        estado.salvar_limiares(Limiares { disco_uso: 85.0, ..Limiares::default() }).unwrap();
+
+        assert_eq!(estado.salvar_limiares(Limiares::default()), Ok(Limiares::default()));
+
+        assert_eq!(em_vigor(&estado), Limiares::default());
+        assert_eq!(limiares::carregar(&estado.db.lock().unwrap()), Limiares::default());
+    }
+
+    #[test]
+    fn ao_iniciar_le_o_que_estava_guardado() {
+        let db = Db::abrir(Path::new(":memory:")).unwrap();
+        let guardados = Limiares { gpu_temperatura: 92.0, ..Limiares::default() };
+        limiares::salvar(&db, &guardados).unwrap();
+
+        let estado = EstadoColeta::new(Coletor::new(), db);
+
+        assert_eq!(em_vigor(&estado), guardados);
     }
 }

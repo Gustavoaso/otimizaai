@@ -2,6 +2,7 @@ import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { invoke } from '@tauri-apps/api/core'
 import { ProvedorMetricas } from '../../hooks/ProvedorMetricas'
+import { ProvedorLimiares } from '../../hooks/ProvedorLimiares'
 import { RESPOSTAS, responderComando } from '../../testes/respostas-tauri'
 import { Dashboard } from './Dashboard'
 
@@ -190,6 +191,27 @@ describe('Dashboard: limiares e buracos da coleta', () => {
   ])('RAM com uso %s é "%s", como na tela de detalhe', async (uso_pct, estado) => {
     await abrir({ get_metricas_ram: { ...(RESPOSTAS['get_metricas_ram'] as object), uso_pct } })
     expect(within(card('RAM')).getByText(estado)).toBeVisible()
+  })
+
+  it('RAM e disco seguem os limites editados (RN18), não os padrões', async () => {
+    const limiares = { cpuUso: 90, cpuTemperatura: 85, gpuTemperatura: 85, ramUso: 80, discoUso: 99 }
+    invokeMock.mockImplementation(
+      responderComando({
+        get_limiares: limiares,
+        get_metricas_ram: { ...(RESPOSTAS['get_metricas_ram'] as object), uso_pct: 85 },
+      }),
+    )
+    render(
+      <ProvedorLimiares>
+        <ProvedorMetricas>
+          <Dashboard />
+        </ProvedorMetricas>
+      </ProvedorLimiares>,
+    )
+    await act(() => vi.advanceTimersByTimeAsync(1000))
+    // 85% era Atenção com o padrão (90%); com 80% é Crítico. O disco em 96% deixa de ser Crítico (99%)
+    expect(within(card('RAM')).getByText('Crítico')).toBeVisible()
+    expect(within(card('Disco')).getByText('Atenção')).toBeVisible()
   })
 
   const comGpu = { get_metricas_gpu: gpuCom({ uso_pct: 30 }) }

@@ -7,13 +7,76 @@ export interface Limiar {
   crit: number
 }
 
-// Mesmos valores da tela Configurações (somente leitura na Fase 1) e da RN03 (85 °C)
-export const LIMIARES = {
-  cpuUso: { warn: 75, crit: 90 },
-  temperatura: { warn: 70, crit: 85 },
-  ramUso: { warn: 75, crit: 90 },
-  discoUso: { warn: 80, crit: 95 },
-} as const satisfies Record<string, Limiar>
+export type ChaveLimiar = 'cpuUso' | 'cpuTemperatura' | 'gpuTemperatura' | 'ramUso' | 'discoUso'
+export type Criticos = Record<ChaveLimiar, number>
+
+// Atenção (Warn) é fixo; só o Crítico é editável (RN18). Os números das três tabelas abaixo
+// são conferidos contra src-tauri/src/limiares.rs por um teste do Rust: mude os dois juntos.
+// Cada tabela termina em linha própria porque o teste lê até a primeira chave que fecha.
+export const AVISO_FIXO: Criticos = {
+  cpuUso: 75,
+  cpuTemperatura: 70,
+  gpuTemperatura: 70,
+  ramUso: 75,
+  discoUso: 80,
+}
+
+export const CRITICO_PADRAO: Criticos = {
+  cpuUso: 90,
+  cpuTemperatura: 85,
+  gpuTemperatura: 85,
+  ramUso: 90,
+  discoUso: 95,
+}
+
+export const FAIXAS_CRITICO: Record<ChaveLimiar, [number, number]> = {
+  cpuUso: [50, 100],
+  cpuTemperatura: [60, 100],
+  gpuTemperatura: [60, 100],
+  ramUso: [50, 100],
+  discoUso: [50, 100],
+}
+
+export const ROTULOS_LIMIAR: Record<ChaveLimiar, string> = {
+  cpuUso: 'CPU — uso',
+  cpuTemperatura: 'CPU — temperatura',
+  gpuTemperatura: 'GPU — temperatura',
+  ramUso: 'RAM — uso',
+  discoUso: 'Disco — uso',
+}
+
+export const CHAVES_LIMIAR = Object.keys(AVISO_FIXO) as ChaveLimiar[]
+
+export function unidadeDe(chave: ChaveLimiar): string {
+  return chave.endsWith('Temperatura') ? '°C' : '%'
+}
+
+export function montarLimiares(criticos: Criticos): Record<ChaveLimiar, Limiar> {
+  const limiares = {} as Record<ChaveLimiar, Limiar>
+  for (const chave of CHAVES_LIMIAR) limiares[chave] = { warn: AVISO_FIXO[chave], crit: criticos[chave] }
+  return limiares
+}
+
+// Mensagem de recusa em português (RN14), ou null se o valor vale. Mesmas regras do Rust
+export function validarCritico(chave: ChaveLimiar, valor: unknown): string | null {
+  const [min, max] = FAIXAS_CRITICO[chave]
+  const u = unidadeDe(chave)
+  const rotulo = ROTULOS_LIMIAR[chave]
+  if (typeof valor !== 'number' || !Number.isInteger(valor)) {
+    return `${rotulo}: informe um número inteiro entre ${min}${u} e ${max}${u}.`
+  }
+  if (valor < min || valor > max) {
+    return `${rotulo}: o limite crítico deve ficar entre ${min}${u} e ${max}${u}. Digite um valor dentro dessa faixa.`
+  }
+  if (valor <= AVISO_FIXO[chave]) {
+    const aviso = AVISO_FIXO[chave]
+    return `${rotulo}: o limite crítico precisa ser maior que o de atenção (${aviso}${u}). Digite um valor acima de ${aviso}${u}.`
+  }
+  return null
+}
+
+// Padrões, para telas e testes sem o provedor dos limiares
+export const LIMIARES = montarLimiares(CRITICO_PADRAO)
 
 export const JANELA_SEGUNDOS = 300
 
@@ -28,9 +91,9 @@ export function nivelDe(valor: number | null | undefined, limiar: Limiar): Nivel
 }
 
 // Texto da RN03; null quando não há alerta
-export function alertaTermico(componente: 'CPU' | 'GPU', temperatura: number | null): string | null {
-  if (nivelDe(temperatura, LIMIARES.temperatura) !== 'crit' || temperatura === null) return null
-  return `${componente} em ${temperatura.toFixed(0)}°C — acima do limite configurado de ${LIMIARES.temperatura.crit}°C`
+export function alertaTermico(componente: 'CPU' | 'GPU', temperatura: number | null, limiar: Limiar): string | null {
+  if (nivelDe(temperatura, limiar) !== 'crit' || temperatura === null) return null
+  return `${componente} em ${temperatura.toFixed(0)}°C — acima do limite configurado de ${limiar.crit}°C`
 }
 
 export function separarTrechos(pontos: PontoHistorico[]): PontoHistorico[][] {

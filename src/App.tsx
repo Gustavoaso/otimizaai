@@ -10,6 +10,7 @@ import { DetalheDisco } from './screens/Detalhe/DetalheDisco'
 import { DetalheRede } from './screens/Detalhe/DetalheRede'
 import { AvisoHistorico } from './components/AvisoHistorico/AvisoHistorico'
 import { ProvedorMetricas } from './hooks/ProvedorMetricas'
+import { ProvedorLimiares } from './hooks/ProvedorLimiares'
 import { useMetricas } from './hooks/metricas'
 import styles from './App.module.css'
 
@@ -50,18 +51,20 @@ function App() {
 
   return (
     // A coleta fica acima de tudo: sidebar e cabeçalho leem o mesmo polling das telas
-    <ProvedorMetricas>
-      <div className={styles.appLayout}>
-        <Sidebar activeItem={itemAtivo} onNavigate={setItemAtivo} />
-        <main className={styles.conteudo}>
-          <Cabecalho titulo={titulo} />
-          <AvisoHistorico />
-          <div className={styles.tela}>
-            <Tela />
-          </div>
-        </main>
-      </div>
-    </ProvedorMetricas>
+    <ProvedorLimiares>
+      <ProvedorMetricas>
+        <div className={styles.appLayout}>
+          <Sidebar activeItem={itemAtivo} onNavigate={setItemAtivo} />
+          <main className={styles.conteudo}>
+            <Cabecalho titulo={titulo} />
+            <AvisoHistorico />
+            <div className={styles.tela}>
+              <Tela />
+            </div>
+          </main>
+        </div>
+      </ProvedorMetricas>
+    </ProvedorLimiares>
   )
 }
 

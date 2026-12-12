@@ -1,18 +1,20 @@
 import { COR_NIVEL, FaixaDados, Secao, TelaDetalhe } from '../../components/Detalhe/Detalhe'
 import { GraficoHistorico } from '../../components/GraficoHistorico/GraficoHistorico'
 import { useMetricas } from '../../hooks/metricas'
-import { LIMIARES, nivelDe } from '../../components/Detalhe/regras-detalhe'
+import { useLimiares } from '../../hooks/limiares'
+import { nivelDe } from '../../components/Detalhe/regras-detalhe'
 
 const emGb = (megabytes: number) => `${(megabytes / 1024).toFixed(1)} GB`
 
 export function DetalheRam() {
   const { metrica, erro } = useMetricas().ram
+  const { limiares } = useLimiares()
 
   return (
     <TelaDetalhe carregado={metrica !== null} erro={erro}>
       {() => {
         if (!metrica) return null
-        const nivel = nivelDe(metrica.uso_pct, LIMIARES.ramUso)
+        const nivel = nivelDe(metrica.uso_pct, limiares.ramUso)
         const temSwap = metrica.swap_total_mb > 0
         return (
           <>
