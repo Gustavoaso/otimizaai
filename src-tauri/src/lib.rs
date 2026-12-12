@@ -3,6 +3,7 @@ mod coleta;
 mod historico;
 mod health;
 mod limiares;
+mod tema;
 
 use health::{EntradaHealth, ResultadoHealth};
 use coleta::coletor::{Coletor, Leituras};
@@ -14,6 +15,7 @@ use coleta::rede::MetricaRede;
 use historico::db::{Db, PontoHistorico};
 use historico::gravacao;
 use limiares::Limiares;
+use tema::Tema;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::{Manager, State};
@@ -147,6 +149,17 @@ fn restaurar_limiares(estado: State<EstadoColeta>) -> Result<Limiares, String> {
 }
 
 #[tauri::command]
+fn get_tema(estado: State<EstadoColeta>) -> Tema {
+    tema::carregar(&estado.db.lock().unwrap_or_else(|e| e.into_inner()))
+}
+
+#[tauri::command]
+fn salvar_tema(estado: State<EstadoColeta>, tema: Tema) -> Result<Tema, String> {
+    tema::salvar(&estado.db.lock().unwrap_or_else(|e| e.into_inner()), tema)?;
+    Ok(tema)
+}
+
+#[tauri::command]
 fn calcular_health_score(entrada: EntradaHealth) -> ResultadoHealth {
     health::calcular(&entrada)
 }
@@ -179,6 +192,8 @@ pub fn run() {
             get_limiares,
             salvar_limiares,
             restaurar_limiares,
+            get_tema,
+            salvar_tema,
             calcular_health_score
         ])
         .run(tauri::generate_context!())

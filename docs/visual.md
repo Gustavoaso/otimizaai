@@ -31,7 +31,7 @@ Referência: ResetExplode (projeto do dono): minimalismo preto e branco, cards a
 | Info | `#1565C0` |
 | Sidebar / hero (fixos escuros) | `#080C18` |
 
-O lima `#C6F432` nunca vira texto nem traço sobre fundo claro (1,28:1); só preenchimento, ou sobre superfície escura. Gráficos usam as cores semânticas do tema (as do escuro não passam em fundo claro). Modo "Sistema" troca só a área de conteúdo.
+O lima `#C6F432` nunca vira texto nem traço sobre fundo claro (1,28:1); só preenchimento, ou sobre superfície escura. Gráficos usam as cores semânticas do tema (as do escuro não passam em fundo claro). Modo "Sistema" troca só a área de conteúdo. Sidebar e card do Health Score usam `#080C18` nos dois temas (variáveis `--side-*` e `--hero-*`). Escolha em Configurações > Aparência (segmento com ícone e check no ativo).
 
 ## Tipografia
 

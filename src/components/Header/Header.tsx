@@ -1,5 +1,3 @@
-import { useState, useEffect } from 'react'
-import { Sun, Moon } from 'lucide-react'
 import styles from './Header.module.css'
 
 interface HeaderProps {
@@ -17,13 +15,6 @@ function formatarHora(data: Date): string {
 }
 
 export function Header({ title, lastUpdate }: HeaderProps) {
-  const [temaEscuro, setTemaEscuro] = useState(true)
-
-  useEffect(() => {
-    // Aplica o atributo de tema no elemento raiz
-    document.documentElement.setAttribute('data-theme', temaEscuro ? 'dark' : 'light')
-  }, [temaEscuro])
-
   return (
     <header className={styles.header}>
       <h1 className={styles.titulo}>{title}</h1>
@@ -32,14 +23,6 @@ export function Header({ title, lastUpdate }: HeaderProps) {
         <span className={styles.timestamp} aria-label="Última atualização">
           {lastUpdate ? formatarHora(lastUpdate) : 'Sem leitura'}
         </span>
-
-        <button
-          className={styles.botaoTema}
-          onClick={() => setTemaEscuro(prev => !prev)}
-          aria-label={temaEscuro ? 'Alternar para tema claro' : 'Alternar para tema escuro'}
-        >
-          {temaEscuro ? <Sun size={16} strokeWidth={1.5} /> : <Moon size={16} strokeWidth={1.5} />}
-        </button>
       </div>
     </header>
   )

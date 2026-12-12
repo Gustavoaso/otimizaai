@@ -12,8 +12,8 @@
   align-items: center;
   gap: 16px;
   padding: 16px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--hero-bg);
+  border: 1px solid var(--hero-border);
   border-radius: var(--card-radius);
 }
 
@@ -31,13 +31,13 @@
   font-family: var(--font-body);
   font-size: 15px;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--hero-text);
 }
 
 .saudeDesc {
   font-family: var(--font-body);
   font-size: 12px;
-  color: var(--text-secondary);
+  color: var(--hero-text-secondary);
 }
 
 /* Grid 3 colunas no desktop, 2 abaixo de 1200px */

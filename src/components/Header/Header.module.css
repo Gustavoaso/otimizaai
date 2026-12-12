@@ -28,22 +28,3 @@
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
-
-.botaoTema {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-}
-
-.botaoTema:hover {
-  background: var(--surface-hover);
-  color: var(--text-primary);
-}

@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react'
+import { Check, Monitor, Moon, Sun } from 'lucide-react'
 import { useLimiares } from '../../hooks/limiares'
+import { ESCOLHAS_TEMA, useTema, type EscolhaTema } from '../../hooks/tema'
 import {
   AVISO_FIXO,
   CHAVES_LIMIAR,
@@ -11,6 +13,12 @@ import {
   type Criticos,
 } from '../../components/Detalhe/regras-detalhe'
 import styles from './Configuracoes.module.css'
+
+const OPCOES_TEMA: Record<EscolhaTema, { rotulo: string; Icone: typeof Sun }> = {
+  escuro: { rotulo: 'Escuro', Icone: Moon },
+  claro: { rotulo: 'Claro', Icone: Sun },
+  sistema: { rotulo: 'Sistema', Icone: Monitor },
+}
 
 type Rascunho = Record<ChaveLimiar, string>
 
@@ -25,6 +33,8 @@ export function Configuracoes() {
   const [rascunho, setRascunho] = useState<Rascunho>(comoTexto(criticos))
   const [erros, setErros] = useState<string[]>([])
   const [aviso, setAviso] = useState<string | null>(null)
+  const { escolha, salvar: salvarTema } = useTema()
+  const [erroTema, setErroTema] = useState<string | null>(null)
 
   // O que está valendo manda: depois de abrir, salvar ou restaurar, os campos mostram o valor guardado
   const [vistos, setVistos] = useState(criticos)
@@ -57,8 +67,44 @@ export function Configuracoes() {
     setAviso(falha ? null : 'Limites restaurados para o padrão.')
   }
 
+  async function aoEscolherTema(nova: EscolhaTema) {
+    setErroTema(await salvarTema(nova))
+  }
+
   return (
     <div className={styles.configuracoes}>
+      <section className={styles.secao}>
+        <h2 className={styles.titulo}>Aparência</h2>
+        <p className={styles.descricao}>
+          Sistema segue o tema do computador. A barra lateral e o card do Health Score ficam escuros em qualquer tema.
+        </p>
+        <div role="radiogroup" aria-label="Tema" className={styles.segmentos}>
+          {ESCOLHAS_TEMA.map((opcao) => {
+            const { rotulo, Icone } = OPCOES_TEMA[opcao]
+            const ativo = opcao === escolha
+            return (
+              <button
+                key={opcao}
+                type="button"
+                role="radio"
+                aria-checked={ativo}
+                className={`${styles.segmento} ${ativo ? styles.segmentoAtivo : ''}`}
+                onClick={() => aoEscolherTema(opcao)}
+              >
+                <Icone size={16} strokeWidth={1.5} aria-hidden="true" />
+                {rotulo}
+                {ativo && <Check size={14} strokeWidth={2} aria-hidden="true" />}
+              </button>
+            )
+          })}
+        </div>
+        {erroTema && (
+          <p role="alert" className={styles.erros}>
+            <span aria-hidden="true">⚠</span> {erroTema}
+          </p>
+        )}
+      </section>
+
       <section className={styles.secao}>
         <h2 className={styles.titulo}>Limiares de alerta</h2>
         <p className={styles.nota}>Só o limite Crítico é editável</p>

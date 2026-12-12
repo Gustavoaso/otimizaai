@@ -11,6 +11,7 @@ import { DetalheRede } from './screens/Detalhe/DetalheRede'
 import { AvisoHistorico } from './components/AvisoHistorico/AvisoHistorico'
 import { ProvedorMetricas } from './hooks/ProvedorMetricas'
 import { ProvedorLimiares } from './hooks/ProvedorLimiares'
+import { ProvedorTema } from './hooks/ProvedorTema'
 import { useMetricas } from './hooks/metricas'
 import styles from './App.module.css'
 
@@ -51,6 +52,7 @@ function App() {
 
   return (
     // A coleta fica acima de tudo: sidebar e cabeçalho leem o mesmo polling das telas
+    <ProvedorTema>
     <ProvedorLimiares>
       <ProvedorMetricas>
         <div className={styles.appLayout}>
@@ -65,6 +67,7 @@ function App() {
         </div>
       </ProvedorMetricas>
     </ProvedorLimiares>
+    </ProvedorTema>
   )
 }
 

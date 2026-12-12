@@ -27,7 +27,7 @@
   font-family: var(--font-body);
   font-size: 12px;
   font-weight: 500;
-  color: var(--accent);
+  color: var(--text-secondary);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   margin: 0;
@@ -74,11 +74,11 @@
 }
 
 .tdWarn {
-  color: #F4A432;
+  color: var(--warn);
 }
 
 .tdCrit {
-  color: #F44336;
+  color: var(--crit);
 }
 
 .formulario {
@@ -93,7 +93,7 @@
   font-size: 13px;
   color: var(--text-primary);
   background: var(--bg, transparent);
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 6px;
   padding: 4px 8px;
 }
@@ -113,8 +113,8 @@
   gap: 6px;
   font-family: var(--font-body);
   font-size: 13px;
-  color: #F44336;
-  border: 1px solid #F44336;
+  color: var(--crit);
+  border: 1px solid var(--crit);
   border-radius: var(--card-radius);
 }
 
@@ -122,7 +122,7 @@
   margin: 0;
   font-family: var(--font-body);
   font-size: 13px;
-  color: var(--accent);
+  color: var(--ok);
 }
 
 .botoes {
@@ -137,13 +137,47 @@
   font-weight: 500;
   padding: 8px 16px;
   border-radius: 6px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   background: transparent;
   color: var(--text-primary);
   cursor: pointer;
 }
 
 .botaoPrimario {
+  /* Lima só como preenchimento: como texto não passa no tema claro */
+  background: var(--accent);
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Seletor de tema: o ativo leva preenchimento lima e o check, nunca só a cor (RN13) */
+.segmentos {
+  display: inline-flex;
+  align-self: flex-start;
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.segmento {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.segmento + .segmento {
+  border-left: 1px solid var(--control-border);
+}
+
+.segmentoAtivo {
+  background: var(--accent);
+  color: var(--on-accent);
 }

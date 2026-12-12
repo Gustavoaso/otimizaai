@@ -35,6 +35,7 @@ export const RESPOSTAS: Record<string, unknown> = {
   },
   get_historico: [],
   get_aviso_historico: null,
+  get_tema: 'escuro',
   get_limiares: { cpuUso: 90, cpuTemperatura: 85, gpuTemperatura: 85, ramUso: 90, discoUso: 95 },
 }
 

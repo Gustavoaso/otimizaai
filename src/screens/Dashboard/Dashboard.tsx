@@ -8,10 +8,11 @@ import { useHealthScore, type ResultadoHealth } from '../../hooks/useHealthScore
 import { CARREGANDO, INDISPONIVEL, leituraAtual, textoSemLeitura } from '../../hooks/leitura'
 import styles from './Dashboard.module.css'
 
+// O anel fica no card escuro fixo (RN19), por isso usa o lima e as cores --hero-*
 const COR_STATUS: Record<string, string> = {
   Ok: 'var(--accent)',
-  Warn: '#F4A432',
-  Crit: '#F44336',
+  Warn: 'var(--hero-warn)',
+  Crit: 'var(--hero-crit)',
 }
 
 // Sem pontuação o anel fica só com a trilha: nem arco, nem número
@@ -38,7 +39,7 @@ function HealthScoreRing({ health, semScore }: { health: ResultadoHealth | null;
           cy={60}
           r={raio}
           fill="none"
-          stroke="var(--track)"
+          stroke="var(--hero-track)"
           strokeWidth={6}
         />
         {health && (
@@ -76,7 +77,7 @@ function HealthScoreRing({ health, semScore }: { health: ResultadoHealth | null;
           y={76}
           textAnchor="middle"
           dominantBaseline="auto"
-          fill="var(--text-secondary)"
+          fill="var(--hero-text-secondary)"
           fontFamily="var(--font-body)"
           fontSize={9}
           fontWeight={500}
