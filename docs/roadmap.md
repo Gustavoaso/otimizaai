@@ -18,7 +18,7 @@
 | Futuro | a fazer | overlay estilo RTSS, auto-update |
 
 ## Agora
-- [fase 3] Pesquisa do teste de FPS automático e da estimativa de FPS por jogo (RN26). Depois: mockups de Explorar disco, Limpeza e Otimizações (perfis e Avançado).
+- [fase 3] Mockups da Onda 1 (Explorar disco, Limpeza, Otimizações com perfis e Avançado), do Benchmark de FPS e do "Vai rodar?"; o dono escolhe antes do código.
 
 ## Fase 1 · feita
 Pendências de teste:
@@ -60,7 +60,7 @@ Pesquisa feita (D-035). Falta: regras de detalhe, mockups e código, por onda.
 - **Onda 1 (sem administrador):** Explorar disco (lista e mapa), sugestões de limpeza, limpeza com lixeira e Desfazer, limpeza automática com confirmação, liberar RAM (fechar processos escolhidos), diagnóstico de memória, apps de inicialização, efeitos visuais.
 - **Onda 2 (jogos e Windows):** benchmark de FPS jogando (PresentMon), modo jogo, Game Mode/energia/GPU preferida, diagnóstico de gargalo, detectar e recomendar (Hz do monitor, RAM em canal único, jogo em HDD, rede), detecção de drivers.
 - **Onda 3 (administrador):** ajustes de registro, serviços e tarefas, energia avançada, rede (DNS, MTU, Nagle) com rollback de 60 s (RN07), itens de segurança com aviso, atualização de drivers (RN10), pagefile.
-- **Pesquisa em andamento:** teste de FPS automático (sem jogar) e estimativa de FPS para jogo não instalado (RN26).
+- **Benchmark e "Vai rodar?" (RN25, RN26):** 1) detectar jogos Steam e Epic, benchmark guiado com PresentMon (Windows), catálogo de ~5 jogos verificados; 2) comparador de requisitos com semáforo; 3) disparo automático onde o comando do jogo for comprovado; 4) faixa de FPS para lista curada com autocalibração.
 
 ## Fase 4 · a fazer
 - Drivers, GPU e S.M.A.R.T. reais; temperaturas sem drivers.

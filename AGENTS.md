@@ -56,8 +56,8 @@ Nenhuma dependência fora desta lista e do `docs/arquitetura.md` sem aprovação
 - Rollback automático de rede em 60 s sem confirmação (RN07).
 - Speed test e testes ativos de rede só com consentimento explícito (RN08).
 - Ação que exige administrador: o app pede a permissão ao sistema (UAC/administrador) e só executa ações de uma lista fechada, nunca comando livre vindo da tela (D-035).
-- Só dados fictícios no repositório, nos testes e no seed.
+- Dados pessoais e de teste só fictícios no repositório, nos testes e no seed. Exceção (D-036): catálogo público de jogos e de modelos de hardware (nomes, requisitos, níveis), que não é dado pessoal.
 - App consome < 2% de CPU em repouso (RN11) — medição não exigida (decisão do dono); `scripts/medir-consumo.py` fica disponível.
 - Estado nunca indicado só por cor — sempre com texto ou símbolo também (acessibilidade).
 - Dados de rede: apenas metadados (processo, volume, destino) — sem captura de conteúdo de pacotes.
-- Drivers instalados só de fontes oficiais com verificação de assinatura e checksum (Fase 4).
+- Drivers instalados só de fontes oficiais com verificação de assinatura e checksum (RN10).

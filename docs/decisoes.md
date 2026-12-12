@@ -217,3 +217,9 @@
 **Decisão:** (1) RN06 removida: sem auto-reversão por ganho em 60 s. (2) RN05 sem ponto de restauração do Windows; o app guarda o valor anterior de cada item para o Desfazer. (3) Administrador: o app pede a permissão ao sistema diretamente, com lista fechada de ações. (4) Itens que reduzem proteções (mitigações, VBS, Defender) podem ser oferecidos com aviso. (5) Windows 10 e 11 ao mesmo tempo. (6) Perfis (Jogo, Dia a dia, Privacidade) mais modo Avançado. (7) Benchmark de FPS com o usuário jogando (PresentMon) e, em pesquisa, teste automático e estimativa de FPS para jogo não instalado. Ondas: 1 disco, RAM, inicialização (sem administrador); 2 jogos, benchmark e drivers; 3 administrador, rede e itens avançados. Liberar RAM = fechar processos escolhidos; "limpar RAM" que esvazia o cache fica de fora.
 **Descartado:** serviço privilegiado separado da UI (regra anterior); ponto de restauração do Windows como exigência.
 **Afeta:** AGENTS.md · docs/regras-de-negocio.md (RN05, RN06, RN20 a RN27) · docs/arquitetura.md
+
+## D-036 · 2026-12-12 · dono · aprovada
+**Contexto:** pesquisa de teste automático de FPS e estimativa para jogo não instalado (RN26).
+**Decisão:** (1) jogo não instalado: semáforo e comparador de requisitos, sem FPS exato; faixa de FPS só para lista curada, depois. (2) catálogo de jogos e tabela de níveis de hardware empacotados no app, sem rede. (3) catálogo público de jogos e hardware pode entrar no repositório (não é dado pessoal). (4) medição de FPS só no Windows na primeira versão. Detecção de jogos da Steam e da Epic primeiro. Teste sem jogar = benchmark do próprio jogo, guiado, com PresentMon. Regra de drivers (RN10) vale na Fase 3.
+**Descartado:** FPS numérico exato; benchmark sintético próprio; consulta à loja da Steam pela rede (por ora); raspar PassMark ou TechPowerUp.
+**Afeta:** AGENTS.md · docs/regras-de-negocio.md (RN26)
