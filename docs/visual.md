@@ -20,7 +20,18 @@ Referência: ResetExplode (projeto do dono): minimalismo preto e branco, cards a
 | OK / Aviso / Crítico | `#4CAF50` / `#FF9800` / `#F44336` |
 | Info (rede) / apoio (gráficos) | `#2196F3` / `#D9B15B` |
 
-Tema claro: não implementado na Fase 1 (referência: fundo `#040815`, cards `#FFFFFF`, texto `#05080F`).
+**Tema claro (D-032, variação "Console"):** sidebar e card do Health Score continuam escuros em qualquer tema; só a área de conteúdo clareia. Valores de referência: [mockup](mockups/tema-claro-b-console-2026-12-12.html) (variáveis em `.window.light`).
+
+| Papel | Claro |
+|---|---|
+| Fundo da área de dados / card | `#E9ECF2` / `#FFFFFF` |
+| Borda / divisória / trilha | `#D3D8E3` / `#E7EAF1` / `#DDE1EA` |
+| Texto primário / secundário | `#05080F` / `#4B5263` |
+| OK / Aviso / Crítico | `#1B7A31` / `#9A5200` / `#C2271D` |
+| Info | `#1565C0` |
+| Sidebar / hero (fixos escuros) | `#080C18` |
+
+O lima `#C6F432` nunca vira texto nem traço sobre fundo claro (1,28:1); só preenchimento, ou sobre superfície escura. Gráficos usam as cores semânticas do tema (as do escuro não passam em fundo claro). Modo "Sistema" troca só a área de conteúdo.
 
 ## Tipografia
 

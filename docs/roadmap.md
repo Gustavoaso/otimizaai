@@ -6,7 +6,7 @@
 - **Próximo:** tema claro (RN19); acertos visuais (dependem do dono dizer onde vê "MBPS" e o que mudar no texto do banco).
 
 ## Agora
-- [melhoria] Tema claro (RN19): mockup do designer antes do código.
+- [melhoria] Tema claro (RN19), variação Console (D-032): tokens `dark`/`light`, seletor em Configurações, gráficos com cor do tema. Mockup em `docs/mockups/`.
 
 ## Próximo
 - [visual] Card de Rede mostra "MBPS" em maiúsculas (não reproduzido no código: nenhum estilo põe a unidade em caixa alta); revisar o texto de falha do banco em `GraficoHistorico.tsx`.

@@ -193,3 +193,9 @@
 **Decisão:** só o limite Crítico é editável; Warn fixo e Crit > Warn; valores inteiros; um botão "Salvar limites" grava os cinco juntos; falha ao gravar mantém o valor em vigor; valor guardado estragado volta ao padrão; UI e Rust validam com as mesmas mensagens; tabela `configuracao(chave, valor)` serve também à RN19.
 **Descartado:** decimais, salvar campo a campo, aplicar só em memória, tabela só de limiares.
 **Afeta:** bd6f2b0 · src-tauri/src/limiares.rs, src/screens/Configuracoes
+
+## D-032 · 2026-12-12 · dono · aprovada
+**Contexto:** escolha do visual do tema claro (RN19) entre dois mockups.
+**Decisão:** variação "Console": sidebar e Health Score escuros fixos, área de conteúdo clara, lima só como preenchimento.
+**Descartado:** variação "Papel" (claro neutro, sem superfícies escuras fixas).
+**Afeta:** docs/visual.md · docs/mockups/tema-claro-b-console-2026-12-12.html
