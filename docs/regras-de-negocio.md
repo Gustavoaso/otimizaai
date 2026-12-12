@@ -61,7 +61,7 @@ Navegação por sidebar recolhível (MONITORAMENTO, DIAGNÓSTICO, OTIMIZAÇÕES,
 
 ## Fases
 
-- **Fase 1 (atual):** monitoramento, histórico, Health Score, alertas.
+- **Fase 1:** monitoramento, histórico, Health Score, alertas.
 - **Fase 2:** diagnóstico inteligente, benchmarks, speed test, limiares editáveis, tema claro.
 - **Fase 3:** otimizações de software e rede.
 - **Fase 4:** drivers, GPU e S.M.A.R.T. reais (NVML/Metal), temperaturas sem drivers. Antecipado a pedido do dono: uso e nome da GPU no macOS.

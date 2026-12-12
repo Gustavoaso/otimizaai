@@ -1,50 +1,34 @@
 # Roadmap — OtimizaAí
 
+> O que cada fase entrega está em `regras-de-negocio.md` (seção Fases). Aqui ficam a situação e as tarefas de cada fase.
+
 ## Onde parei
-- **Último:** 2026-12-12 · tema claro Console (RN19, 1b54ee3); revisor e testador APROVADOS.
+- **Último:** 2026-12-12 · tema claro Console (RN19, 1b54ee3); app aberto no Mac do dono e conferido em 5 telas.
 - **Bloqueado:** —
-- **Próximo:** corrigir os defeitos vistos no app aberto (logo, volumes do Disco, "Mbps", rodapé da sidebar) e fechar o tema claro.
+- **Próximo:** Fase 3 (otimizações): o analista levanta o que é viável e seguro (D-034). Depois dela, volta o design (seção "Design e acertos").
+
+## Fases
+| Fase | Situação | Entrega |
+|---|---|---|
+| 1 | feita | monitoramento, histórico, Health Score, alertas |
+| 2 | em andamento | limiares e tema claro feitos; faltam diagnóstico inteligente, benchmarks, speed test, ping/jitter |
+| 3 | **próxima** | otimizações de software e de rede |
+| 4 | a fazer | drivers, GPU e S.M.A.R.T. reais, temperaturas sem drivers |
+| 5 | a fazer | overclock/undervolt |
+| Futuro | a fazer | overlay estilo RTSS, auto-update |
 
 ## Agora
-—
+- [fase 3] Analista levanta quais otimizações são viáveis e seguras em macOS e Windows, com snapshot (RN05), medição de ganho (RN06), rollback de rede (RN07) e serviço privilegiado separado da UI. O dono escolhe quais entram.
 
-## Próximo
-- [bug] Logo: "Otimiza" some no tema claro (texto escuro sobre a sidebar escura; só "Aí" aparece). Visto no app aberto em 2026-12-12.
-- [bug] Disco: volume `web-agent 1.1.1-universal` aparece com 0 GB e "56% · Normal"; e "Macintosh HD" aparece duas vezes (`/` e `/System/Volumes/Data`, mesmos 224 de 228 GB). Ignorar volume com total 0 e juntar os duplicados do APFS.
-- [visual] Rodapé da sidebar ("CPU T / GPU T / CPU % / GPU %") colado na borda, rótulos cortados e crípticos; repete o que há nos cards.
-- [visual] Tooltip dos gráficos aparece parado sobre a linha em todas as telas; confirmar se era o mouse. Mancha branca no canto inferior direito da tela GPU: confirmar se é artefato do print.
-- [melhoria] Health Score explicado: dizer o que puxa a nota (ex.: Disco 98% e RAM 78%) e o que fazer. Mockup do designer antes do código.
-- [melhoria] Muitos campos "Indisponível" (CPU 4, GPU 5, Disco 5): juntar numa linha ("Não disponível neste Mac: …") ou esconder até a Fase 4.
-- [melhoria] Swap em 89% sem estado: mostrar Normal, Atenção ou Crítico com texto (RN13).
-- [melhoria] Núcleos da CPU em "Crítico" enquanto o total está em "Atenção" (76%): rever o limiar por núcleo.
-- [visual] Visão Geral deixa cerca de um quarto da tela vazio; usar com alertas ativos ou resumo. Temperatura repetida (card de CPU, card de Temperatura e sidebar).
-- [visual] Detalhes: "8 físicos / 8 lógicos" quebra em duas linhas; barra de título do macOS fica cinza claro em qualquer tema; card de Disco mostra "223 GB" (usado) ao lado de "Total 228 GB" sem dizer que é o usado.
-- [visual] Conferir ainda no app aberto: Configurações (seletor de tema, Sistema, persistência após reabrir) e Rede.
-- [melhoria] Evitar o flash escuro ao abrir com tema Claro (guardar a escolha também em `localStorage`).
-- [melhoria] Borda dos controles no escuro (`#3A3A3A`, 1,6:1) abaixo de 3:1.
-- [visual] Card de Rede mostra "MBPS": a fonte de destaque (Anton) é toda em caixa-alta e põe a unidade em maiúsculas. Mostrar a unidade menor e em caixa mista. Revisar também o texto de falha do banco em `GraficoHistorico.tsx`.
+## Fase 1 · feita
+Pendências de teste:
 - [teste] No Mac e no Windows: compilar, rodar os testes de macOS, `Db::abrir` no Windows e telas em 800x600.
 - [teste] `testador-usuario` (nunca rodou) e teste de ponta a ponta coleta → tela.
 - [teste] No Windows, com VPN ligada: o sysinfo pode omitir interface sem endereço físico.
 - [teste] Leitura de GPU em Mac Intel ou com duas GPUs não conferida (nome e escolha do acelerador).
 - [teste] No Mac, com a janela oculta por alguns minutos, conferir um ponto por segundo no banco (App Nap) e que o app abre.
 
-- [limpeza] `saude_disco` (`disco.rs`) e o campo `saude` em `useMetricaDisco.ts` ficaram sem uso.
-- [ajuste] Faixas mínimas da RN18 (50% e 60 °C) são inalcançáveis: o Warn fixo (75%, 70 °C) exige Crit maior. Rever faixas ou nota.
-
-## Depois
-- Fase 2: diagnóstico inteligente, benchmarks, speed test com consentimento (RN08), ping/jitter, limiares editáveis (hoje só leitura), tema claro.
-- Fase 3: otimizações de software e rede. Fase 4: drivers, GPU e S.M.A.R.T. reais. Fase 5: overclock.
-
-## Esperando você
-- Confirmar (D-027): coleta recomeça 5 s após um pânico.
-- Confirmar (D-029): coleta recomeça após 10 s sem ciclo concluído, mais 5 s de espera.
-- Confirmar (D-031): faixas e regras de detalhe da RN18 (Warn fixo, Crit > Warn).
-- Health Score: critério da nota de rede (hoje sempre 100, P03). Sem leitura, GPU (Windows) e temperatura da CPU ainda contam como 100.
-
-## Feito
-- 2026-12-12 · tema claro Console com Escuro/Claro/Sistema, guardado no banco (1b54ee3) · revisor e testador rápido APROVADOS: cargo 87, UI 173, tipos e lint ok. Visual não conferido com o app aberto.
-- 2026-12-12 · limiar Crítico editável em Configurações, guardado no banco (bd6f2b0) · revisor e testador rápido APROVADOS: cargo 82, UI 117, tipos e lint ok. Tela não aberta no app.
+Feito:
 - 2026-12-12 · texto de erro da coleta (Dashboard e detalhes) diz que ela tenta de novo sozinha e só pede reabrir após cerca de 1 min · UI 99, tipos e lint ok.
 - 2026-12-11 · coleta recomeça após leitura travada sem pânico (7e41edd) · testador rápido APROVADO: cargo 67, UI 99, tipos e lint ok.
 - 2026-12-10 · loopback pelo nome exato e interfaces novas na rede (5171022) · testador rápido APROVADO: cargo 65.
@@ -62,3 +46,47 @@
 - 2026-12-09 · Coleta e histórico movidos para o Rust (3f16e0f). Revisor e testador APROVADOS: UI 82, cargo 38, tipos e lint ok.
 - 2026-12-09 · Card de RAM com o mesmo limiar do detalhe; curva dos cards interrompida em falha da coleta (ca970e7). Testador APROVADO: UI 94, tipos e lint ok.
 - 2026-12-09 · Leitura velha deixa de aparecer como atual (0cffc74). Testador: 40 cargo ok, INCOMPLETO só por falta do `clippy`; UI 94, tipos e lint rodados pelo desenvolvedor.
+
+## Fase 2 · em andamento
+A fazer:
+- Diagnóstico inteligente, benchmarks, speed test com consentimento (RN08), ping/jitter.
+
+Feito:
+- 2026-12-12 · tema claro Console com Escuro/Claro/Sistema, guardado no banco (1b54ee3) · revisor e testador rápido APROVADOS: cargo 87, UI 173, tipos e lint ok. Visual não conferido com o app aberto.
+- 2026-12-12 · limiar Crítico editável em Configurações, guardado no banco (bd6f2b0) · revisor e testador rápido APROVADOS: cargo 82, UI 117, tipos e lint ok. Tela não aberta no app.
+
+## Fase 3 · próxima
+- Otimizações de software e de rede (ver "Agora").
+
+## Fase 4 · a fazer
+- Drivers, GPU e S.M.A.R.T. reais; temperaturas sem drivers.
+
+## Fase 5 · a fazer
+- Overclock/undervolt, só se hardware e SO permitirem (RN09).
+
+## Design e acertos
+Mexer só depois da Fase 3 (pedido do dono, 2026-12-12), exceto o logo, que é defeito do tema claro.
+- [bug] Logo: "Otimiza" some no tema claro (texto escuro sobre a sidebar escura; só "Aí" aparece). Visto no app aberto em 2026-12-12.
+- [bug] Disco: volume `web-agent 1.1.1-universal` aparece com 0 GB e "56% · Normal"; e "Macintosh HD" aparece duas vezes (`/` e `/System/Volumes/Data`, mesmos 224 de 228 GB). Ignorar volume com total 0 e juntar os duplicados do APFS.
+- [visual] Rodapé da sidebar ("CPU T / GPU T / CPU % / GPU %") colado na borda, rótulos cortados e crípticos; repete o que há nos cards.
+- [visual] Tooltip dos gráficos aparece parado sobre a linha em todas as telas; confirmar se era o mouse. Mancha branca no canto inferior direito da tela GPU: confirmar se é artefato do print.
+- [melhoria] Health Score explicado: dizer o que puxa a nota (ex.: Disco 98% e RAM 78%) e o que fazer. Mockup do designer antes do código.
+- [melhoria] Muitos campos "Indisponível" (CPU 4, GPU 5, Disco 5): juntar numa linha ("Não disponível neste Mac: …") ou esconder até a Fase 4.
+- [melhoria] Swap em 89% sem estado: mostrar Normal, Atenção ou Crítico com texto (RN13).
+- [melhoria] Núcleos da CPU em "Crítico" enquanto o total está em "Atenção" (76%): rever o limiar por núcleo.
+- [visual] Visão Geral deixa cerca de um quarto da tela vazio; usar com alertas ativos ou resumo. Temperatura repetida (card de CPU, card de Temperatura e sidebar).
+- [visual] Detalhes: "8 físicos / 8 lógicos" quebra em duas linhas; barra de título do macOS fica cinza claro em qualquer tema; card de Disco mostra "223 GB" (usado) ao lado de "Total 228 GB" sem dizer que é o usado.
+- [visual] Conferir ainda no app aberto: Configurações (seletor de tema, Sistema, persistência após reabrir) e Rede.
+- [melhoria] Evitar o flash escuro ao abrir com tema Claro (guardar a escolha também em `localStorage`).
+- [melhoria] Borda dos controles no escuro (`#3A3A3A`, 1,6:1) abaixo de 3:1.
+- [visual] Card de Rede mostra "MBPS": a fonte de destaque (Anton) é toda em caixa-alta e põe a unidade em maiúsculas. Mostrar a unidade menor e em caixa mista. Revisar também o texto de falha do banco em `GraficoHistorico.tsx`.
+
+## Dívida técnica
+- [limpeza] `saude_disco` (`disco.rs`) e o campo `saude` em `useMetricaDisco.ts` ficaram sem uso.
+- [ajuste] Faixas mínimas da RN18 (50% e 60 °C) são inalcançáveis: o Warn fixo (75%, 70 °C) exige Crit maior. Rever faixas ou nota.
+
+## Esperando você
+- Confirmar (D-027): coleta recomeça 5 s após um pânico.
+- Confirmar (D-029): coleta recomeça após 10 s sem ciclo concluído, mais 5 s de espera.
+- Confirmar (D-031): faixas e regras de detalhe da RN18 (Warn fixo, Crit > Warn).
+- Health Score: critério da nota de rede (hoje sempre 100, P03). Sem leitura, GPU (Windows) e temperatura da CPU ainda contam como 100.

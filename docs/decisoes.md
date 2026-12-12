@@ -205,3 +205,9 @@
 **Decisão:** sidebar e card do Health Score usam `#080C18` nos dois temas; botão Sol/Lua do cabeçalho removido (não tinha efeito); tema guardado na tabela `configuracao`, valor inválido volta a Escuro; botão primário de Configurações preenchido com lima. Os gráficos são SVG próprios (não Recharts) e herdam as variáveis do tema.
 **Descartado:** manter `#151515` na sidebar (mudaria de cor no modo Sistema); cache do tema no `EstadoColeta`.
 **Afeta:** 1b54ee3 · src-tauri/src/tema.rs, src/hooks/ProvedorTema.tsx, src/tokens/, src/screens/Configuracoes
+
+## D-034 · 2026-12-12 · dono · aprovada
+**Contexto:** o dono pediu "Fase 4" para o app virar um optimizer; otimização é a Fase 3 (a Fase 4 é leitura de hardware). O roadmap também não mostrava a situação de cada fase.
+**Decisão:** seguir pela Fase 3 (otimizações de software e rede), com o analista levantando antes o que é viável e seguro e o dono escolhendo o que entra. O design (defeitos e melhorias vistos no app) fica para depois da Fase 3. O `roadmap.md` passa a ter uma seção por fase com situação; `regras-de-negocio.md` guarda só o que cada fase entrega.
+**Descartado:** começar pela Fase 4 (drivers, GPU e S.M.A.R.T.); corrigir o design antes.
+**Afeta:** docs/roadmap.md · docs/regras-de-negocio.md
