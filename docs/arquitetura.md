@@ -48,7 +48,7 @@ src-tauri/tests/fixtures/    dados fictícios (1440 pontos, 1/min, 24 h)
 - Temperatura via `sysinfo::Components`, melhor esforço; ausente vira "Indisponível" no Dashboard, no rodapé e nas telas de detalhe.
 - Rede: loopback (`lo`, `lo0`, `Loopback Pseudo-Interface 1`) só é filtrado sem tráfego recebido. A lista de interfaces é relida a cada coleta.
 - Janela do WebView sem CSP (`"csp": null` em `tauri.conf.json`), por decisão do dono (D-011).
-- Segurança: serviço privilegiado separado da UI via IPC; a UI não escala privilégio.
+- Segurança: ações que exigem administrador pedem a permissão ao sistema e rodam num processo elevado com lista fechada de ações tipadas; os comandos da UI recebem só o id de um plano gerado pelo backend, nunca PID, caminho ou comando livre (D-035).
 
 ## Verificação
 

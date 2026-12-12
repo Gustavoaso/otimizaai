@@ -211,3 +211,9 @@
 **Decisão:** seguir pela Fase 3 (otimizações de software e rede), com o analista levantando antes o que é viável e seguro e o dono escolhendo o que entra. O design (defeitos e melhorias vistos no app) fica para depois da Fase 3. O `roadmap.md` passa a ter uma seção por fase com situação; `regras-de-negocio.md` guarda só o que cada fase entrega.
 **Descartado:** começar pela Fase 4 (drivers, GPU e S.M.A.R.T.); corrigir o design antes.
 **Afeta:** docs/roadmap.md · docs/regras-de-negocio.md
+
+## D-035 · 2026-12-12 · dono · aprovada
+**Contexto:** pesquisa da Fase 3 (otimizações) concluída; conflitos entre as regras e o que o dono quer do app (optimizer completo, foco em desempenho e jogos).
+**Decisão:** (1) RN06 removida: sem auto-reversão por ganho em 60 s. (2) RN05 sem ponto de restauração do Windows; o app guarda o valor anterior de cada item para o Desfazer. (3) Administrador: o app pede a permissão ao sistema diretamente, com lista fechada de ações. (4) Itens que reduzem proteções (mitigações, VBS, Defender) podem ser oferecidos com aviso. (5) Windows 10 e 11 ao mesmo tempo. (6) Perfis (Jogo, Dia a dia, Privacidade) mais modo Avançado. (7) Benchmark de FPS com o usuário jogando (PresentMon) e, em pesquisa, teste automático e estimativa de FPS para jogo não instalado. Ondas: 1 disco, RAM, inicialização (sem administrador); 2 jogos, benchmark e drivers; 3 administrador, rede e itens avançados. Liberar RAM = fechar processos escolhidos; "limpar RAM" que esvazia o cache fica de fora.
+**Descartado:** serviço privilegiado separado da UI (regra anterior); ponto de restauração do Windows como exigência.
+**Afeta:** AGENTS.md · docs/regras-de-negocio.md (RN05, RN06, RN20 a RN27) · docs/arquitetura.md

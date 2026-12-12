@@ -55,7 +55,7 @@ Nenhuma dependência fora desta lista e do `docs/arquitetura.md` sem aprovação
 - Nenhuma otimização aplicada sem confirmação do usuário e sem guardar o valor anterior (para o Desfazer).
 - Rollback automático de rede em 60 s sem confirmação (RN07).
 - Speed test e testes ativos de rede só com consentimento explícito (RN08).
-- Serviço privilegiado (IPC) separado da UI — UI não escala privilégios diretamente.
+- Ação que exige administrador: o app pede a permissão ao sistema (UAC/administrador) e só executa ações de uma lista fechada, nunca comando livre vindo da tela (D-035).
 - Só dados fictícios no repositório, nos testes e no seed.
 - App consome < 2% de CPU em repouso (RN11) — medição não exigida (decisão do dono); `scripts/medir-consumo.py` fica disponível.
 - Estado nunca indicado só por cor — sempre com texto ou símbolo também (acessibilidade).

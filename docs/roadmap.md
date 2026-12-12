@@ -5,7 +5,7 @@
 ## Onde parei
 - **Último:** 2026-12-12 · tema claro Console (RN19, 1b54ee3); app aberto no Mac do dono e conferido em 5 telas.
 - **Bloqueado:** —
-- **Próximo:** Fase 3 (otimizações): o analista levanta o que é viável e seguro (D-034). Depois dela, volta o design (seção "Design e acertos").
+- **Próximo:** Fase 3 (otimizações), Onda 1: mockups e código. Depois dela, volta o design (seção "Design e acertos").
 
 ## Fases
 | Fase | Situação | Entrega |
@@ -18,7 +18,7 @@
 | Futuro | a fazer | overlay estilo RTSS, auto-update |
 
 ## Agora
-- [fase 3] Analista levanta quais otimizações são viáveis e seguras em macOS e Windows, com snapshot (RN05), medição de ganho (RN06), rollback de rede (RN07) e serviço privilegiado separado da UI. O dono escolhe quais entram.
+- [fase 3] Pesquisa do teste de FPS automático e da estimativa de FPS por jogo (RN26). Depois: mockups de Explorar disco, Limpeza e Otimizações (perfis e Avançado).
 
 ## Fase 1 · feita
 Pendências de teste:
@@ -56,7 +56,11 @@ Feito:
 - 2026-12-12 · limiar Crítico editável em Configurações, guardado no banco (bd6f2b0) · revisor e testador rápido APROVADOS: cargo 82, UI 117, tipos e lint ok. Tela não aberta no app.
 
 ## Fase 3 · próxima
-- Otimizações de software e de rede (ver "Agora").
+Pesquisa feita (D-035). Falta: regras de detalhe, mockups e código, por onda.
+- **Onda 1 (sem administrador):** Explorar disco (lista e mapa), sugestões de limpeza, limpeza com lixeira e Desfazer, limpeza automática com confirmação, liberar RAM (fechar processos escolhidos), diagnóstico de memória, apps de inicialização, efeitos visuais.
+- **Onda 2 (jogos e Windows):** benchmark de FPS jogando (PresentMon), modo jogo, Game Mode/energia/GPU preferida, diagnóstico de gargalo, detectar e recomendar (Hz do monitor, RAM em canal único, jogo em HDD, rede), detecção de drivers.
+- **Onda 3 (administrador):** ajustes de registro, serviços e tarefas, energia avançada, rede (DNS, MTU, Nagle) com rollback de 60 s (RN07), itens de segurança com aviso, atualização de drivers (RN10), pagefile.
+- **Pesquisa em andamento:** teste de FPS automático (sem jogar) e estimativa de FPS para jogo não instalado (RN26).
 
 ## Fase 4 · a fazer
 - Drivers, GPU e S.M.A.R.T. reais; temperaturas sem drivers.

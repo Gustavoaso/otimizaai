@@ -19,7 +19,7 @@ Deu certo quando: o painel mostra CPU, GPU, RAM, disco, rede e temperatura com a
 
 | Ação | Condição | Tem volta? |
 |---|---|---|
-| Aplicar otimização | Snapshot + confirmação explícita | Sim ("Desfazer") |
+| Aplicar otimização | Confirmação explícita + valor anterior guardado | Sim ("Desfazer") |
 | Desativar módulo | Nenhuma | Sim |
 | Limpar histórico | Confirmação | Não |
 
@@ -29,8 +29,8 @@ Deu certo quando: o painel mostra CPU, GPU, RAM, disco, rede e temperatura com a
 - **RN02:** histórico de 24 h no banco local (configurável).
 - **RN03:** alerta térmico com temperatura ≥ 85 °C (CPU ou GPU), configurável por componente. Texto: "CPU em [X°C] — acima do limite configurado de [Y°C]". Só alerta na UI e notificação do SO; sem push.
 - **RN04:** Health Score de 0–100, média ponderada ajustável em configuração. Pesos: CPU 30, GPU 20, RAM 25 e Disco 15, divididos por 0,90 (≈ 33,3%, 22,2%, 27,8% e 16,7%). A rede não entra na nota. A temperatura entra no score da CPU (vale o pior entre uso e temperatura). Estado: Ok ≥ 80, Atenção ≥ 50, Crítico abaixo.
-- **RN05:** nenhuma otimização sem ponto de restauração criado antes.
-- **RN06:** otimização só permanece se houver ganho comprovado na medição após 60 s; senão é revertida sozinha.
+- **RN05:** nenhuma otimização sem confirmação do usuário e sem guardar o valor anterior de cada item, que permite o "Desfazer". O ponto de restauração do Windows não é exigido (D-035).
+- **RN06:** (removida, D-035) o app não reverte sozinho por falta de ganho em 60 s. Onde o ganho é medível (RAM livre, espaço, FPS), o app mostra o antes e o depois como informação, nunca como promessa.
 - **RN07:** rollback automático de rede em 60 s se a conexão cair após alteração de rede.
 - **RN08:** speed test e testes ativos de rede (inclusive ping) só com consentimento explícito (protege franquia de dados).
 - **RN09:** overclock/undervolt só se hardware e SO permitirem; senão, aviso claro (ex.: Apple Silicon não permite).
@@ -44,6 +44,14 @@ Deu certo quando: o painel mostra CPU, GPU, RAM, disco, rede e temperatura com a
 - **RN17:** notificação nativa do sistema quando uma métrica **entra** em Crítico, pelos limites da tela Configurações: uso da CPU ≥ 90%, temperatura da CPU ou da GPU ≥ 85 °C (RN03), RAM ≥ 90%, maior volume do disco ≥ 95%. Atenção não notifica. Uma notificação por entrada: só há outra depois de a métrica cair mais de 5 pontos (% ou °C) abaixo do limite e, no mínimo, 5 min após a anterior (se ainda estiver crítica ao fim do intervalo, notifica então). Leitura com falha não notifica. O texto traz o estado ("Crítico"), a métrica, o valor e o limite. Falha ao enviar não interrompe a coleta. Premissas revisáveis: nível, folga, intervalo e volume.
 - **RN18:** limiares editáveis na tela Configurações: uso da CPU e da RAM, maior volume do disco (50% a 100%) e temperatura da CPU e da GPU (60 a 100 °C). Padrões: CPU 90%, RAM 90%, disco 95%, temperaturas 85 °C (RN03, RN17). Valor fora da faixa é recusado com texto que diz o motivo (RN14). O limiar muda o estado "Crítico" na tela e a notificação (RN17); o Health Score (RN04) não muda. A escolha fica no banco local e vale após reabrir. Botão "Restaurar padrão", sem confirmação. O limite de Atenção (Warn) continua fixo e o Crítico precisa ser maior que ele. Premissa revisável: as faixas.
 - **RN19:** tema com três opções: Escuro (padrão), Claro e Sistema (segue o do computador). A escolha fica no banco local. No claro, estado continua com texto ou símbolo junto da cor (RN13) e o contraste é conferido.
+- **RN20:** fluxo de toda otimização: plano → confirmação → guardar valor anterior → aplicar → "Desfazer". Cada item mostra categoria ("desempenho" ou "privacidade e conforto"), risco, se exige administrador e a fonte do ganho. O texto de ganho vem do valor medido, nunca de promessa de porcentagem.
+- **RN21:** otimizações aparecem em três perfis prontos (Jogo, Dia a dia, Privacidade) e num modo Avançado com todos os itens, filtrável por risco. Windows 10 e 11 (Home e Pro) e macOS.
+- **RN22:** itens que reduzem proteções (mitigações do processador, VBS/HVCI, Defender, exclusões) podem ser oferecidos, só como opção avançada com aviso claro do risco e "Desfazer" (D-035).
+- **RN23:** limpeza de disco: varredura com lista e mapa de tamanhos; sugestões por categoria com motivo e nível de confiança; só itens de confiança Alta vêm pré-marcados; documentos antigos e pastas de nuvem só em "revisar". Apagar vai para a lixeira, com lista gravada antes e "Desfazer limpeza"; "apagar de vez" exige confirmação extra. Nunca sugere sistema, `.git`, chaves, fotos nem pasta de nuvem. Limpeza automática: o app monta a lista, mostra, pede confirmação e só então apaga.
+- **RN24:** liberar RAM: lista os processos que mais consomem, o usuário escolhe quais fechar, e o app mostra a RAM livre antes e depois. Nunca fecha processo do sistema nem anticheat. Não esvazia o cache do sistema.
+- **RN25:** benchmark de FPS com o usuário jogando: o app mede média, 1% low e frame time (PresentMon) antes e depois das otimizações e mostra o resultado. Jogos com anticheat ficam com o teste desligado até serem testados.
+- **RN26:** (a definir após pesquisa) teste automático de FPS sem o usuário jogar e estimativa de FPS de jogos não instalados, sempre rotulada como estimativa.
+- **RN27:** ações que exigem administrador pedem a permissão ao sistema e só executam ações de uma lista fechada; alvos (processos, chaves, caminhos) passam por lista de permissão; nunca comando livre vindo da tela.
 
 ## Telas
 
@@ -63,8 +71,8 @@ Navegação por sidebar recolhível (MONITORAMENTO, DIAGNÓSTICO, OTIMIZAÇÕES,
 
 - **Fase 1:** monitoramento, histórico, Health Score, alertas.
 - **Fase 2:** diagnóstico inteligente, benchmarks, speed test, limiares editáveis, tema claro.
-- **Fase 3:** otimizações de software e rede.
-- **Fase 4:** drivers, GPU e S.M.A.R.T. reais (NVML/Metal), temperaturas sem drivers. Antecipado a pedido do dono: uso e nome da GPU no macOS.
+- **Fase 3:** otimizações de software, rede e jogos (limpeza de disco, RAM, inicialização, benchmark de FPS, ajustes de Windows e macOS, drivers).
+- **Fase 4:** GPU e S.M.A.R.T. reais (NVML/Metal), temperaturas sem drivers. Antecipado a pedido do dono: uso e nome da GPU no macOS.
 - **Fase 5:** overclock/undervolt (NVML/NVAPI, ADL/ADLX).
 - **Futuro:** overlay estilo RTSS, auto-update.
 
