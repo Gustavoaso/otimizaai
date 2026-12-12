@@ -199,3 +199,9 @@
 **Decisão:** variação "Console": sidebar e Health Score escuros fixos, área de conteúdo clara, lima só como preenchimento.
 **Descartado:** variação "Papel" (claro neutro, sem superfícies escuras fixas).
 **Afeta:** docs/visual.md · docs/mockups/tema-claro-b-console-2026-12-12.html
+
+## D-033 · 2026-12-12 · agente N1 · aprovada
+**Contexto:** detalhes do tema claro não definidos pelo dono.
+**Decisão:** sidebar e card do Health Score usam `#080C18` nos dois temas; botão Sol/Lua do cabeçalho removido (não tinha efeito); tema guardado na tabela `configuracao`, valor inválido volta a Escuro; botão primário de Configurações preenchido com lima. Os gráficos são SVG próprios (não Recharts) e herdam as variáveis do tema.
+**Descartado:** manter `#151515` na sidebar (mudaria de cor no modo Sistema); cache do tema no `EstadoColeta`.
+**Afeta:** 1b54ee3 · src-tauri/src/tema.rs, src/hooks/ProvedorTema.tsx, src/tokens/, src/screens/Configuracoes

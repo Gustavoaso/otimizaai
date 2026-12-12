@@ -1,14 +1,17 @@
 # Roadmap — OtimizaAí
 
 ## Onde parei
-- **Último:** 2026-12-12 · limiares editáveis (RN18, bd6f2b0); revisor e testador APROVADOS.
+- **Último:** 2026-12-12 · tema claro Console (RN19, 1b54ee3); revisor e testador APROVADOS.
 - **Bloqueado:** —
-- **Próximo:** tema claro (RN19); acertos visuais (dependem do dono dizer onde vê "MBPS" e o que mudar no texto do banco).
+- **Próximo:** conferir o tema claro com o app aberto; acertos visuais (dependem do dono dizer onde vê "MBPS" e o que mudar no texto do banco).
 
 ## Agora
-- [melhoria] Tema claro (RN19), variação Console (D-032): tokens `dark`/`light`, seletor em Configurações, gráficos com cor do tema. Mockup em `docs/mockups/`.
+—
 
 ## Próximo
+- [visual] Conferir o tema claro com o app aberto, comparando com `docs/mockups/tema-claro-b-console-2026-12-12.html`.
+- [melhoria] Evitar o flash escuro ao abrir com tema Claro (guardar a escolha também em `localStorage`).
+- [melhoria] Borda dos controles no escuro (`#3A3A3A`, 1,6:1) abaixo de 3:1.
 - [visual] Card de Rede mostra "MBPS" em maiúsculas (não reproduzido no código: nenhum estilo põe a unidade em caixa alta); revisar o texto de falha do banco em `GraficoHistorico.tsx`.
 - [teste] No Mac e no Windows: compilar, rodar os testes de macOS, `Db::abrir` no Windows e telas em 800x600.
 - [teste] `testador-usuario` (nunca rodou) e teste de ponta a ponta coleta → tela.
@@ -30,6 +33,7 @@
 - Health Score: critério da nota de rede (hoje sempre 100, P03). Sem leitura, GPU (Windows) e temperatura da CPU ainda contam como 100.
 
 ## Feito
+- 2026-12-12 · tema claro Console com Escuro/Claro/Sistema, guardado no banco (1b54ee3) · revisor e testador rápido APROVADOS: cargo 87, UI 173, tipos e lint ok. Visual não conferido com o app aberto.
 - 2026-12-12 · limiar Crítico editável em Configurações, guardado no banco (bd6f2b0) · revisor e testador rápido APROVADOS: cargo 82, UI 117, tipos e lint ok. Tela não aberta no app.
 - 2026-12-12 · texto de erro da coleta (Dashboard e detalhes) diz que ela tenta de novo sozinha e só pede reabrir após cerca de 1 min · UI 99, tipos e lint ok.
 - 2026-12-11 · coleta recomeça após leitura travada sem pânico (7e41edd) · testador rápido APROVADO: cargo 67, UI 99, tipos e lint ok.
