@@ -52,7 +52,7 @@ Nenhuma dependência fora desta lista e do `docs/arquitetura.md` sem aprovação
 
 ## Regras que não podem ser quebradas
 
-- Nenhuma otimização aplicada sem snapshot de configuração e confirmação do usuário.
+- Nenhuma otimização aplicada sem confirmação do usuário e sem guardar o valor anterior (para o Desfazer).
 - Rollback automático de rede em 60 s sem confirmação (RN07).
 - Speed test e testes ativos de rede só com consentimento explícito (RN08).
 - Serviço privilegiado (IPC) separado da UI — UI não escala privilégios diretamente.
