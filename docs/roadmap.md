@@ -3,16 +3,26 @@
 ## Onde parei
 - **Último:** 2026-12-12 · tema claro Console (RN19, 1b54ee3); revisor e testador APROVADOS.
 - **Bloqueado:** —
-- **Próximo:** conferir o tema claro com o app aberto; acertos visuais (dependem do dono dizer onde vê "MBPS" e o que mudar no texto do banco).
+- **Próximo:** corrigir os defeitos vistos no app aberto (logo, volumes do Disco, "Mbps", rodapé da sidebar) e fechar o tema claro.
 
 ## Agora
 —
 
 ## Próximo
-- [visual] Conferir o tema claro com o app aberto, comparando com `docs/mockups/tema-claro-b-console-2026-12-12.html`.
+- [bug] Logo: "Otimiza" some no tema claro (texto escuro sobre a sidebar escura; só "Aí" aparece). Visto no app aberto em 2026-12-12.
+- [bug] Disco: volume `web-agent 1.1.1-universal` aparece com 0 GB e "56% · Normal"; e "Macintosh HD" aparece duas vezes (`/` e `/System/Volumes/Data`, mesmos 224 de 228 GB). Ignorar volume com total 0 e juntar os duplicados do APFS.
+- [visual] Rodapé da sidebar ("CPU T / GPU T / CPU % / GPU %") colado na borda, rótulos cortados e crípticos; repete o que há nos cards.
+- [visual] Tooltip dos gráficos aparece parado sobre a linha em todas as telas; confirmar se era o mouse. Mancha branca no canto inferior direito da tela GPU: confirmar se é artefato do print.
+- [melhoria] Health Score explicado: dizer o que puxa a nota (ex.: Disco 98% e RAM 78%) e o que fazer. Mockup do designer antes do código.
+- [melhoria] Muitos campos "Indisponível" (CPU 4, GPU 5, Disco 5): juntar numa linha ("Não disponível neste Mac: …") ou esconder até a Fase 4.
+- [melhoria] Swap em 89% sem estado: mostrar Normal, Atenção ou Crítico com texto (RN13).
+- [melhoria] Núcleos da CPU em "Crítico" enquanto o total está em "Atenção" (76%): rever o limiar por núcleo.
+- [visual] Visão Geral deixa cerca de um quarto da tela vazio; usar com alertas ativos ou resumo. Temperatura repetida (card de CPU, card de Temperatura e sidebar).
+- [visual] Detalhes: "8 físicos / 8 lógicos" quebra em duas linhas; barra de título do macOS fica cinza claro em qualquer tema; card de Disco mostra "223 GB" (usado) ao lado de "Total 228 GB" sem dizer que é o usado.
+- [visual] Conferir ainda no app aberto: Configurações (seletor de tema, Sistema, persistência após reabrir) e Rede.
 - [melhoria] Evitar o flash escuro ao abrir com tema Claro (guardar a escolha também em `localStorage`).
 - [melhoria] Borda dos controles no escuro (`#3A3A3A`, 1,6:1) abaixo de 3:1.
-- [visual] Card de Rede mostra "MBPS" em maiúsculas (não reproduzido no código: nenhum estilo põe a unidade em caixa alta); revisar o texto de falha do banco em `GraficoHistorico.tsx`.
+- [visual] Card de Rede mostra "MBPS": a fonte de destaque (Anton) é toda em caixa-alta e põe a unidade em maiúsculas. Mostrar a unidade menor e em caixa mista. Revisar também o texto de falha do banco em `GraficoHistorico.tsx`.
 - [teste] No Mac e no Windows: compilar, rodar os testes de macOS, `Db::abrir` no Windows e telas em 800x600.
 - [teste] `testador-usuario` (nunca rodou) e teste de ponta a ponta coleta → tela.
 - [teste] No Windows, com VPN ligada: o sysinfo pode omitir interface sem endereço físico.
