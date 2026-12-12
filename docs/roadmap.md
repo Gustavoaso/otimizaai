@@ -1,7 +1,7 @@
 # Roadmap — OtimizaAí
 
 ## Onde parei
-- **Último:** 2026-12-11 · coleta recomeça também quando a leitura trava sem pânico (7e41edd); testador rápido APROVADO.
+- **Último:** 2026-12-12 · texto de erro da coleta avisa que ela tenta de novo sozinha; UI 99, tipos e lint ok.
 - **Bloqueado:** —
 - **Próximo:** acertos visuais (dependem do dono dizer onde vê "MBPS" e o que mudar no texto do banco).
 
@@ -23,10 +23,10 @@
 ## Esperando você
 - Confirmar (D-027): coleta recomeça 5 s após um pânico.
 - Confirmar (D-029): coleta recomeça após 10 s sem ciclo concluído, mais 5 s de espera.
-- Texto de erro da tela ainda diz "feche e abra o OtimizaAí", mas a coleta volta sozinha: revisar.
 - Health Score: critério da nota de rede (hoje sempre 100, P03). Sem leitura, GPU (Windows) e temperatura da CPU ainda contam como 100.
 
 ## Feito
+- 2026-12-12 · texto de erro da coleta (Dashboard e detalhes) diz que ela tenta de novo sozinha e só pede reabrir após cerca de 1 min · UI 99, tipos e lint ok.
 - 2026-12-11 · coleta recomeça após leitura travada sem pânico (7e41edd) · testador rápido APROVADO: cargo 67, UI 99, tipos e lint ok.
 - 2026-12-10 · loopback pelo nome exato e interfaces novas na rede (5171022) · testador rápido APROVADO: cargo 65.
 - 2026-12-10 · endurecimento: dependências, `opener` e `greet` removidos (146c6af) · seguranca sem CORRIGIR (INCOMPLETO: sem testes práticos).

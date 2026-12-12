@@ -96,7 +96,7 @@ const ROTULO_STATUS: Record<string, string> = {
 
 // RN14: causa e ação. Enquanto falta a primeira leitura, é só espera
 function descreverSemScore(coletaFalhou: boolean, semDiscos: boolean, calculoFalhou: boolean) {
-  if (coletaFalhou) return 'Health Score indisponível: a coleta de métricas não respondeu. Se não voltar em alguns segundos, feche e abra o app.'
+  if (coletaFalhou) return 'Health Score indisponível: a coleta de métricas não respondeu. Ela tenta de novo sozinha; se não voltar em cerca de um minuto, feche e abra o app.'
   if (semDiscos) return 'Health Score indisponível: a coleta não encontrou nenhum disco. Se ele não aparecer em cerca de um minuto, feche e abra o app.'
   if (calculoFalhou) return 'Health Score indisponível: o cálculo não respondeu. Ele é tentado de novo a cada leitura; se continuar, feche e abra o app.'
   return null
