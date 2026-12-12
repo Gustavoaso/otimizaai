@@ -42,6 +42,8 @@ Deu certo quando: o painel mostra CPU, GPU, RAM, disco, rede e temperatura com a
 - **RN15:** leitura com mais de 5 s é falha da coleta (coleta parada ou travada): a métrica aparece como indisponível e a curva é interrompida, nunca o último valor como se fosse o atual. Se a coleta cair por uma falha interna (pânico) ou travar (10 s sem concluir um ciclo), ela recomeça sozinha após 5 s com um coletor novo, sem repetir as notificações já enviadas (RN17). Enquanto isso a tela mostra a falha, com texto.
 - **RN16:** se o banco do histórico não abrir (permissão, disco cheio, arquivo corrompido), o app não fecha: segue com histórico só em memória e mostra na tela um aviso fixo, com a causa e o que fazer. Sem a pasta de dados do app, o banco fica na pasta temporária do sistema, nunca em caminho relativo.
 - **RN17:** notificação nativa do sistema quando uma métrica **entra** em Crítico, pelos limites da tela Configurações: uso da CPU ≥ 90%, temperatura da CPU ou da GPU ≥ 85 °C (RN03), RAM ≥ 90%, maior volume do disco ≥ 95%. Atenção não notifica. Uma notificação por entrada: só há outra depois de a métrica cair mais de 5 pontos (% ou °C) abaixo do limite e, no mínimo, 5 min após a anterior (se ainda estiver crítica ao fim do intervalo, notifica então). Leitura com falha não notifica. O texto traz o estado ("Crítico"), a métrica, o valor e o limite. Falha ao enviar não interrompe a coleta. Premissas revisáveis: nível, folga, intervalo e volume.
+- **RN18:** limiares editáveis na tela Configurações: uso da CPU e da RAM, maior volume do disco (50% a 100%) e temperatura da CPU e da GPU (60 a 100 °C). Padrões: CPU 90%, RAM 90%, disco 95%, temperaturas 85 °C (RN03, RN17). Valor fora da faixa é recusado com texto que diz o motivo (RN14). O limiar muda o estado "Crítico" na tela e a notificação (RN17); o Health Score (RN04) não muda. A escolha fica no banco local e vale após reabrir. Botão "Restaurar padrão", sem confirmação. Premissa revisável: as faixas.
+- **RN19:** tema com três opções: Escuro (padrão), Claro e Sistema (segue o do computador). A escolha fica no banco local. No claro, estado continua com texto ou símbolo junto da cor (RN13) e o contraste é conferido.
 
 ## Telas
 
@@ -74,4 +76,4 @@ Navegação por sidebar recolhível (MONITORAMENTO, DIAGNÓSTICO, OTIMIZAÇÕES,
 | P02 | Histórico padrão de 24 h | Fase 2 |
 | P03 | Pesos do Health Score (RN04); rede fora da nota | Fase 2 |
 | P04 | Dados de GPU e temperatura são best-effort (variam por SO/driver); uso e nome da GPU só no macOS por enquanto | Fase 4 |
-| P05 | Limiares da tela Configurações somente leitura na Fase 1 | Fase 2 |
+| P05 | Faixas dos limiares editáveis (RN18) | Fase 2 |

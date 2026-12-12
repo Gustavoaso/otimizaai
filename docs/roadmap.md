@@ -3,10 +3,10 @@
 ## Onde parei
 - **Último:** 2026-12-12 · texto de erro da coleta avisa que ela tenta de novo sozinha; UI 99, tipos e lint ok.
 - **Bloqueado:** —
-- **Próximo:** acertos visuais (dependem do dono dizer onde vê "MBPS" e o que mudar no texto do banco).
+- **Próximo:** limiares editáveis (RN18); acertos visuais (dependem do dono dizer onde vê "MBPS" e o que mudar no texto do banco).
 
 ## Agora
-—
+- [melhoria] Limiares editáveis (RN18), depois tema claro (RN19, com mockup do designer antes do código).
 
 ## Próximo
 - [visual] Card de Rede mostra "MBPS" em maiúsculas (não reproduzido no código: nenhum estilo põe a unidade em caixa alta); revisar o texto de falha do banco em `GraficoHistorico.tsx`.

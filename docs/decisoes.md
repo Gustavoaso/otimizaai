@@ -181,3 +181,9 @@
 **Decisão:** sem ciclo concluído por 10 s (sondagem a cada 1 s, dobro da validade de 5 s da RN15), a supervisão abandona a thread, que fica proibida de publicar, e recomeça após 5 s com coletor novo; o coletor fica em `Arc` trocável para o lock preso não bloquear o novo.
 **Descartado:** matar a thread (inseguro em Rust); `try_lock` com timeout.
 **Afeta:** 7e41edd · src-tauri/src/historico/gravacao.rs, src-tauri/src/lib.rs, docs/regras-de-negocio.md
+
+## D-030 · 2026-12-12 · dono · aprovada
+**Contexto:** início da Fase 2 pelos itens de menor risco.
+**Decisão:** limiares editáveis (RN18) e tema claro com Escuro/Claro/Sistema (RN19), sem dependência nova; Health Score não muda com os limiares.
+**Descartado:** começar por diagnóstico, speed test ou benchmarks (dependem de regras e consentimento ainda não escritos).
+**Afeta:** docs/regras-de-negocio.md
