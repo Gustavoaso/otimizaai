@@ -9,12 +9,14 @@ import { DetalheRam } from './screens/Detalhe/DetalheRam'
 import { DetalheDisco } from './screens/Detalhe/DetalheDisco'
 import { DetalheRede } from './screens/Detalhe/DetalheRede'
 import { ExplorarDisco } from './screens/ExplorarDisco/ExplorarDisco'
+import { Limpeza } from './screens/Limpeza/Limpeza'
 import { AvisoHistorico } from './components/AvisoHistorico/AvisoHistorico'
 import { ProvedorMetricas } from './hooks/ProvedorMetricas'
 import { ProvedorLimiares } from './hooks/ProvedorLimiares'
 import { ProvedorTema } from './hooks/ProvedorTema'
 import { ProvedorExplorar } from './hooks/ProvedorExplorar'
 import { useMetricas } from './hooks/metricas'
+import { useAvisoSemanalLimpeza } from './hooks/useAvisoLimpeza'
 import styles from './App.module.css'
 
 const TITULOS_TELA: Record<string, string> = {
@@ -24,6 +26,7 @@ const TITULOS_TELA: Record<string, string> = {
   ram: 'RAM',
   disco: 'Disco',
   rede: 'Rede',
+  limpeza: 'Limpeza de disco',
   'explorar-disco': 'Explorar disco',
   configuracoes: 'Configurações',
 }
@@ -35,6 +38,7 @@ const TELAS: Record<string, () => React.JSX.Element> = {
   ram: DetalheRam,
   disco: DetalheDisco,
   rede: DetalheRede,
+  limpeza: Limpeza,
   'explorar-disco': ExplorarDisco,
   configuracoes: Configuracoes,
 }
@@ -49,6 +53,8 @@ function Cabecalho({ titulo }: { titulo: string }) {
 
 function App() {
   const [itemAtivo, setItemAtivo] = useState('visao-geral')
+  // O aviso semanal da Limpeza roda em qualquer tela
+  useAvisoSemanalLimpeza()
 
   const titulo = TITULOS_TELA[itemAtivo] ?? 'Visão Geral'
 

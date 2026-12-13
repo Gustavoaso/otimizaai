@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, cleanup } from '@testing-library/react'
 import { invoke } from '@tauri-apps/api/core'
 import App from './App'
 import { responderComando } from './testes/respostas-tauri'
+import { PLANO } from './testes/limpeza-simulado'
 
 // Mock Tauri API — não há IPC em testes unitários
 vi.mock('@tauri-apps/api/core', () => ({
@@ -47,6 +48,21 @@ describe('App', () => {
     await act(() => vi.advanceTimersByTimeAsync(0))
     expect(screen.getByRole('heading', { level: 1, name: item })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: secao })).toBeInTheDocument()
+  })
+
+  it('o item Limpeza de disco da sidebar abre a tela com as sugestões', async () => {
+    invokeMock.mockImplementation(responderComando({ gerar_plano_limpeza: PLANO }))
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Limpeza de disco' }))
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(screen.getByRole('heading', { level: 1, name: 'Limpeza de disco' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Temporários do usuário' })).toBeInTheDocument()
+  })
+
+  it('pergunta ao backend pelo aviso semanal da Limpeza mesmo fora da tela Limpeza', async () => {
+    render(<App />)
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(chamadas('verificar_aviso_limpeza')).toBe(1)
   })
 
   it('o item Explorar disco da sidebar abre a tela (escolher pasta, só leitura)', async () => {
