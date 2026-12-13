@@ -235,3 +235,9 @@
 **Decisão:** aprovado o plugin oficial `tauri-plugin-dialog` (crate e `@tauri-apps/plugin-dialog`), com permissão mínima em `capabilities/`. O mockup "Explorar disco" da Variação A é criado pelo designer e aprovado pelo dono antes do código.
 **Descartado:** campo de caminho com atalhos fixos; varredura só dos volumes conhecidos.
 **Afeta:** docs/arquitetura.md · src-tauri/Cargo.toml · package.json
+
+## D-039 · 2026-12-13 · dono · aprovada
+**Contexto:** quadro "Explorar disco" da Variação A (`docs/mockups/explorar-disco-a-2026-12-13.html`).
+**Decisão:** desenho aprovado como está; varredura não entra em pasta de nuvem (RN23a).
+**Descartado:** varrer nuvem; ajustes no desenho.
+**Afeta:** docs/regras-de-negocio.md · docs/mockups/
