@@ -3,9 +3,9 @@
 > O que cada fase entrega está em `regras-de-negocio.md` (seção Fases). Aqui ficam a situação e as tarefas de cada fase.
 
 ## Onde parei
-- **Último:** 2026-12-13 · dono escolheu a Variação A dos mockups da Onda 1 (D-037).
+- **Último:** 2026-12-13 · Explorar disco pronto (2a41583), falta conferir a tela aberta.
 - **Bloqueado:** —
-- **Próximo:** Fase 3 (otimizações), Onda 1: mockups e código. Depois dela, volta o design (seção "Design e acertos").
+- **Próximo:** Fase 3, Onda 1, etapa 2 (Limpeza). Depois dela, volta o design (seção "Design e acertos").
 
 ## Fases
 | Fase | Situação | Entrega |
@@ -18,7 +18,7 @@
 | Futuro | a fazer | overlay estilo RTSS, auto-update |
 
 ## Agora
-- [fase 3] Onda 1, código pela Variação A (D-037), uma tela por etapa: 1) Explorar disco, 2) Limpeza, 3) Otimizações com perfis e Avançado, 4) Benchmark de FPS e "Vai rodar?".
+- [fase 3] Onda 1, código pela Variação A (D-037), uma tela por etapa: 1) ~~Explorar disco~~ (feito), 2) Limpeza, 3) Otimizações com perfis e Avançado, 4) Benchmark de FPS e "Vai rodar?".
 
 ## Fase 1 · feita
 Pendências de teste:
@@ -90,7 +90,9 @@ Mexer só depois da Fase 3 (pedido do dono, 2026-12-12), exceto o logo, que é d
 - [ajuste] Faixas mínimas da RN18 (50% e 60 °C) são inalcançáveis: o Warn fixo (75%, 70 °C) exige Crit maior. Rever faixas ou nota.
 
 ## Esperando você
+- Explorar disco (2a41583): conferir com o app aberto (visual, `PROPORCAO_MAPA` do mapa) e `testador-usuario`; clippy não instalado. Sugestões do revisor: raiz que é symlink/junction para nuvem passa pelo filtro (usar `canonicalize`); `iniciar_varredura` troca o resultado antes de a nova começar.
 - Confirmar (D-027): coleta recomeça 5 s após um pânico.
 - Confirmar (D-029): coleta recomeça após 10 s sem ciclo concluído, mais 5 s de espera.
 - Confirmar (D-031): faixas e regras de detalhe da RN18 (Warn fixo, Crit > Warn).
 - Health Score: critério da nota de rede (hoje sempre 100, P03). Sem leitura, GPU (Windows) e temperatura da CPU ainda contam como 100.
+- 2026-12-13 · Explorar disco, etapa 1 da Onda 1 (2a41583, D-040) · revisor e testador rápido APROVADOS na 2ª tentativa: cargo 115, UI 213, tipos e lint ok. Tela não aberta no app.

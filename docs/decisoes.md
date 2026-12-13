@@ -241,3 +241,9 @@
 **Decisão:** desenho aprovado como está; varredura não entra em pasta de nuvem (RN23a).
 **Descartado:** varrer nuvem; ajustes no desenho.
 **Afeta:** docs/regras-de-negocio.md · docs/mockups/
+
+## D-040 · 2026-12-13 · agente N1 · aprovada
+**Contexto:** Etapa 1 da Onda 1, tela Explorar disco pela Variação A.
+**Decisão:** Título da tela fica só no cabeçalho do app (sem segundo `h1`); seção da Sidebar "Otimizações"; recusa de nuvem não oferece "Tentar de novo". Conferência da RN23a olha cada componente do caminho, inclusive `\`.
+**Descartado:** título repetido dentro da tela; seção "Sistema"; repetir botões do erro de permissão na recusa de nuvem.
+**Afeta:** 2a41583 · src/screens/ExplorarDisco/, src-tauri/src/explorar/, Sidebar, App.tsx
