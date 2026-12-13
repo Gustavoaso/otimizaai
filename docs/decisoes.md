@@ -229,3 +229,9 @@
 **Decisão:** vale a Variação A (`docs/mockups/otimizacoes-a-2026-12-12.html`) para todas as telas.
 **Descartado:** Variação B; mistura das duas.
 **Afeta:** afcfe39 · docs/mockups/
+
+## D-038 · 2026-12-13 · dono · aprovada
+**Contexto:** Explorar disco precisa deixar o usuário escolher qualquer pasta.
+**Decisão:** aprovado o plugin oficial `tauri-plugin-dialog` (crate e `@tauri-apps/plugin-dialog`), com permissão mínima em `capabilities/`. O mockup "Explorar disco" da Variação A é criado pelo designer e aprovado pelo dono antes do código.
+**Descartado:** campo de caminho com atalhos fixos; varredura só dos volumes conhecidos.
+**Afeta:** docs/arquitetura.md · src-tauri/Cargo.toml · package.json
