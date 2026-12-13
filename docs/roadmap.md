@@ -18,7 +18,7 @@
 | Futuro | a fazer | overlay estilo RTSS, auto-update |
 
 ## Agora
-- [fase 3] Mockups da Onda 1 (Explorar disco, Limpeza, Otimizações com perfis e Avançado), do Benchmark de FPS e do "Vai rodar?"; o dono escolhe antes do código.
+- [fase 3] Mockups da Onda 1 prontos em `docs/mockups/otimizacoes-a|b-2026-12-12.html` (Explorar disco, Limpeza, Otimizações com perfis, Avançado, Benchmark de FPS, "Vai rodar?"); falta o dono escolher A ou B (ou misturar) antes do código.
 
 ## Fase 1 · feita
 Pendências de teste:
