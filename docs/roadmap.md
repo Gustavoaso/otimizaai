@@ -3,9 +3,9 @@
 > O que cada fase entrega está em `regras-de-negocio.md` (seção Fases). Aqui ficam a situação e as tarefas de cada fase.
 
 ## Onde parei
-- **Último:** 2026-12-13 · Explorar disco pronto (2a41583), falta conferir a tela aberta.
+- **Último:** 2026-12-13 · Limpeza pronta (backend 5374f3a, tela bfd18d2); falta conferir a tela aberta e a lixeira no Windows/Mac.
 - **Bloqueado:** —
-- **Próximo:** etapa 2 (Limpeza): código pela Variação 1 do mockup (D-042). Depois dela, volta o design (seção "Design e acertos").
+- **Próximo:** etapa 3 (Otimizações com perfis e Avançado). Depois, volta o design (seção "Design e acertos").
 
 ## Fases
 | Fase | Situação | Entrega |
@@ -18,7 +18,7 @@
 | Futuro | a fazer | overlay estilo RTSS, auto-update |
 
 ## Agora
-- [fase 3] Onda 1, código pela Variação A (D-037), uma tela por etapa: 1) ~~Explorar disco~~ (feito), 2) Limpeza, 3) Otimizações com perfis e Avançado, 4) Benchmark de FPS e "Vai rodar?".
+- [fase 3] Onda 1, código pela Variação A (D-037), uma tela por etapa: 1) ~~Explorar disco~~ (feito), 2) ~~Limpeza~~ (feita), 3) Otimizações com perfis e Avançado, 4) Benchmark de FPS e "Vai rodar?".
 
 ## Fase 1 · feita
 Pendências de teste:
@@ -98,3 +98,6 @@ Mexer só depois da Fase 3 (pedido do dono, 2026-12-12), exceto o logo, que é d
 - Confirmar (D-029): coleta recomeça após 10 s sem ciclo concluído, mais 5 s de espera.
 - Confirmar (D-031): faixas e regras de detalhe da RN18 (Warn fixo, Crit > Warn).
 - Health Score: critério da nota de rede (hoje sempre 100, P03). Sem leitura, GPU (Windows) e temperatura da CPU ainda contam como 100.
+- 2026-12-13 · Limpeza, etapa 2 da Onda 1 (backend 5374f3a, tela bfd18d2, D-041, D-042, D-043) · revisor e testador APROVADOS: cargo 183, UI 275, tipos e lint ok. Lixeira de Windows/macOS não compilada nem testada (testado só em Linux); tela não aberta no app.
+- [teste] Limpeza: compilar e testar `limpeza/lixeira.rs` no Windows e no Mac; conferir a tela nos dois temas.
+- [melhoria] Limpeza: travar `executar` durante limpeza em andamento (`useLimpeza.ts`); registrar o dia do aviso antes da varredura (aviso pode duplicar); focus trap e retorno de foco no modal.

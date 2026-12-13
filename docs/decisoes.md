@@ -259,3 +259,9 @@
 **Decisão:** Variação 1 (coluna de categorias, resumo com medidor, caixas centrais, histórico e limpeza automática como abas). Limpeza automática em "Só aviso", limite de 1.000 MB, semanal; dia e hora definidos como premissa: sábado 10:00.
 **Descartado:** Variação 2 (mestre-detalhe, painel lateral, telas próprias); lista montada pela limpeza automática.
 **Afeta:** docs/regras-de-negocio.md (RN23b.9) · docs/mockups/
+
+## D-043 · 2026-12-13 · agente N2 · premissa
+**Contexto:** tela Limpeza (Variação 1) ligada ao backend.
+**Decisão:** o app consulta o aviso semanal ao abrir e a cada 60 s; sábado 10:00 exibido na aba Automática; limite do aviso na tela entre 100 e 100.000 MB (o backend valida). Análise sem percentual nem Cancelar (o backend não tem progresso). A lixeira do sistema nunca entra em "Mover", só em "Apagar de vez…". Lista mostra 100 itens por vez.
+**Descartado:** percentual inventado; marcar a lixeira item a item.
+**Afeta:** bfd18d2 · src/screens/Limpeza/, src/hooks/
