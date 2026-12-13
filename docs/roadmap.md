@@ -3,7 +3,7 @@
 > O que cada fase entrega está em `regras-de-negocio.md` (seção Fases). Aqui ficam a situação e as tarefas de cada fase.
 
 ## Onde parei
-- **Último:** 2026-12-12 · tema claro Console (RN19, 1b54ee3); app aberto no Mac do dono e conferido em 5 telas.
+- **Último:** 2026-12-13 · dono escolheu a Variação A dos mockups da Onda 1 (D-037).
 - **Bloqueado:** —
 - **Próximo:** Fase 3 (otimizações), Onda 1: mockups e código. Depois dela, volta o design (seção "Design e acertos").
 
@@ -18,7 +18,7 @@
 | Futuro | a fazer | overlay estilo RTSS, auto-update |
 
 ## Agora
-- [fase 3] Mockups da Onda 1 prontos em `docs/mockups/otimizacoes-a|b-2026-12-12.html` (Explorar disco, Limpeza, Otimizações com perfis, Avançado, Benchmark de FPS, "Vai rodar?"); falta o dono escolher A ou B (ou misturar) antes do código.
+- [fase 3] Onda 1, código pela Variação A (D-037), uma tela por etapa: 1) Explorar disco, 2) Limpeza, 3) Otimizações com perfis e Avançado, 4) Benchmark de FPS e "Vai rodar?".
 
 ## Fase 1 · feita
 Pendências de teste:

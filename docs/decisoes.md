@@ -223,3 +223,9 @@
 **Decisão:** (1) jogo não instalado: semáforo e comparador de requisitos, sem FPS exato; faixa de FPS só para lista curada, depois. (2) catálogo de jogos e tabela de níveis de hardware empacotados no app, sem rede. (3) catálogo público de jogos e hardware pode entrar no repositório (não é dado pessoal). (4) medição de FPS só no Windows na primeira versão. Detecção de jogos da Steam e da Epic primeiro. Teste sem jogar = benchmark do próprio jogo, guiado, com PresentMon. Regra de drivers (RN10) vale na Fase 3.
 **Descartado:** FPS numérico exato; benchmark sintético próprio; consulta à loja da Steam pela rede (por ora); raspar PassMark ou TechPowerUp.
 **Afeta:** AGENTS.md · docs/regras-de-negocio.md (RN26)
+
+## D-037 · 2026-12-13 · dono · aprovada
+**Contexto:** mockups da Onda 1 (Explorar disco, Limpeza, Otimizações com perfis, Avançado, Benchmark de FPS, "Vai rodar?") em duas variações.
+**Decisão:** vale a Variação A (`docs/mockups/otimizacoes-a-2026-12-12.html`) para todas as telas.
+**Descartado:** Variação B; mistura das duas.
+**Afeta:** afcfe39 · docs/mockups/
