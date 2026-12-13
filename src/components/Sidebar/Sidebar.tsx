@@ -5,6 +5,7 @@ import {
   MemoryStick,
   HardDrive,
   Network,
+  FolderSearch,
   Settings,
 } from 'lucide-react'
 import { useMetricas } from '../../hooks/metricas'
@@ -27,6 +28,10 @@ const SECAO_MONITORAMENTO: NavItem[] = [
   { id: 'ram', label: 'RAM', icon: <MemoryStick size={16} strokeWidth={1.5} /> },
   { id: 'disco', label: 'Disco', icon: <HardDrive size={16} strokeWidth={1.5} /> },
   { id: 'rede', label: 'Rede', icon: <Network size={16} strokeWidth={1.5} /> },
+]
+
+const SECAO_OTIMIZACOES: NavItem[] = [
+  { id: 'explorar-disco', label: 'Explorar disco', icon: <FolderSearch size={16} strokeWidth={1.5} /> },
 ]
 
 const SECAO_CONFIG: NavItem[] = [
@@ -102,6 +107,16 @@ export function Sidebar({ activeItem, onNavigate }: SidebarProps) {
 
         <span className={styles.secaoLabel}>Monitoramento</span>
         {SECAO_MONITORAMENTO.map(item => (
+          <NavItemButton
+            key={item.id}
+            item={item}
+            active={activeItem === item.id}
+            onNavigate={onNavigate}
+          />
+        ))}
+
+        <span className={styles.secaoLabel}>Otimizações</span>
+        {SECAO_OTIMIZACOES.map(item => (
           <NavItemButton
             key={item.id}
             item={item}

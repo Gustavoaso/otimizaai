@@ -49,6 +49,15 @@ describe('App', () => {
     expect(screen.getByRole('heading', { level: 2, name: secao })).toBeInTheDocument()
   })
 
+  it('o item Explorar disco da sidebar abre a tela (escolher pasta, só leitura)', async () => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Explorar disco' }))
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(screen.getByRole('heading', { level: 1, name: 'Explorar disco' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Escolha uma pasta para analisar' })).toBeInTheDocument()
+    expect(screen.getByText('Só leitura')).toBeInTheDocument()
+  })
+
   it('não mostra horário de atualização sem nenhuma leitura', async () => {
     invokeMock.mockImplementation(async () => Promise.reject('sem IPC'))
     render(<App />)

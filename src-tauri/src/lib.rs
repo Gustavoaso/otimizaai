@@ -1,5 +1,6 @@
 mod alertas;
 mod coleta;
+mod explorar;
 mod historico;
 mod health;
 mod limiares;
@@ -15,6 +16,7 @@ use coleta::rede::MetricaRede;
 use historico::db::{Db, PontoHistorico};
 use historico::gravacao;
 use limiares::Limiares;
+use explorar::comandos::EstadoExplorar;
 use tema::Tema;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -175,12 +177,15 @@ pub fn run() {
             let _ = db.purgar_antigos(gravacao::RETENCAO_SEGUNDOS);
 
             app.manage(AvisoHistorico(aviso));
+            app.manage(EstadoExplorar::default());
             app.manage(EstadoColeta::new(Coletor::new(), db));
             // Coleta e gravação rodam aqui, não na UI: o WebView atrasa timers sem foco
             gravacao::iniciar(app.handle().clone());
             Ok(())
         })
         .plugin(tauri_plugin_notification::init())
+        // Só para o seletor de pasta do Explorar disco (D-038)
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             get_metricas_cpu,
             get_metricas_gpu,
@@ -194,7 +199,15 @@ pub fn run() {
             restaurar_limiares,
             get_tema,
             salvar_tema,
-            calcular_health_score
+            calcular_health_score,
+            explorar::comandos::iniciar_varredura,
+            explorar::comandos::continuar_varredura,
+            explorar::comandos::cancelar_varredura,
+            explorar::comandos::explorar_nivel,
+            explorar::comandos::get_recentes_explorar,
+            explorar::comandos::get_atalhos_explorar,
+            explorar::comandos::mostrar_no_explorador,
+            explorar::comandos::abrir_ajustes_privacidade
         ])
         .run(tauri::generate_context!())
         .unwrap_or_else(|e| {

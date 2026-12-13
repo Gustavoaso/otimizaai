@@ -32,6 +32,15 @@
   --hero-warn: #F4A432;
   --hero-crit: #F44336;
 
+  /* Apoio de estado e acento (Explorar disco). Não são tema-hex: tokens/theme.ts não os espelha.
+     --accent-text é o lima só onde o fundo é escuro; no claro vira tinta (ver tema claro) */
+  --accent-text: var(--accent);
+  --accent-soft: rgba(198, 244, 50, 0.07);
+  --ok-bg: rgba(76, 175, 80, 0.14);
+  --warn-bg: rgba(255, 152, 0, 0.14);
+  --crit-bg: rgba(244, 67, 54, 0.14);
+  --info-bg: rgba(33, 150, 243, 0.14);
+
   /* Tipografia */
   --font-display: 'Anton', Impact, sans-serif;
   --font-body: 'Sora', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
@@ -61,6 +70,12 @@
   --warn: #9A5200;
   --crit: #C2271D;
   --info: #1565C0;
+  --accent-text: #05080F;
+  --accent-soft: rgba(5, 8, 15, 0.04);
+  --ok-bg: rgba(27, 122, 49, 0.1);
+  --warn-bg: rgba(154, 82, 0, 0.1);
+  --crit-bg: rgba(194, 39, 29, 0.09);
+  --info-bg: rgba(21, 101, 192, 0.09);
   color-scheme: light;
 }
 

@@ -46,7 +46,7 @@ describe('Configurações — seletor de tema (RN19)', () => {
 
     await waitFor(() => expect(opcao('Claro')).toBeChecked())
     expect(invokeMock).toHaveBeenCalledWith('salvar_tema', { tema: 'claro' })
-    expect(document.documentElement.dataset.tema).toBe('claro')
+    await waitFor(() => expect(document.documentElement.dataset.tema).toBe('claro'))
   })
 
   it('a opção ativa mostra um símbolo de check, não só a cor (RN13)', async () => {

@@ -93,7 +93,7 @@ describe('ProvedorTema', () => {
     const rust = rustSimulado('claro')
     const primeira = abrir()
     await screen.findByText('escolha=claro aplicado=claro')
-    expect(aplicadoNaPagina()).toBe('claro')
+    await waitFor(() => expect(aplicadoNaPagina()).toBe('claro'))
     primeira.unmount()
     delete document.documentElement.dataset.tema
 

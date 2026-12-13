@@ -8,10 +8,12 @@ import { DetalheGpu } from './screens/Detalhe/DetalheGpu'
 import { DetalheRam } from './screens/Detalhe/DetalheRam'
 import { DetalheDisco } from './screens/Detalhe/DetalheDisco'
 import { DetalheRede } from './screens/Detalhe/DetalheRede'
+import { ExplorarDisco } from './screens/ExplorarDisco/ExplorarDisco'
 import { AvisoHistorico } from './components/AvisoHistorico/AvisoHistorico'
 import { ProvedorMetricas } from './hooks/ProvedorMetricas'
 import { ProvedorLimiares } from './hooks/ProvedorLimiares'
 import { ProvedorTema } from './hooks/ProvedorTema'
+import { ProvedorExplorar } from './hooks/ProvedorExplorar'
 import { useMetricas } from './hooks/metricas'
 import styles from './App.module.css'
 
@@ -22,6 +24,7 @@ const TITULOS_TELA: Record<string, string> = {
   ram: 'RAM',
   disco: 'Disco',
   rede: 'Rede',
+  'explorar-disco': 'Explorar disco',
   configuracoes: 'Configurações',
 }
 
@@ -32,6 +35,7 @@ const TELAS: Record<string, () => React.JSX.Element> = {
   ram: DetalheRam,
   disco: DetalheDisco,
   rede: DetalheRede,
+  'explorar-disco': ExplorarDisco,
   configuracoes: Configuracoes,
 }
 
@@ -55,6 +59,8 @@ function App() {
     <ProvedorTema>
     <ProvedorLimiares>
       <ProvedorMetricas>
+      {/* Acima das telas: a varredura segue em segundo plano ao trocar de tela */}
+      <ProvedorExplorar>
         <div className={styles.appLayout}>
           <Sidebar activeItem={itemAtivo} onNavigate={setItemAtivo} />
           <main className={styles.conteudo}>
@@ -65,6 +71,7 @@ function App() {
             </div>
           </main>
         </div>
+      </ProvedorExplorar>
       </ProvedorMetricas>
     </ProvedorLimiares>
     </ProvedorTema>

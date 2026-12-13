@@ -40,6 +40,13 @@ describe('Sidebar', () => {
     expect(screen.getByText('Visão Geral')).toBeInTheDocument()
   })
 
+  it('clicar em Explorar disco chama onNavigate com "explorar-disco"', async () => {
+    const onNavigate = vi.fn()
+    render(<Sidebar activeItem="visao-geral" onNavigate={onNavigate} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Explorar disco' }))
+    expect(onNavigate).toHaveBeenCalledWith('explorar-disco')
+  })
+
   it('clicar em CPU chama onNavigate com "cpu"', async () => {
     const usuario = userEvent.setup()
     const onNavigate = vi.fn()
