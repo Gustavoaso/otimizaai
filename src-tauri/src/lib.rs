@@ -4,6 +4,7 @@ mod explorar;
 mod historico;
 mod health;
 mod limiares;
+mod limpeza;
 mod tema;
 
 use health::{EntradaHealth, ResultadoHealth};
@@ -17,6 +18,7 @@ use historico::db::{Db, PontoHistorico};
 use historico::gravacao;
 use limiares::Limiares;
 use explorar::comandos::EstadoExplorar;
+use limpeza::comandos::EstadoLimpeza;
 use tema::Tema;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -177,7 +179,10 @@ pub fn run() {
             let _ = db.purgar_antigos(gravacao::RETENCAO_SEGUNDOS);
 
             app.manage(AvisoHistorico(aviso));
+            // Limpeza interrompida: reconcilia os itens pendentes e apaga o registro com mais de 30 dias (RN23b.4)
+            let _ = limpeza::registro::ao_abrir(&db, limpeza::comandos::agora());
             app.manage(EstadoExplorar::default());
+            app.manage(EstadoLimpeza::default());
             app.manage(EstadoColeta::new(Coletor::new(), db));
             // Coleta e gravação rodam aqui, não na UI: o WebView atrasa timers sem foco
             gravacao::iniciar(app.handle().clone());
@@ -207,7 +212,15 @@ pub fn run() {
             explorar::comandos::get_recentes_explorar,
             explorar::comandos::get_atalhos_explorar,
             explorar::comandos::mostrar_no_explorador,
-            explorar::comandos::abrir_ajustes_privacidade
+            explorar::comandos::abrir_ajustes_privacidade,
+            limpeza::comandos::gerar_plano_limpeza,
+            limpeza::comandos::executar_limpeza,
+            limpeza::comandos::desfazer_limpeza,
+            limpeza::comandos::apagar_de_vez_limpeza,
+            limpeza::comandos::get_historico_limpeza,
+            limpeza::comandos::get_config_limpeza_automatica,
+            limpeza::comandos::salvar_config_limpeza_automatica,
+            limpeza::comandos::verificar_aviso_limpeza
         ])
         .run(tauri::generate_context!())
         .unwrap_or_else(|e| {

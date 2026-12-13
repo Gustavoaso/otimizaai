@@ -27,8 +27,13 @@ tokio = { version = "1", features = ["full"] }
 rusqlite = { version = "0.41", features = ["bundled"] }
 tauri-plugin-dialog = "2"
 
+# Lixeira da Limpeza (D-041): cada sistema com a sua; Linux compila só com a versão falsa/stub
+[target.'cfg(windows)'.dependencies]
+trash = "5.4"
+
 [target.'cfg(target_os = "macos")'.dependencies]
 core-foundation = "0.10"
+objc2-foundation = "0.3"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

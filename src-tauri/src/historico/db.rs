@@ -44,7 +44,14 @@ impl Db {
                 valor TEXT NOT NULL
             );",
         )?;
+        // Registro da Limpeza (RN23b.4)
+        conn.execute_batch(crate::limpeza::registro::TABELAS)?;
         Ok(Db { conn })
+    }
+
+    /// Para os módulos que guardam suas tabelas no mesmo banco (Limpeza)
+    pub(crate) fn conexao(&self) -> &Connection {
+        &self.conn
     }
 
     pub fn ler_config(&self, chave: &str) -> Result<Option<String>> {
