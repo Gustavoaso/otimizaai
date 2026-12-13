@@ -247,3 +247,9 @@
 **Decisão:** Título da tela fica só no cabeçalho do app (sem segundo `h1`); seção da Sidebar "Otimizações"; recusa de nuvem não oferece "Tentar de novo". Conferência da RN23a olha cada componente do caminho, inclusive ``.
 **Descartado:** título repetido dentro da tela; seção "Sistema"; repetir botões do erro de permissão na recusa de nuvem.
 **Afeta:** 2a41583 · src/screens/ExplorarDisco/, src-tauri/src/explorar/, Sidebar, App.tsx
+
+## D-041 · 2026-12-13 · dono · aprovada
+**Contexto:** etapa 2 da Onda 1 (Limpeza): a crate `trash` não lista nem restaura no macOS (docs.rs, issue #8).
+**Decisão:** lixeira pela crate `trash` 5.4 no Windows e código próprio com `objc2-foundation` 0.3 no macOS (guarda o caminho devolvido para o Desfazer), atrás de uma interface com versão falsa nos testes. Detalhe da RN23 aprovado como RN23b, com as premissas de 7, 30 e 90 dias, registro de 30 dias, limpeza automática semanal e desligada, e colisão no Desfazer = pular. Resumo diz "movidos para a lixeira".
+**Descartado:** quarentena própria (contradiz a RN23); código próprio de COM no Windows; `trash` também no macOS.
+**Afeta:** docs/regras-de-negocio.md (RN23b) · AGENTS.md · docs/arquitetura.md

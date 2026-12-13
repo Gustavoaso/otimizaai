@@ -4,7 +4,7 @@ Regras de negócio estão em `regras-de-negocio.md` (citadas por número).
 
 ## Stack
 
-Tauri 2 + React 19 + TypeScript strict + Vite · Rust (stable) com `sysinfo` 0.32, `rusqlite` (bundled), `tauri-plugin-notification`, `tauri-plugin-dialog` (D-038, escolher pasta), `core-foundation` (só macOS) · CSS Modules · Lucide React · Vitest + React Testing Library · `cargo test`. Gráficos de área são componentes SVG próprios. Recharts está na stack, mas não está instalado. Dependência fora desta lista exige aprovação do dono, com o custo explicado.
+Tauri 2 + React 19 + TypeScript strict + Vite · Rust (stable) com `sysinfo` 0.32, `rusqlite` (bundled), `tauri-plugin-notification`, `tauri-plugin-dialog` (D-038, escolher pasta), `core-foundation`, `trash` 5.4 (só Windows) e `objc2-foundation` 0.3 (só macOS) para a lixeira da Limpeza (D-041) (só macOS) · CSS Modules · Lucide React · Vitest + React Testing Library · `cargo test`. Gráficos de área são componentes SVG próprios. Recharts está na stack, mas não está instalado. Dependência fora desta lista exige aprovação do dono, com o custo explicado.
 
 ## Estrutura
 
