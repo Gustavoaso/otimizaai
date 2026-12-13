@@ -29,6 +29,17 @@ describe('useAvisoSemanalLimpeza', () => {
     expect(invokeMock).toHaveBeenCalledTimes(2)
   })
 
+  it('não empilha outra pergunta enquanto a anterior não respondeu', async () => {
+    let soltar: (v: unknown) => void = () => {}
+    invokeMock.mockImplementation(() => new Promise(r => (soltar = r)))
+    renderHook(() => useAvisoSemanalLimpeza())
+    await act(() => vi.advanceTimersByTimeAsync(180_000))
+    expect(invokeMock).toHaveBeenCalledTimes(1)
+    await act(async () => soltar(null))
+    await act(() => vi.advanceTimersByTimeAsync(60_000))
+    expect(invokeMock).toHaveBeenCalledTimes(2)
+  })
+
   it('falha do backend não derruba nada e a checagem continua', async () => {
     invokeMock.mockImplementation(responderLimpeza({}, { verificar_aviso_limpeza: 'erro' }))
     renderHook(() => useAvisoSemanalLimpeza())

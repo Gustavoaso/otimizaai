@@ -23,6 +23,8 @@ pub struct EstadoLimpeza {
     plano: Mutex<Option<Plano>>,
     /// Uma ação de apagar ou restaurar por vez
     ocupada: AtomicBool,
+    /// Uma verificação do aviso semanal por vez (a varredura pode passar de 60 s)
+    verificando_aviso: AtomicBool,
 }
 
 pub fn agora() -> i64 {
@@ -47,10 +49,10 @@ fn ambiente(app: &AppHandle) -> Result<Ambiente, String> {
 }
 
 /// Garante uma ação por vez; solta ao sair de escopo
-struct Trava<'a>(&'a AtomicBool);
+pub(super) struct Trava<'a>(&'a AtomicBool);
 
 impl<'a> Trava<'a> {
-    fn pegar(flag: &'a AtomicBool) -> Result<Self, String> {
+    pub(super) fn pegar(flag: &'a AtomicBool) -> Result<Self, String> {
         if flag.swap(true, Ordering::SeqCst) {
             return Err("Já existe uma limpeza em andamento.".into());
         }
@@ -152,16 +154,12 @@ pub fn salvar_config_limpeza_automatica(
 pub async fn verificar_aviso_limpeza(app: AppHandle, agora_local: AgoraLocal) -> Result<Option<AvisoLimpeza>, String> {
     em_segundo_plano(move || {
         let coleta = app.state::<EstadoColeta>();
-        let config = automatica::carregar(&travar(&coleta.db));
-        if !config.ativa || !automatica::e_hora_do_aviso(&agora_local, automatica::ultimo_aviso(&travar(&coleta.db))) {
-            return Ok(None);
-        }
-        // Só soma: a lista não é montada nem guardada
-        let alvos = do_so(&ambiente(&app)?);
-        let soma = plano::gerar(&alvos, RAIZES_SISTEMA, agora(), None).bytes_alta;
-        // Marca o dia antes de avisar: uma falha ao notificar não repete a varredura a cada chamada
-        automatica::registrar_aviso(&travar(&coleta.db), agora_local.data)?;
-        let aviso = automatica::deve_notificar(&config, soma);
+        let estado = app.state::<EstadoLimpeza>();
+        let aviso = automatica::verificar(&travar(&coleta.db), &estado.verificando_aviso, &agora_local, || {
+            // Só soma: a lista não é montada nem guardada
+            let alvos = do_so(&ambiente(&app)?);
+            Ok(plano::gerar(&alvos, RAIZES_SISTEMA, agora(), None).bytes_alta)
+        })?;
         if let Some(a) = &aviso {
             // Falha ao enviar não derruba nada (como em RN17)
             let _ = app.notification().builder().title(&a.titulo).body(&a.texto).show();

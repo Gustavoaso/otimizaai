@@ -2,8 +2,10 @@
 //! com o app aberto, soma só os itens Alta e, se passar do limite, avisa. Não monta lista e nunca
 //! apaga: apagar exige abrir a tela Limpeza e confirmar.
 
+use super::comandos::Trava;
 use crate::historico::db::Db;
 use serde::{Deserialize, Serialize};
+use std::sync::atomic::AtomicBool;
 
 // PREMISSA: semanal, sábado 10:00, limite de 1.000 MB (RN23b.9). Confirmar com: dono
 pub const LIMITE_PADRAO_MB: u32 = 1_000;
@@ -113,6 +115,27 @@ pub fn deve_notificar(config: &ConfigAutomatica, bytes_alta: u64) -> Option<Avis
     })
 }
 
+/// Verificação do aviso semanal. `verificando` impede duas varreduras ao mesmo tempo: o app
+/// pergunta a cada 60 s e a varredura pode demorar mais, então a 2ª chamada sai sem fazer nada
+/// (senão o aviso sairia duas vezes). A trava solta ao fim, inclusive em erro. `somar` é a
+/// varredura que devolve os bytes dos itens Alta.
+pub fn verificar(
+    db: &Db,
+    verificando: &AtomicBool,
+    agora: &AgoraLocal,
+    somar: impl FnOnce() -> Result<u64, String>,
+) -> Result<Option<AvisoLimpeza>, String> {
+    let Ok(_trava) = Trava::pegar(verificando) else { return Ok(None) };
+    let config = carregar(db);
+    if !config.ativa || !e_hora_do_aviso(agora, ultimo_aviso(db)) {
+        return Ok(None);
+    }
+    let soma = somar()?;
+    // Marca o dia antes de avisar: uma falha ao notificar não repete a varredura a cada chamada
+    registrar_aviso(db, agora.data)?;
+    Ok(deve_notificar(&config, soma))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -202,5 +225,41 @@ mod tests {
         assert_eq!(ultimo_aviso(&db), None);
         registrar_aviso(&db, 20261219).unwrap();
         assert_eq!(ultimo_aviso(&db), Some(20261219));
+    }
+
+    fn db_ligado() -> Db {
+        let db = db();
+        salvar(&db, &ligada()).unwrap();
+        db
+    }
+
+    #[test]
+    fn segunda_chamada_durante_a_varredura_nao_varre_nem_avisa_de_novo() {
+        let db = db_ligado();
+        let trava = AtomicBool::new(false);
+        let hoje = agora(6, 10, 5, 20261219);
+        let mut varreduras = 0;
+        let aviso = verificar(&db, &trava, &hoje, || {
+            varreduras += 1;
+            // chega a 2ª chamada do relógio enquanto a 1ª ainda varre
+            let segunda = verificar(&db, &trava, &hoje, || Ok(9_000_000_000));
+            assert_eq!(segunda, Ok(None));
+            Ok(2_000_000_000)
+        })
+        .unwrap();
+        assert!(aviso.is_some(), "a 1ª chamada avisa");
+        assert_eq!(varreduras, 1);
+        assert_eq!(ultimo_aviso(&db), Some(20261219));
+    }
+
+    #[test]
+    fn varredura_com_erro_solta_a_trava_e_nao_gasta_o_aviso_do_dia() {
+        let db = db_ligado();
+        let trava = AtomicBool::new(false);
+        let hoje = agora(6, 10, 5, 20261219);
+        assert!(verificar(&db, &trava, &hoje, || Err("falhou".into())).is_err());
+        assert_eq!(ultimo_aviso(&db), None, "o dia não foi marcado");
+        let aviso = verificar(&db, &trava, &hoje, || Ok(2_000_000_000)).unwrap();
+        assert!(aviso.is_some(), "a próxima chamada tenta de novo e avisa");
     }
 }

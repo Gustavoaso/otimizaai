@@ -9,9 +9,17 @@ const INTERVALO_MS = 60_000
 /** Montado uma vez no App: o aviso semanal precisa rodar em qualquer tela (RN23b.9) */
 export function useAvisoSemanalLimpeza() {
   useEffect(() => {
+    // Varredura lenta: não empilha outra pergunta enquanto a anterior não respondeu
+    let perguntando = false
     const verificar = () => {
+      if (perguntando) return
+      perguntando = true
       // Sem aviso nem erro visível: falhar aqui só adia o aviso para a próxima checagem
-      invoke('verificar_aviso_limpeza', { agoraLocal: agoraLocal(new Date()) }).catch(() => {})
+      invoke('verificar_aviso_limpeza', { agoraLocal: agoraLocal(new Date()) })
+        .catch(() => {})
+        .finally(() => {
+          perguntando = false
+        })
     }
     verificar()
     const timer = setInterval(verificar, INTERVALO_MS)

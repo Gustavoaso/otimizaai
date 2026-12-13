@@ -80,6 +80,31 @@ describe('useLimpeza', () => {
     expect(result.current.fase).toEqual({ tipo: 'desfeito', resultado: RESULTADO_DESFAZER })
   })
 
+  it('com uma limpeza em andamento, Desfazer é ignorado e a tela não volta a "executando" por erro de outra ação', async () => {
+    const { result } = await aberto()
+    const base = responderLimpeza()
+    let soltar: (v: unknown) => void = () => {}
+    invokeMock.mockImplementation((cmd, args) =>
+      cmd === 'executar_limpeza' ? new Promise(r => (soltar = r)) : base(cmd, args),
+    )
+    let andamento: Promise<void> = Promise.resolve()
+    act(() => {
+      andamento = result.current.moverParaLixeira()
+    })
+    expect(result.current.fase.tipo).toBe('executando')
+    await act(() => result.current.desfazer(7))
+    expect(chamadas('desfazer_limpeza')).toHaveLength(0)
+    expect(result.current.erroAcao).toBeNull()
+    await act(async () => {
+      soltar(RESULTADO_MOVER)
+      await andamento
+    })
+    expect(result.current.fase).toEqual({ tipo: 'resultado', modo: 'mover', resultado: RESULTADO_MOVER })
+    // terminou: uma nova ação volta a funcionar
+    await act(() => result.current.desfazer(7))
+    expect(chamadas('desfazer_limpeza')).toHaveLength(1)
+  })
+
   it('resposta que chega depois de a tela fechar não muda nada', async () => {
     let soltar: (v: unknown) => void = () => {}
     invokeMock.mockImplementation(() => new Promise(r => (soltar = r)))

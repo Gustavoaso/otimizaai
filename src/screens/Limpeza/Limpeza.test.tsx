@@ -77,6 +77,36 @@ describe('Limpeza: sugestões', () => {
     expect(chamadas('executar_limpeza')).toHaveLength(0)
   })
 
+  it('Esc fecha a confirmação mesmo com o foco fora da caixa e devolve o foco ao botão que abriu', async () => {
+    await abrir()
+    const abridor = botao('Mover para a lixeira')
+    abridor.focus()
+    fireEvent.click(abridor)
+    const caixa = screen.getByRole('dialog')
+    expect(caixa).toContainElement(document.activeElement as HTMLElement)
+    ;(document.activeElement as HTMLElement).blur()
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(abridor).toHaveFocus()
+  })
+
+  it('Tab e Shift+Tab ciclam dentro da confirmação', async () => {
+    await abrir()
+    fireEvent.click(botao('Mover para a lixeira'))
+    const caixa = within(screen.getByRole('dialog'))
+    const cancelar = caixa.getByRole('button', { name: 'Cancelar' })
+    const mover = caixa.getByRole('button', { name: 'Mover para a lixeira' })
+    expect(mover).toHaveFocus()
+    expect(fireEvent.keyDown(mover, { key: 'Tab' })).toBe(false)
+    expect(cancelar).toHaveFocus()
+    expect(fireEvent.keyDown(cancelar, { key: 'Tab', shiftKey: true })).toBe(false)
+    expect(mover).toHaveFocus()
+    // foco que escapou para fora: Tab traz de volta para dentro
+    ;(document.activeElement as HTMLElement).blur()
+    expect(fireEvent.keyDown(document.body, { key: 'Tab' })).toBe(false)
+    expect(cancelar).toHaveFocus()
+  })
+
   it('confirmar manda os ids marcados e mostra o resumo, os pulados com motivo e o Desfazer', async () => {
     await abrir()
     fireEvent.click(botao('Mover para a lixeira'))

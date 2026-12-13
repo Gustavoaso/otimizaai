@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import {
   marcadosIniciais,
@@ -84,9 +84,15 @@ export function useLimpeza() {
     [fase],
   )
 
-  // Roda uma ação do backend; se falhar, volta para a lista com o erro à vista
+  // Ação em andamento. Ref (e não só `fase`) porque dois cliques seguidos chegam antes de nova renderização
+  const ocupada = useRef(false)
+
+  // Roda uma ação do backend; se falhar, volta para a lista com o erro à vista. Com outra ação
+  // em andamento ignora a chamada: o backend recusaria e o "voltar" recolocaria "executando"
   const executar = useCallback(
     async <T,>(ao: (plano: Plano | null) => Promise<T>, terminar: (r: T) => FaseLimpeza) => {
+      if (ocupada.current) return
+      ocupada.current = true
       const plano = fase.tipo === 'sugestoes' ? fase.plano : null
       const antes = fase
       setErroAcao(null)
@@ -96,6 +102,8 @@ export function useLimpeza() {
       } catch (erro) {
         setFase(antes)
         setErroAcao(mensagemDe(erro))
+      } finally {
+        ocupada.current = false
       }
     },
     [fase],
