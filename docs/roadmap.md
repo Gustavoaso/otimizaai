@@ -55,6 +55,9 @@ Feito:
 - 2026-12-12 · tema claro Console com Escuro/Claro/Sistema, guardado no banco (1b54ee3) · revisor e testador rápido APROVADOS: cargo 87, UI 173, tipos e lint ok. Visual não conferido com o app aberto.
 - 2026-12-12 · limiar Crítico editável em Configurações, guardado no banco (bd6f2b0) · revisor e testador rápido APROVADOS: cargo 82, UI 117, tipos e lint ok. Tela não aberta no app.
 
+## Feito (Fase 3)
+- 2026-12-13 · Explorar disco, etapa 1 da Onda 1 (2a41583, D-040) · revisor e testador rápido APROVADOS na 2ª tentativa: cargo 115, UI 213, tipos e lint ok. Tela não aberta no app.
+
 ## Fase 3 · próxima
 Pesquisa feita (D-035). Falta: regras de detalhe, mockups e código, por onda.
 - **Onda 1 (sem administrador):** Explorar disco (lista e mapa), sugestões de limpeza, limpeza com lixeira e Desfazer, limpeza automática com confirmação, liberar RAM (fechar processos escolhidos), diagnóstico de memória, apps de inicialização, efeitos visuais.
@@ -95,4 +98,3 @@ Mexer só depois da Fase 3 (pedido do dono, 2026-12-12), exceto o logo, que é d
 - Confirmar (D-029): coleta recomeça após 10 s sem ciclo concluído, mais 5 s de espera.
 - Confirmar (D-031): faixas e regras de detalhe da RN18 (Warn fixo, Crit > Warn).
 - Health Score: critério da nota de rede (hoje sempre 100, P03). Sem leitura, GPU (Windows) e temperatura da CPU ainda contam como 100.
-- 2026-12-13 · Explorar disco, etapa 1 da Onda 1 (2a41583, D-040) · revisor e testador rápido APROVADOS na 2ª tentativa: cargo 115, UI 213, tipos e lint ok. Tela não aberta no app.
