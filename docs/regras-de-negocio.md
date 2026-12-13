@@ -58,7 +58,7 @@ Deu certo quando: o painel mostra CPU, GPU, RAM, disco, rede e temperatura com a
   6. **Resumo honesto:** "X MB movidos para a lixeira"; o espaço só volta ao esvaziá-la.
   7. **Desfazer limpeza:** restaura os itens `na_lixeira`. Se o caminho original já existe, não sobrescreve: pula e avisa. Item que o usuário já tirou da lixeira vira `indisponivel`.
   8. **Apagar de vez:** só em "revisar", nunca pré-marcado; caixa extra com contagem e MB, padrão "Cancelar", sem Desfazer.
-  9. **Limpeza automática:** desligada por padrão, semanal; só avisa por notificação "há X MB para limpar" e entram só itens Alta; nada é apagado sem abrir a lista e confirmar. // PREMISSA: semanal.
+  9. **Limpeza automática:** desligada por padrão; modo "Só aviso": uma vez por semana, aos sábados às 10:00 (horário local, com o app aberto), soma só os itens Alta e, se passar de 1.000 MB, notifica "há X MB para limpar"; não monta lista. Nada é apagado sem abrir a tela Limpeza e confirmar. // PREMISSA: semanal, sábado 10:00, limite de 1.000 MB.
   10. **Lixeira por SO (D-041):** Windows pela crate `trash`; macOS por código próprio (`NSFileManager`), guardando o caminho devolvido; ambos atrás de uma interface, com versão falsa nos testes. A lixeira real, arquivo em uso, permissão do macOS e volume externo só se conferem à mão numa VM.
 - **RN24:** liberar RAM: lista os processos que mais consomem, o usuário escolhe quais fechar, e o app mostra a RAM livre antes e depois. Nunca fecha processo do sistema nem anticheat. Não esvazia o cache do sistema.
 - **RN25:** benchmark de FPS com o usuário jogando: o app mede média, 1% low e frame time (PresentMon) antes e depois das otimizações e mostra o resultado. Jogos com anticheat ficam com o teste desligado até serem testados.

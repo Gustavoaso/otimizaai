@@ -253,3 +253,9 @@
 **Decisão:** lixeira pela crate `trash` 5.4 no Windows e código próprio com `objc2-foundation` 0.3 no macOS (guarda o caminho devolvido para o Desfazer), atrás de uma interface com versão falsa nos testes. Detalhe da RN23 aprovado como RN23b, com as premissas de 7, 30 e 90 dias, registro de 30 dias, limpeza automática semanal e desligada, e colisão no Desfazer = pular. Resumo diz "movidos para a lixeira".
 **Descartado:** quarentena própria (contradiz a RN23); código próprio de COM no Windows; `trash` também no macOS.
 **Afeta:** docs/regras-de-negocio.md (RN23b) · AGENTS.md · docs/arquitetura.md
+
+## D-042 · 2026-12-13 · dono · aprovada
+**Contexto:** escolha do mockup da tela Limpeza (`docs/mockups/limpeza-1-2026-12-13.html` e `-2-`).
+**Decisão:** Variação 1 (coluna de categorias, resumo com medidor, caixas centrais, histórico e limpeza automática como abas). Limpeza automática em "Só aviso", limite de 1.000 MB, semanal; dia e hora definidos como premissa: sábado 10:00.
+**Descartado:** Variação 2 (mestre-detalhe, painel lateral, telas próprias); lista montada pela limpeza automática.
+**Afeta:** docs/regras-de-negocio.md (RN23b.9) · docs/mockups/

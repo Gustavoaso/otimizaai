@@ -5,7 +5,7 @@
 ## Onde parei
 - **Último:** 2026-12-13 · Explorar disco pronto (2a41583), falta conferir a tela aberta.
 - **Bloqueado:** —
-- **Próximo:** etapa 2 (Limpeza): mockup da tela, o dono escolhe, depois código (D-041). Depois dela, volta o design (seção "Design e acertos").
+- **Próximo:** etapa 2 (Limpeza): código pela Variação 1 do mockup (D-042). Depois dela, volta o design (seção "Design e acertos").
 
 ## Fases
 | Fase | Situação | Entrega |
