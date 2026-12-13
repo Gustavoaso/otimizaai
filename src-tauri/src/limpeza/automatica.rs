@@ -2,10 +2,11 @@
 //! com o app aberto, soma só os itens Alta e, se passar do limite, avisa. Não monta lista e nunca
 //! apaga: apagar exige abrir a tela Limpeza e confirmar.
 
-use super::comandos::Trava;
+use super::comandos::{travar, Trava};
 use crate::historico::db::Db;
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::AtomicBool;
+use std::sync::Mutex;
 
 // PREMISSA: semanal, sábado 10:00, limite de 1.000 MB (RN23b.9). Confirmar com: dono
 pub const LIMITE_PADRAO_MB: u32 = 1_000;
@@ -118,21 +119,25 @@ pub fn deve_notificar(config: &ConfigAutomatica, bytes_alta: u64) -> Option<Avis
 /// Verificação do aviso semanal. `verificando` impede duas varreduras ao mesmo tempo: o app
 /// pergunta a cada 60 s e a varredura pode demorar mais, então a 2ª chamada sai sem fazer nada
 /// (senão o aviso sairia duas vezes). A trava solta ao fim, inclusive em erro. `somar` é a
-/// varredura que devolve os bytes dos itens Alta.
+/// varredura que devolve os bytes dos itens Alta. O banco só fica travado nas leituras e na
+/// gravação, nunca durante `somar` (a varredura pode levar dezenas de segundos).
 pub fn verificar(
-    db: &Db,
+    db: &Mutex<Db>,
     verificando: &AtomicBool,
     agora: &AgoraLocal,
     somar: impl FnOnce() -> Result<u64, String>,
 ) -> Result<Option<AvisoLimpeza>, String> {
     let Ok(_trava) = Trava::pegar(verificando) else { return Ok(None) };
-    let config = carregar(db);
-    if !config.ativa || !e_hora_do_aviso(agora, ultimo_aviso(db)) {
+    let (config, ultimo) = {
+        let db = travar(db);
+        (carregar(&db), ultimo_aviso(&db))
+    };
+    if !config.ativa || !e_hora_do_aviso(agora, ultimo) {
         return Ok(None);
     }
     let soma = somar()?;
     // Marca o dia antes de avisar: uma falha ao notificar não repete a varredura a cada chamada
-    registrar_aviso(db, agora.data)?;
+    registrar_aviso(&travar(db), agora.data)?;
     Ok(deve_notificar(&config, soma))
 }
 
@@ -227,10 +232,10 @@ mod tests {
         assert_eq!(ultimo_aviso(&db), Some(20261219));
     }
 
-    fn db_ligado() -> Db {
+    fn db_ligado() -> Mutex<Db> {
         let db = db();
         salvar(&db, &ligada()).unwrap();
-        db
+        Mutex::new(db)
     }
 
     #[test]
@@ -244,12 +249,13 @@ mod tests {
             // chega a 2ª chamada do relógio enquanto a 1ª ainda varre
             let segunda = verificar(&db, &trava, &hoje, || Ok(9_000_000_000));
             assert_eq!(segunda, Ok(None));
+            assert!(db.try_lock().is_ok(), "o banco está livre durante a varredura");
             Ok(2_000_000_000)
         })
         .unwrap();
         assert!(aviso.is_some(), "a 1ª chamada avisa");
         assert_eq!(varreduras, 1);
-        assert_eq!(ultimo_aviso(&db), Some(20261219));
+        assert_eq!(ultimo_aviso(&travar(&db)), Some(20261219));
     }
 
     #[test]
@@ -258,7 +264,7 @@ mod tests {
         let trava = AtomicBool::new(false);
         let hoje = agora(6, 10, 5, 20261219);
         assert!(verificar(&db, &trava, &hoje, || Err("falhou".into())).is_err());
-        assert_eq!(ultimo_aviso(&db), None, "o dia não foi marcado");
+        assert_eq!(ultimo_aviso(&travar(&db)), None, "o dia não foi marcado");
         let aviso = verificar(&db, &trava, &hoje, || Ok(2_000_000_000)).unwrap();
         assert!(aviso.is_some(), "a próxima chamada tenta de novo e avisa");
     }

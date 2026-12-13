@@ -31,7 +31,7 @@ pub fn agora() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
 }
 
-fn travar<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+pub(super) fn travar<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
@@ -155,7 +155,7 @@ pub async fn verificar_aviso_limpeza(app: AppHandle, agora_local: AgoraLocal) ->
     em_segundo_plano(move || {
         let coleta = app.state::<EstadoColeta>();
         let estado = app.state::<EstadoLimpeza>();
-        let aviso = automatica::verificar(&travar(&coleta.db), &estado.verificando_aviso, &agora_local, || {
+        let aviso = automatica::verificar(&coleta.db, &estado.verificando_aviso, &agora_local, || {
             // Só soma: a lista não é montada nem guardada
             let alvos = do_so(&ambiente(&app)?);
             Ok(plano::gerar(&alvos, RAIZES_SISTEMA, agora(), None).bytes_alta)
