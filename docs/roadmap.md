@@ -100,4 +100,4 @@ Mexer só depois da Fase 3 (pedido do dono, 2026-12-12), exceto o logo, que é d
 - Health Score: critério da nota de rede (hoje sempre 100, P03). Sem leitura, GPU (Windows) e temperatura da CPU ainda contam como 100.
 - 2026-12-13 · Limpeza, etapa 2 da Onda 1 (backend 5374f3a, tela bfd18d2, D-041, D-042, D-043) · revisor e testador APROVADOS: cargo 183, UI 275, tipos e lint ok. Lixeira de Windows/macOS não compilada nem testada (testado só em Linux); tela não aberta no app.
 - [teste] Limpeza: compilar e testar `limpeza/lixeira.rs` no Windows e no Mac; conferir a tela nos dois temas.
-- [melhoria] Limpeza: travar `executar` durante limpeza em andamento (`useLimpeza.ts`); registrar o dia do aviso antes da varredura (aviso pode duplicar); focus trap e retorno de foco no modal.
+- 2026-12-13 · Limpeza: Desfazer travado durante limpeza, aviso semanal sem duplicar nem prender o banco, foco do modal (fc4b512, 34c2a35) · revisor e testador APROVADOS na 2ª tentativa: cargo 185, UI 279, tipos e lint ok.
