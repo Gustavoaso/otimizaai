@@ -22,6 +22,7 @@ Branch de trabalho: `dev`. Toda alteração, inclusive de documentação: commit
 - **Testes UI:** Vitest + React Testing Library
 - **Windows extras:** `wmi` crate para sensores de temperatura (via LibreHardwareMonitor bindings futuros)
 - **Lixeira (D-041):** crate `trash` 5.4 só no Windows; `objc2-foundation` 0.3 só no macOS (código próprio, `NSFileManager`).
+- **Registro do Windows (D-044):** crate `windows-registry` 0.6.1 só no Windows (ajustes da RN24a); encerrar processo com `kill` do `sysinfo`, sem a crate `windows`.
 - **macOS extras:** IOKit bindings via `core-foundation` crate (temperaturas via powermetrics)
 
 Nenhuma dependência fora desta lista e do `docs/arquitetura.md` sem aprovação do dono, com o custo explicado.

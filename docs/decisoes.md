@@ -265,3 +265,9 @@
 **Decisão:** o app consulta o aviso semanal ao abrir e a cada 60 s; sábado 10:00 exibido na aba Automática; limite do aviso na tela entre 100 e 100.000 MB (o backend valida). Análise sem percentual nem Cancelar (o backend não tem progresso). A lixeira do sistema nunca entra em "Mover", só em "Apagar de vez…". Lista mostra 100 itens por vez.
 **Descartado:** percentual inventado; marcar a lixeira item a item.
 **Afeta:** bfd18d2 · src/screens/Limpeza/, src/hooks/
+
+## D-044 · 2026-12-13 · dono · aprovada
+**Contexto:** etapa 3 da Onda 1 (Otimizações e Liberar RAM): mexe no registro do Windows, nas preferências do Mac e em processos abertos.
+**Decisão:** (1) crate `windows-registry` 0.6.1, só no Windows; (2) fechar processo no Windows com `kill` forçado, sem a crate `windows`, com aviso "pode perder trabalho não salvo"; (3) manter "Reabrir", dizendo que não devolve o estado; (4) Mac sem permissão de Automação: só LaunchAgents; (5) RN24a aprovada, com as premissas de registro de 30 dias, espera de 3 s antes de medir a RAM, composição dos perfis e apps de inicialização sem nenhum app marcado; (6) quadros novos do designer (Liberar RAM, lista de inicialização, estados vazios e "chega na Onda 3") antes do código.
+**Descartado:** `reg.exe`; crate `windows`; permissão de Automação no Mac; codar antes dos quadros.
+**Afeta:** docs/regras-de-negocio.md (RN24a) · AGENTS.md

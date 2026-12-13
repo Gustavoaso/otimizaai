@@ -5,7 +5,7 @@
 ## Onde parei
 - **Último:** 2026-12-13 · Limpeza pronta (backend 5374f3a, tela bfd18d2); falta conferir a tela aberta e a lixeira no Windows/Mac.
 - **Bloqueado:** —
-- **Próximo:** etapa 3 (Otimizações com perfis e Avançado). Depois, volta o design (seção "Design e acertos").
+- **Próximo:** quadros novos da etapa 3 (designer), o dono escolhe e então o código (RN24a, D-044). Depois, volta o design (seção "Design e acertos").
 
 ## Fases
 | Fase | Situação | Entrega |
