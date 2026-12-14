@@ -3,9 +3,9 @@
 > O que cada fase entrega está em `regras-de-negocio.md` (seção Fases). Aqui ficam a situação e as tarefas de cada fase.
 
 ## Onde parei
-- **Último:** 2026-12-14 · etapa 3 (Otimizações e Liberar RAM) feita, Rust e tela; falta abrir a tela no app e compilar o trecho de Windows/Mac.
+- **Último:** 2026-12-14 · Avançado com administrador (RN24b), Rust e tela feitos; falta conferir no Windows real.
 - **Bloqueado:** —
-- **Próximo:** quadro do designer para os estados do Avançado (RN24b, D-046), o dono escolhe, depois código; em seguida a etapa 4, Benchmark de FPS e "Vai rodar?".
+- **Próximo:** etapa 4, Benchmark de FPS e "Vai rodar?"; depois a rede do Avançado (parte seguinte, D-046).
 
 ## Fases
 | Fase | Situação | Entrega |
@@ -56,6 +56,7 @@ Feito:
 - 2026-12-12 · limiar Crítico editável em Configurações, guardado no banco (bd6f2b0) · revisor e testador rápido APROVADOS: cargo 82, UI 117, tipos e lint ok. Tela não aberta no app.
 
 ## Feito (Fase 3)
+- 2026-12-14 · Avançado com administrador, RN24b/D-046 (0095adf Rust, 6bbb6e8 e f6a17c3 tela) · revisor APROVADO (tela na 2ª tentativa: Desfazer após aplicação parcial), testador rápido APROVADO: cargo 304, UI 349. Rede do Avançado fica para a parte seguinte.
 - 2026-12-14 · Otimizações e Liberar RAM, etapa 3 da Onda 1 (Rust b89c6c9 e a900047; tela b98942a e 7e20480, D-045) · revisor e testador rápido APROVADOS na 2ª tentativa em cada parte: cargo 256, UI 331, tipos e lint ok. Código de Windows/Mac não compilado e tela não aberta no app.
 - 2026-12-13 · Explorar disco, etapa 1 da Onda 1 (2a41583, D-040) · revisor e testador rápido APROVADOS na 2ª tentativa: cargo 115, UI 213, tipos e lint ok. Tela não aberta no app.
 
@@ -94,6 +95,7 @@ Mexer só depois da Fase 3 (pedido do dono, 2026-12-12), exceto o logo, que é d
 - [ajuste] Faixas mínimas da RN18 (50% e 60 °C) são inalcançáveis: o Warn fixo (75%, 70 °C) exige Crit maior. Rever faixas ou nota.
 
 ## Esperando você
+- [teste] Avançado (0095adf, f6a17c3): numa VM Windows, compilar `windows.rs` e conferir UAC (código 1223), chaves do registro (HAGS, VBS/HVCI, mitigações, telemetria), Desfazer e a tela aberta. Pendente da tela: texto para o estado parcial; risco médio vai direto ao UAC sem caixa extra (decidir).
 - [teste] Etapa 3: abrir Otimizações e Liberar RAM no app (barra de fechamento com a fase "Esperando 3 s", "Ver Dia a dia" no perfil vazio) e compilar/testar no Windows e no Mac os trechos sob `cfg`.
 - Explorar disco (2a41583): conferir com o app aberto (visual, `PROPORCAO_MAPA` do mapa) e `testador-usuario`; clippy não instalado. Sugestões do revisor: raiz que é symlink/junction para nuvem passa pelo filtro (usar `canonicalize`); `iniciar_varredura` troca o resultado antes de a nova começar.
 - Confirmar (D-027): coleta recomeça 5 s após um pânico.

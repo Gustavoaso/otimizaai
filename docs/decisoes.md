@@ -284,3 +284,9 @@
 **Descartado:** crate `windows-sys` de saída; instalador por usuário; exclusão do Defender, plano de energia, serviços e tarefas nesta etapa.
 **Afeta:** docs/regras-de-negocio.md (RN24b) · docs/arquitetura.md
 
+
+## D-047 · 2026-12-14 · agente N2 · premissa
+**Contexto:** tela do Avançado (RN24b): risco médio.
+**Decisão:** "Aplicar" em risco médio vai direto ao UAC, sem caixa extra, como no quadro aprovado; só risco alto abre confirmação. O clique mais o UAC contam como confirmação. O plano não mostra valor atual/novo (o Rust não envia); Desfazer aparece sempre que há `registro_id`.
+**Descartado:** caixa extra em risco médio; ler o registro na tela (quebra "tela só manda plano_id").
+**Afeta:** 6bbb6e8, f6a17c3 · `src/screens/Otimizacoes/AbaAvancado.tsx`
