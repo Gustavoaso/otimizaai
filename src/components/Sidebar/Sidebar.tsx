@@ -7,6 +7,8 @@ import {
   Network,
   FolderSearch,
   Eraser,
+  SlidersHorizontal,
+  Zap,
   Settings,
 } from 'lucide-react'
 import { useMetricas } from '../../hooks/metricas'
@@ -32,6 +34,8 @@ const SECAO_MONITORAMENTO: NavItem[] = [
 ]
 
 const SECAO_OTIMIZACOES: NavItem[] = [
+  { id: 'otimizacoes', label: 'Otimizações', icon: <SlidersHorizontal size={16} strokeWidth={1.5} /> },
+  { id: 'liberar-ram', label: 'Liberar RAM', icon: <Zap size={16} strokeWidth={1.5} /> },
   { id: 'limpeza', label: 'Limpeza de disco', icon: <Eraser size={16} strokeWidth={1.5} /> },
   { id: 'explorar-disco', label: 'Explorar disco', icon: <FolderSearch size={16} strokeWidth={1.5} /> },
 ]

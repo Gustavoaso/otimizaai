@@ -1,0 +1,757 @@
+/* Otimizações e Liberar RAM: Variação A (D-037) e quadros do complemento (docs/mockups/otimizacoes-complemento-2026-12-13.html) */
+.pagina {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rolagem {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px 20px 16px;
+}
+
+.cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.muted {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.eyebrow {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.secao {
+  composes: eyebrow;
+  margin: 20px 0 10px;
+}
+
+.h2 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+/* Abas (Sugestões, Histórico, Automática) */
+.abas {
+  display: inline-flex;
+  gap: 3px;
+  background: var(--track);
+  padding: 3px;
+  border-radius: 10px;
+}
+
+.aba {
+  height: 28px;
+  padding: 0 11px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 7px;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.abaAtiva {
+  background: var(--surface);
+  color: var(--text-primary);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+/* Botões */
+.botao {
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--control-border);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 12.5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.botao:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.botao:focus-visible,
+.aba:focus-visible,
+.linhaBotao:focus-visible,
+.caixa:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+.botao:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.primario {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  height: 38px;
+  padding: 0 18px;
+}
+
+.primario:hover:not(:disabled) {
+  background: var(--accent);
+  filter: brightness(1.06);
+}
+
+.perigo {
+  border-color: var(--crit);
+  color: var(--crit);
+}
+
+.pequeno {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 11.5px;
+  border-radius: 8px;
+}
+
+/* Chips: estado sempre com ícone e texto */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px 3px 6px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.chipOk { color: var(--ok); background: var(--ok-bg); border-color: var(--ok-bg); }
+.chipAviso { color: var(--warn); background: var(--warn-bg); border-color: var(--warn-bg); }
+.chipCritico { color: var(--crit); background: var(--crit-bg); border-color: var(--crit-bg); }
+.chipInfo { color: var(--info); background: var(--info-bg); border-color: var(--info-bg); }
+.chipNeutro { color: var(--text-secondary); border-color: var(--border); background: transparent; }
+
+/* Avisos */
+.aviso {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.avisoAtencao { composes: aviso; border-color: var(--warn); background: var(--warn-bg); }
+.avisoCritico { composes: aviso; border-color: var(--crit); background: var(--crit-bg); }
+
+/* Estados de tela inteira (analisando, vazio, erro) */
+.centro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 48px 20px;
+}
+
+.circulo {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  border: 1px solid var(--control-border);
+  background: var(--track);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+}
+
+.progresso {
+  width: 100%;
+  max-width: 420px;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--track);
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+/* Hachura, não só cor: a análise não tem percentual */
+.progresso > i {
+  display: block;
+  height: 100%;
+  background-image: repeating-linear-gradient(135deg, transparent 0 6px, var(--control-border) 6px 7px);
+}
+
+/* Resumo no topo */
+.resumo {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 20px;
+  align-items: center;
+}
+
+.numeroGrande {
+  font-family: var(--font-display);
+  font-size: 44px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.medidor {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--track);
+  overflow: hidden;
+  display: flex;
+  margin: 10px 0 8px;
+}
+
+.medidor > i {
+  display: block;
+  height: 100%;
+}
+
+.medidorMarcado { background: var(--accent-text); }
+
+.medidorRevisar {
+  background: repeating-linear-gradient(135deg, var(--control-border) 0 3px, transparent 3px 6px);
+}
+
+.legenda {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+/* Lista por categoria */
+.lista {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.linha {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 16px;
+  position: relative;
+}
+
+.linha + .linha,
+.itens > .linhaItem:first-child {
+  border-top: 1px solid var(--divider);
+}
+
+.linhaMarcada {
+  background: var(--accent-soft);
+}
+
+.linhaMarcada::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent-text);
+}
+
+.caixa {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--accent-text);
+  cursor: pointer;
+}
+
+.tile {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--track);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.textoLinha {
+  min-width: 0;
+  flex: 1;
+}
+
+.tituloLinha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tamanho {
+  composes: mono;
+  font-weight: 600;
+  font-size: 14px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tamanhoSub {
+  composes: muted mono;
+  font-size: 11px;
+  text-align: right;
+}
+
+.itens {
+  background: var(--bg);
+  border-top: 1px solid var(--divider);
+}
+
+.linhaItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px 8px 30px;
+  font-size: 12px;
+}
+
+.caminho {
+  composes: mono;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+}
+
+.linhaBotao {
+  background: none;
+  border: 0;
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Barra de ação fixa */
+.barraAcao {
+  flex-shrink: 0;
+  min-height: 60px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 20px;
+}
+
+.barraAcao .muted {
+  flex: 1;
+}
+
+/* Confirmação (modal) */
+.fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgba(5, 8, 15, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal {
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.modalTitulo {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.modalAcoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* Resultado e histórico */
+.numeros {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.numero {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.numeroValor {
+  composes: mono;
+  font-weight: 500;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+
+.acoes {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.registro {
+  display: flex;
+  flex-direction: column;
+}
+
+.registro + .registro {
+  border-top: 1px solid var(--divider);
+}
+
+.registroTopo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+}
+
+/* Cartões de perfil */
+.perfis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.perfil {
+  composes: card;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.perfil:hover {
+  background: var(--surface-hover);
+}
+
+.perfil:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+.perfilAtivo {
+  border-color: var(--accent-text);
+  box-shadow: 0 0 0 1px var(--accent-text);
+}
+
+.chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.painel {
+  composes: card;
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.itensPainel {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.itensPainel li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.subApps {
+  margin: 4px 0 0 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.subApps label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.subApps ul {
+  list-style: none;
+  padding: 0;
+  max-height: 160px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Linha de ajuste: estado em texto + ícone, ação à direita */
+.estado {
+  width: 92px;
+  flex-shrink: 0;
+}
+
+.acaoLinha {
+  flex-shrink: 0;
+  display: flex;
+  gap: 8px;
+}
+
+/* Linha bloqueada da Onda 3 */
+.linhaBloqueada {
+  opacity: 0.75;
+}
+
+/* Barra do que acabou de acontecer */
+.resposta {
+  composes: card;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.respostaTopo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.respostaTopo h2 {
+  flex: 1;
+}
+
+.falhas {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+
+/* Filtro e busca de apps */
+.filtros {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+
+.busca {
+  composes: campo;
+  width: 220px;
+  font-family: var(--font-body);
+  margin-left: auto;
+}
+
+.campo {
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--control-border);
+  background: var(--bg);
+  color: var(--text-primary);
+  font-size: 13px;
+  padding: 0 10px;
+}
+
+.campo:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+.interruptor {
+  width: 40px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--track);
+  border: 1px solid var(--control-border);
+  position: relative;
+  flex-shrink: 0;
+  cursor: pointer;
+  padding: 0;
+  color: var(--on-accent);
+}
+
+.interruptor > i {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.interruptorLigado {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.interruptorLigado > i {
+  left: 20px;
+  background: var(--on-accent);
+  color: var(--accent);
+}
+
+.interruptor:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+.interruptor:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Marcação pendente: contorno tracejado mais o chip "Pendente", nunca só cor */
+.linhaPendente {
+  outline: 1px dashed var(--control-border);
+  outline-offset: -3px;
+}
+
+/* Medidor de fases (Liberar RAM medindo) */
+.fases {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 420px;
+  text-align: left;
+}
+
+.fases li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.faseAtual {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.nomeProcesso {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.barrinha {
+  width: 80px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--track);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.barrinha > i {
+  display: block;
+  height: 100%;
+  background: var(--text-secondary);
+}
+
+.grupoRotulo {
+  composes: secao;
+}
+
+.diagnostico {
+  composes: card;
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}

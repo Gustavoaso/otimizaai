@@ -11,7 +11,7 @@ Tauri 2 + React 19 + TypeScript strict + Vite · Rust (stable) com `sysinfo` 0.3
 ```
 src/                 UI
   components/        Sidebar, Header, MetricCard, Detalhe (e regras), AreaSvg, GraficoHistorico
-  screens/           Dashboard, Configuracoes, Detalhe (CPU, GPU, RAM, Disco, Rede)
+  screens/           Dashboard, Configuracoes, Detalhe (CPU, GPU, RAM, Disco, Rede), Otimizacoes (Otimizações e Liberar RAM, RN24a)
   hooks/             useMetrica{Cpu,Gpu,Ram,Disco,Rede}, ProvedorMetricas, leitura (carregando/indisponível), useHistorico, useSerieHistorica, useHealthScore
   tokens/theme.ts    tokens visuais (ver visual.md)
 src-tauri/src/

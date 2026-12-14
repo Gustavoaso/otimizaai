@@ -10,6 +10,8 @@ import { DetalheDisco } from './screens/Detalhe/DetalheDisco'
 import { DetalheRede } from './screens/Detalhe/DetalheRede'
 import { ExplorarDisco } from './screens/ExplorarDisco/ExplorarDisco'
 import { Limpeza } from './screens/Limpeza/Limpeza'
+import { Otimizacoes } from './screens/Otimizacoes/Otimizacoes'
+import { LiberarRam } from './screens/Otimizacoes/LiberarRam'
 import { AvisoHistorico } from './components/AvisoHistorico/AvisoHistorico'
 import { ProvedorMetricas } from './hooks/ProvedorMetricas'
 import { ProvedorLimiares } from './hooks/ProvedorLimiares'
@@ -26,6 +28,8 @@ const TITULOS_TELA: Record<string, string> = {
   ram: 'RAM',
   disco: 'Disco',
   rede: 'Rede',
+  otimizacoes: 'Otimizações',
+  'liberar-ram': 'Liberar RAM',
   limpeza: 'Limpeza de disco',
   'explorar-disco': 'Explorar disco',
   configuracoes: 'Configurações',
@@ -38,6 +42,8 @@ const TELAS: Record<string, () => React.JSX.Element> = {
   ram: DetalheRam,
   disco: DetalheDisco,
   rede: DetalheRede,
+  otimizacoes: Otimizacoes,
+  'liberar-ram': LiberarRam,
   limpeza: Limpeza,
   'explorar-disco': ExplorarDisco,
   configuracoes: Configuracoes,
