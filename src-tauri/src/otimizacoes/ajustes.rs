@@ -199,7 +199,7 @@ pub struct ResultadoAjuste {
 }
 
 /// Lê o valor atual, grava-o no registro como `pendente` e só então escreve. Se a escrita falhar
-/// no meio, devolve o que já escreveu e marca `falhou`.
+/// no meio, devolve o que já escreveu e marca `falhou`; se a devolução também falhar, mantém `pendente`.
 pub fn aplicar(
     sis: &dyn Sistema,
     db: &Mutex<Db>,
@@ -217,9 +217,18 @@ pub fn aplicar(
     let id = registro::gravar(&travar(db), agora, lote_id, TipoRegistro::Ajuste, ajuste.texto(), &json).map_err(erro_db)?;
     for (i, entrada) in def.entradas.iter().enumerate() {
         if let Err(e) = sis.escrever(&entrada.local, Some(entrada.otimizado)) {
-            // Devolve o que já mudou; se nem isso der, o registro `falhou` avisa
+            // Devolve o que já mudou. Se alguma devolução falhar, o sistema ficou alterado: o registro
+            // continua `pendente` (desfazível) para o Desfazer tentar de novo, e o erro diz a verdade.
+            let mut devolucao_falhou = false;
             for (j, anterior) in anteriores.iter().enumerate().take(i) {
-                let _ = sis.escrever(&def.entradas[j].local, *anterior);
+                if sis.escrever(&def.entradas[j].local, *anterior).is_err() {
+                    devolucao_falhou = true;
+                }
+            }
+            if devolucao_falhou {
+                return Err(format!(
+                    "Não foi possível aplicar: {e}. Também não foi possível devolver o que já tinha mudado: o sistema ficou alterado. Use o Desfazer para restaurar."
+                ));
             }
             let _ = registro::marcar(&travar(db), id, EstadoRegistro::Falhou);
             return Err(format!("Não foi possível aplicar: {e}. Nada foi alterado."));
@@ -260,6 +269,8 @@ pub mod teste {
         pub escritas: Mutex<Vec<(Local, Option<Valor>)>>,
         /// Falha a escrita de número N (a partir de 0), uma única vez
         pub falhar_na_escrita: Mutex<Option<usize>>,
+        /// Falha toda escrita quando já houve N escritas com sucesso (simula devolução que também falha)
+        pub falhar_sempre_apos: Mutex<Option<usize>>,
         pub falhar_leitura: Mutex<bool>,
     }
 
@@ -287,6 +298,9 @@ pub mod teste {
             if *falhar == Some(escritas.len()) {
                 // Falha uma vez só: a devolução do que já mudou (rollback) precisa conseguir escrever
                 *falhar = None;
+                return Err("acesso negado".into());
+            }
+            if self.falhar_sempre_apos.lock().unwrap().is_some_and(|n| escritas.len() >= n) {
                 return Err("acesso negado".into());
             }
             escritas.push((*local, valor));
@@ -363,6 +377,26 @@ mod tests {
         assert!(aplicar(&sis, &db, So::Windows, Ajuste::Dicas, None, 100).is_err());
         assert_eq!(sis.valor(&primeira), Some(Valor::Numero(1)), "voltou ao valor de antes");
         assert_eq!(sis.valor(&dicas().entradas[1].local), None, "o que não existia voltou a não existir");
+    }
+
+    #[test]
+    fn falha_na_devolucao_mantem_pendente_e_o_erro_nao_diz_que_nada_mudou() {
+        let primeira = dicas().entradas[0].local;
+        let sis = SistemaFalso::com(&[(primeira, Valor::Numero(1))]);
+        *sis.falhar_na_escrita.lock().unwrap() = Some(2);
+        *sis.falhar_sempre_apos.lock().unwrap() = Some(2); // a devolução também é recusada
+        let db = db();
+        let e = aplicar(&sis, &db, So::Windows, Ajuste::Dicas, None, 100).unwrap_err();
+        assert!(!e.contains("Nada foi alterado"), "{e}");
+        assert!(e.contains("Desfazer"), "{e}");
+        let reg = registro::buscar(&travar(&db), 1).unwrap().unwrap();
+        assert_eq!(reg.estado, EstadoRegistro::Pendente);
+        assert!(registro::ultimo_desfazivel(&travar(&db), "dicas").unwrap().is_some(), "Desfazer continua disponível");
+        // Quando o sistema volta a aceitar escrita, o Desfazer restaura o valor de antes
+        *sis.falhar_sempre_apos.lock().unwrap() = None;
+        restaurar(&sis, So::Windows, &reg).unwrap();
+        assert_eq!(sis.valor(&primeira), Some(Valor::Numero(1)));
+        assert_eq!(sis.valor(&dicas().entradas[1].local), None);
     }
 
     #[test]

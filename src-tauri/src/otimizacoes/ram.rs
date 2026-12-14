@@ -382,7 +382,10 @@ pub fn fechar(ctx: &ContextoFechar, vistos: &Visao, pids: &[u32]) -> Result<Resu
                 (r, m, p.nome, p.exe, p.bytes)
             }
         };
-        registro::marcar_item_fechado(&travar(ctx.db), item_id, resultado, motivo.as_deref()).map_err(erro_db)?;
+        // Erro de banco aqui não pode abortar: processos já foram encerrados e o resultado precisa chegar à tela
+        if let Err(e) = registro::marcar_item_fechado(&travar(ctx.db), item_id, resultado, motivo.as_deref()) {
+            eprintln!("Não foi possível gravar o resultado do item {item_id}: {e}");
+        }
         itens.push(ItemResultado {
             item_id: Some(item_id),
             pid,

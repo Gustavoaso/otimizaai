@@ -271,9 +271,18 @@ mod windows {
 
         fn definir(&self, id: &str, ativo: bool) -> Result<(), String> {
             let (de, para) = if ativo { (CAMINHO_DESLIGADOS, CAMINHO_RUN) } else { (CAMINHO_RUN, CAMINHO_DESLIGADOS) };
-            let origem = CURRENT_USER.options().read().write().open(de).map_err(|e| e.message())?;
+            // Idempotente como no macOS: se já está no estado pedido (ou sumiu), é sucesso
+            let origem = match CURRENT_USER.options().read().write().open(de) {
+                Ok(o) => o,
+                Err(e) if e.code().0 == NAO_ENCONTRADO => return Ok(()),
+                Err(e) => return Err(e.message()),
+            };
             // Copia com o mesmo tipo (texto ou texto expansível) antes de apagar o original
-            let valor = origem.get_value(id).map_err(|e| e.message())?;
+            let valor = match origem.get_value(id) {
+                Ok(v) => v,
+                Err(e) if e.code().0 == NAO_ENCONTRADO => return Ok(()),
+                Err(e) => return Err(e.message()),
+            };
             let destino = CURRENT_USER.create(para).map_err(|e| e.message())?;
             destino.set_value(id, &valor).map_err(|e| e.message())?;
             origem.remove_value(id).map_err(|e| e.message())
