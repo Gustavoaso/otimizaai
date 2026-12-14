@@ -46,6 +46,8 @@ impl Db {
         )?;
         // Registro da Limpeza (RN23b.4)
         conn.execute_batch(crate::limpeza::registro::TABELAS)?;
+        // Registro das otimizações e do Liberar RAM (RN24a.7)
+        conn.execute_batch(crate::otimizacoes::registro::TABELAS)?;
         Ok(Db { conn })
     }
 

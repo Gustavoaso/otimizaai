@@ -5,6 +5,7 @@ mod historico;
 mod health;
 mod limiares;
 mod limpeza;
+mod otimizacoes;
 mod tema;
 
 use health::{EntradaHealth, ResultadoHealth};
@@ -19,6 +20,7 @@ use historico::gravacao;
 use limiares::Limiares;
 use explorar::comandos::EstadoExplorar;
 use limpeza::comandos::EstadoLimpeza;
+use otimizacoes::comandos::EstadoOtimizacoes;
 use tema::Tema;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -182,7 +184,10 @@ pub fn run() {
             // Limpeza interrompida: reconcilia os itens pendentes e apaga o registro com mais de 30 dias (RN23b.4)
             let _ = limpeza::registro::ao_abrir(&db, limpeza::comandos::agora());
             app.manage(EstadoExplorar::default());
+            // Registro das otimizações e dos fechamentos: apaga o que passou de 30 dias (RN24a.7)
+            let _ = otimizacoes::registro::ao_abrir(&db, otimizacoes::tipos::agora());
             app.manage(EstadoLimpeza::default());
+            app.manage(EstadoOtimizacoes::default());
             app.manage(EstadoColeta::new(Coletor::new(), db));
             // Coleta e gravação rodam aqui, não na UI: o WebView atrasa timers sem foco
             gravacao::iniciar(app.handle().clone());
@@ -220,7 +225,22 @@ pub fn run() {
             limpeza::comandos::get_historico_limpeza,
             limpeza::comandos::get_config_limpeza_automatica,
             limpeza::comandos::salvar_config_limpeza_automatica,
-            limpeza::comandos::verificar_aviso_limpeza
+            limpeza::comandos::verificar_aviso_limpeza,
+            otimizacoes::comandos::get_ajustes,
+            otimizacoes::comandos::aplicar_ajuste,
+            otimizacoes::comandos::get_perfis,
+            otimizacoes::comandos::aplicar_perfil,
+            otimizacoes::comandos::get_inicializacao,
+            otimizacoes::comandos::aplicar_inicializacao,
+            otimizacoes::comandos::desfazer_otimizacao,
+            otimizacoes::comandos::desfazer_lote_otimizacao,
+            otimizacoes::comandos::get_historico_otimizacoes,
+            otimizacoes::comandos::get_historico_fechamentos,
+            otimizacoes::comandos::get_lista_ram,
+            otimizacoes::comandos::fechar_programas,
+            otimizacoes::comandos::get_fase_ram,
+            otimizacoes::comandos::reabrir_programa,
+            otimizacoes::comandos::get_diagnostico_memoria
         ])
         .run(tauri::generate_context!())
         .unwrap_or_else(|e| {
