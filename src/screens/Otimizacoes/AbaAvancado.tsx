@@ -65,7 +65,7 @@ function notaDoItem(item: ItemVisivelAvancado, resultado: ResultadoAcao | undefi
   if (resultado?.estado === 'desfeito') {
     return (
       <Nota tom="ok" icone={<Check size={13} aria-hidden="true" />}>
-        <b>Desfeito.</b> O valor anterior voltou{resultado.vale_apos_reiniciar ? '. Vale após reiniciar o Windows' : ''}.
+        <b>Desfeito.</b> O valor anterior voltou{item.vale === 'apos_reiniciar' ? '. Vale após reiniciar o Windows' : ''}.
       </Nota>
     )
   }
@@ -96,6 +96,8 @@ function notaDoItem(item: ItemVisivelAvancado, resultado: ResultadoAcao | undefi
 function Linha({ item, resultado, aguardando, travado, onPedir }: { item: ItemVisivelAvancado; resultado: ResultadoAcao | undefined; aguardando: boolean; travado: boolean; onPedir: Props['onPedir'] }) {
   const alto = item.risco === 'alto'
   const falhou = resultado?.estado === 'negado' || resultado?.estado === 'falhou'
+  // Há valor guardado: já aplicado, aplicação parcial lida do registro ou falha que devolveu registro_id
+  const podeDesfazer = item.registro_id !== null || (resultado?.estado === 'falhou' && resultado.registro_id != null)
 
   let acao: ReactNode = null
   if (aguardando) {
@@ -108,6 +110,14 @@ function Linha({ item, resultado, aguardando, travado, onPedir }: { item: ItemVi
     acao = <Chip tom="neutro" bloqueado>Indisponível</Chip>
   } else if (item.erro_leitura) {
     acao = null
+  } else if (podeDesfazer) {
+    // Aplicação parcial também deixa valor guardado: o Desfazer vem antes de "Tentar de novo"
+    acao = (
+      <button type="button" className={`${styles.botao} ${styles.pequeno}`} disabled={travado} aria-label={`Desfazer ${item.titulo}`} onClick={() => onPedir(item.item, 'desfazer')}>
+        <Undo2 size={13} aria-hidden="true" />
+        Desfazer
+      </button>
+    )
   } else if (falhou && resultado) {
     acao = (
       <button type="button" className={`${styles.botao} ${styles.pequeno}`} disabled={travado} aria-label={`Tentar de novo: ${item.titulo}`} onClick={() => onPedir(item.item, resultado.acao)}>
@@ -115,13 +125,7 @@ function Linha({ item, resultado, aguardando, travado, onPedir }: { item: ItemVi
       </button>
     )
   } else if (item.aplicado) {
-    acao =
-      item.registro_id !== null ? (
-        <button type="button" className={`${styles.botao} ${styles.pequeno}`} disabled={travado} aria-label={`Desfazer ${item.titulo}`} onClick={() => onPedir(item.item, 'desfazer')}>
-          <Undo2 size={13} aria-hidden="true" />
-          Desfazer
-        </button>
-      ) : null
+    acao = null
   } else {
     acao = (
       <button type="button" className={`${styles.botao} ${styles.pequeno} ${alto ? styles.perigo : ''}`} disabled={travado} aria-label={`Aplicar ${item.titulo}`} onClick={() => onPedir(item.item, 'aplicar')}>

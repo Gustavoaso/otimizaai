@@ -228,6 +228,44 @@ describe('Otimizações: Avançado (RN24b)', () => {
     expect(await screen.findByText('Desfeito.')).toBeInTheDocument()
   })
 
+  it('aplicar que alterou só parte (falhou com registro_id): oferece Desfazer em vez de "Tentar de novo"', async () => {
+    const p = plano('vbs_hvci', 'VBS / HVCI')
+    await abrirAvancado(lista(), {
+      planejar_avancado: p,
+      confirmar_plano_avancado: { ...p, confirmado: true },
+      executar_plano_avancado: resultado('vbs_hvci', 'falhou', { registro_id: 7, motivo: 'Use o Desfazer.' }),
+    })
+    fireEvent.click(await screen.findByRole('button', { name: 'Aplicar VBS / HVCI' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Desligar VBS / HVCI' }))
+    expect(await screen.findByText(/Use o Desfazer/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Tentar de novo/ })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Desfazer VBS/ }))
+    await waitFor(() => expect(chamadas('planejar_avancado')).toHaveLength(2))
+    expect(chamadas('planejar_avancado')[1]?.[1]).toEqual({ item: 'vbs_hvci', acao: 'desfazer' })
+  })
+
+  it('item não aplicado, mas com registro_id após recarregar: mostra Desfazer e não Aplicar', async () => {
+    await abrirAvancado(lista({ vbs_hvci: { aplicado: false, registro_id: 5 } }), {
+      planejar_avancado: plano('vbs_hvci', 'VBS / HVCI', 'desfazer'),
+    })
+    expect(await screen.findByRole('button', { name: /Desfazer VBS/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Aplicar VBS / HVCI' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Desfazer VBS/ }))
+    await waitFor(() => expect(chamadas('planejar_avancado')).toHaveLength(1))
+    expect(chamadas('planejar_avancado')[0]?.[1]).toEqual({ item: 'vbs_hvci', acao: 'desfazer' })
+  })
+
+  it('desfazer item que vale após reiniciar avisa isso, mesmo sem o backend marcar o resultado', async () => {
+    await abrirAvancado(lista({ hags: { aplicado: true, registro_id: 9 } }), {
+      planejar_avancado: plano('hags', 'Agendamento de GPU por hardware (HAGS)', 'desfazer'),
+      executar_plano_avancado: resultado('hags', 'desfeito', { acao: 'desfazer', vale_apos_reiniciar: false }),
+    })
+    fireEvent.click(await screen.findByRole('button', { name: /Desfazer Agendamento/ }))
+    expect(await screen.findByText(/Vale após reiniciar o Windows\./)).toBeInTheDocument()
+  })
+
   it('indisponível (BIOS ou política): sem botão de aplicar e com o motivo escrito', async () => {
     await abrirAvancado(lista({ vbs_hvci: { indisponivel: 'a política da sua organização controla este recurso.' } }))
     expect(await screen.findByText(/a política da sua organização controla este recurso/)).toBeInTheDocument()
