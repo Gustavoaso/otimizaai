@@ -3,9 +3,9 @@
 > O que cada fase entrega está em `regras-de-negocio.md` (seção Fases). Aqui ficam a situação e as tarefas de cada fase.
 
 ## Onde parei
-- **Último:** 2026-12-13 · Limpeza pronta (backend 5374f3a, tela bfd18d2); falta conferir a tela aberta e a lixeira no Windows/Mac.
+- **Último:** 2026-12-14 · etapa 3, parte 1 (Rust de Otimizações) pronta: b89c6c9 e a900047, revisor e testador aprovados; falta compilar o trecho de Windows/Mac.
 - **Bloqueado:** —
-- **Próximo:** quadros novos da etapa 3 (designer), o dono escolhe e então o código (RN24a, D-044). Depois, volta o design (seção "Design e acertos").
+- **Próximo:** etapa 3, parte 2 (tela de Otimizações, Liberar RAM e inicialização), pelos quadros aprovados.
 
 ## Fases
 | Fase | Situação | Entrega |
@@ -18,7 +18,7 @@
 | Futuro | a fazer | overlay estilo RTSS, auto-update |
 
 ## Agora
-- [fase 3] Onda 1, código pela Variação A (D-037), uma tela por etapa: 1) ~~Explorar disco~~ (feito), 2) ~~Limpeza~~ (feita), 3) Otimizações com perfis e Avançado, 4) Benchmark de FPS e "Vai rodar?".
+- [fase 3] Onda 1, código pela Variação A (D-037), uma tela por etapa: 1) ~~Explorar disco~~ (feito), 2) ~~Limpeza~~ (feita), 3) Otimizações com perfis e Avançado (parte 1 Rust feita, falta a tela), 4) Benchmark de FPS e "Vai rodar?".
 
 ## Fase 1 · feita
 Pendências de teste:

@@ -271,3 +271,9 @@
 **Decisão:** (1) crate `windows-registry` 0.6.1, só no Windows; (2) fechar processo no Windows com `kill` forçado, sem a crate `windows`, com aviso "pode perder trabalho não salvo"; (3) manter "Reabrir", dizendo que não devolve o estado; (4) Mac sem permissão de Automação: só LaunchAgents; (5) RN24a aprovada, com as premissas de registro de 30 dias, espera de 3 s antes de medir a RAM, composição dos perfis e apps de inicialização sem nenhum app marcado; (6) quadros novos do designer (Liberar RAM, lista de inicialização, estados vazios e "chega na Onda 3") antes do código.
 **Descartado:** `reg.exe`; crate `windows`; permissão de Automação no Mac; codar antes dos quadros.
 **Afeta:** docs/regras-de-negocio.md (RN24a) · AGENTS.md
+
+## D-045 · 2026-12-14 · agente N1 · aprovada
+**Contexto:** backend de Otimizações (etapa 3, parte 1).
+**Decisão:** uma trava única (`AtomicBool`) para aplicar, desfazer e fechar programas, como na Limpeza; rollback que falha mantém o registro `Pendente` (com Desfazer) e o erro não diz que nada mudou; erro de banco no fechamento de programas é registrado e não aborta o laço.
+**Descartado:** trava por tipo de ação; marcar `Falhou` quando a devolução falha.
+**Afeta:** b89c6c9, a900047 · src-tauri/src/otimizacoes/
