@@ -277,3 +277,10 @@
 **Decisão:** uma trava única (`AtomicBool`) para aplicar, desfazer e fechar programas, como na Limpeza; rollback que falha mantém o registro `Pendente` (com Desfazer) e o erro não diz que nada mudou; erro de banco no fechamento de programas é registrado e não aborta o laço.
 **Descartado:** trava por tipo de ação; marcar `Falhou` quando a devolução falha.
 **Afeta:** b89c6c9, a900047 · src-tauri/src/otimizacoes/
+
+## D-046 · 2026-12-14 · dono · aprovada
+**Contexto:** completar a seção Avançado (ações que exigem administrador), antes planejada para a Onda 3.
+**Decisão:** (1) 4 itens só no Windows: telemetria, HAGS, VBS/HVCI e mitigações de CPU (RN24b); (2) elevação reabrindo o próprio programa pelo PowerShell com `-Verb RunAs`, sem crate nova; se falhar na VM, `windows-sys` só com novo ok do dono; (3) drivers, pagefile e rede com rollback de 60 s ficam como parte seguinte; (4) instalação por máquina, porque o `.exe` elevado não pode ficar em pasta gravável por programas comuns; (5) sem assinar o `.exe` por enquanto: o UAC mostra "editor desconhecido" e o mockup aprovado ("Editor verificado") deve ser ajustado; (6) quadro curto do designer para os estados novos antes do código.
+**Descartado:** crate `windows-sys` de saída; instalador por usuário; exclusão do Defender, plano de energia, serviços e tarefas nesta etapa.
+**Afeta:** docs/regras-de-negocio.md (RN24b) · docs/arquitetura.md
+

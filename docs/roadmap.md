@@ -5,7 +5,7 @@
 ## Onde parei
 - **Último:** 2026-12-14 · etapa 3 (Otimizações e Liberar RAM) feita, Rust e tela; falta abrir a tela no app e compilar o trecho de Windows/Mac.
 - **Bloqueado:** —
-- **Próximo:** decidir a seção Avançado (fora da etapa 3) e a etapa 4, Benchmark de FPS e "Vai rodar?".
+- **Próximo:** quadro do designer para os estados do Avançado (RN24b, D-046), o dono escolhe, depois código; em seguida a etapa 4, Benchmark de FPS e "Vai rodar?".
 
 ## Fases
 | Fase | Situação | Entrega |
@@ -95,7 +95,6 @@ Mexer só depois da Fase 3 (pedido do dono, 2026-12-12), exceto o logo, que é d
 
 ## Esperando você
 - [teste] Etapa 3: abrir Otimizações e Liberar RAM no app (barra de fechamento com a fase "Esperando 3 s", "Ver Dia a dia" no perfil vazio) e compilar/testar no Windows e no Mac os trechos sob `cfg`.
-- [decisão] Seção Avançado e "Mitos" do mockup ficaram fora da etapa 3 (exigem administrador, sem backend): manter para a Onda 3 ou completar agora.
 - Explorar disco (2a41583): conferir com o app aberto (visual, `PROPORCAO_MAPA` do mapa) e `testador-usuario`; clippy não instalado. Sugestões do revisor: raiz que é symlink/junction para nuvem passa pelo filtro (usar `canonicalize`); `iniciar_varredura` troca o resultado antes de a nova começar.
 - Confirmar (D-027): coleta recomeça 5 s após um pânico.
 - Confirmar (D-029): coleta recomeça após 10 s sem ciclo concluído, mais 5 s de espera.
