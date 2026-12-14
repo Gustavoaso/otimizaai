@@ -6,6 +6,7 @@ import {
   type Fechamento,
   type FaseRam,
   type ListaRam,
+  chaveGrupo,
   type ResultadoFechamento,
 } from './otimizacoes'
 import type { Carga } from './useOtimizacoes'
@@ -56,10 +57,10 @@ export function useLiberarRam() {
     return ler()
   }, [ler])
 
-  const alternar = useCallback((nome: string) => {
+  const alternar = useCallback((chave: string) => {
     setMarcados(atual => {
       const novo = new Set(atual)
-      if (!novo.delete(nome)) novo.add(nome)
+      if (!novo.delete(chave)) novo.add(chave)
       return novo
     })
   }, [])
@@ -84,7 +85,7 @@ export function useLiberarRam() {
   const fechar = useCallback(async () => {
     if (fechandoRef.current || estado.tipo !== 'lista') return
     const lista = estado.lista
-    const pids = lista.grupos.filter(g => g.protegido === null && marcados.has(g.nome)).flatMap(g => g.pids)
+    const pids = lista.grupos.filter(g => g.protegido === null && marcados.has(chaveGrupo(g))).flatMap(g => g.pids)
     if (pids.length === 0) return
     fechandoRef.current = true
     setErroAcao(null)

@@ -38,6 +38,8 @@ export function Otimizacoes() {
                 key={a.id}
                 type="button"
                 role="tab"
+                id={`aba-${a.id}`}
+                aria-controls="painel-otimizacoes"
                 aria-selected={aba === a.id}
                 className={`${styles.aba} ${aba === a.id ? styles.abaAtiva : ''}`}
                 onClick={() => setAba(a.id)}
@@ -74,6 +76,7 @@ export function Otimizacoes() {
         )}
       </div>
 
+      <div role="tabpanel" id="painel-otimizacoes" aria-labelledby={`aba-${aba}`} style={{ display: 'contents' }}>
       {aba === 'ajustes' && (
         <AbaAjustes
           carga={o.ajustes}
@@ -100,6 +103,7 @@ export function Otimizacoes() {
       {aba === 'historico' && (
         <AbaHistorico carga={historico} titulos={titulos} titulosPerfil={titulosPerfil} ocupado={o.ocupado !== null} onDesfazerLote={o.desfazerLote} />
       )}
+      </div>
     </div>
   )
 }

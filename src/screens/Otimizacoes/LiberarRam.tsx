@@ -5,6 +5,7 @@ import type { Carga } from '../../hooks/useOtimizacoes'
 import {
   TEXTO_PROTECAO,
   agruparResultados,
+  chaveGrupo,
   formatarDiferenca,
   formatarMb,
   formatarMemoria,
@@ -36,7 +37,7 @@ function Aviso() {
       <AlertTriangle size={16} aria-hidden="true" />
       <div>
         <strong>Pode perder trabalho não salvo.</strong>
-        <div className={styles.muted}>O fechamento é forçado. Salve o que estiver aberto antes.</div>
+        <div className={styles.muted}>O fechamento é forçado: o programa não pergunta se você quer salvar. Salve o que estiver aberto antes.</div>
       </div>
     </div>
   )
@@ -173,7 +174,7 @@ function Resultado({ r, reabertos, onReabrir, onConcluir, onHistorico }: {
         {programas.map(p => {
           const reab = p.reabrirId === null ? undefined : reabertos.get(p.reabrirId)
           return (
-            <div key={p.nome} className={styles.linha}>
+            <div key={p.chave} className={styles.linha}>
               <div className={styles.textoLinha}>
                 <div className={styles.nomeProcesso}>{p.nome}</div>
                 <div className={styles.muted}>
@@ -252,7 +253,7 @@ export function LiberarRam() {
     )
   }
   if (estado.tipo === 'fechando') {
-    const total = estado.lista.grupos.filter(g => r.marcados.has(g.nome)).length
+    const total = estado.lista.grupos.filter(g => r.marcados.has(chaveGrupo(g))).length
     return <Medindo antes={estado.lista.livre_bytes} fase={estado.fase} total={total} />
   }
   if (estado.tipo === 'resultado') {
@@ -267,7 +268,7 @@ export function LiberarRam() {
   const { lista } = estado
   const elegiveis = lista.grupos.filter(g => g.protegido === null)
   const protegidos = lista.grupos.filter(g => g.protegido !== null)
-  const escolhidos = elegiveis.filter(g => r.marcados.has(g.nome))
+  const escolhidos = elegiveis.filter(g => r.marcados.has(chaveGrupo(g)))
   const bytesEscolhidos = escolhidos.reduce((s, g) => s + g.bytes, 0)
 
   return (
@@ -316,7 +317,7 @@ export function LiberarRam() {
             <h2 className={styles.secao}>Por consumo de RAM</h2>
             <div className={styles.lista}>
               {elegiveis.map(g => (
-                <Item key={g.nome} g={g} marcado={r.marcados.has(g.nome)} onAlternar={() => r.alternar(g.nome)} />
+                <Item key={chaveGrupo(g)} g={g} marcado={r.marcados.has(chaveGrupo(g))} onAlternar={() => r.alternar(chaveGrupo(g))} />
               ))}
             </div>
           </>
@@ -327,7 +328,7 @@ export function LiberarRam() {
             <h2 className={styles.secao}>Nunca fecho estes</h2>
             <div className={styles.lista}>
               {protegidos.map(g => (
-                <Item key={g.nome} g={g} marcado={false} onAlternar={() => undefined} />
+                <Item key={chaveGrupo(g)} g={g} marcado={false} onAlternar={() => undefined} />
               ))}
             </div>
           </>
@@ -371,10 +372,10 @@ export function LiberarRam() {
         >
           <p className={styles.muted}>Vou medir a RAM livre, fechar, esperar 3 s e medir de novo.</p>
           <Aviso />
-          <p className={styles.muted}>O encerramento é forçado: o programa não pergunta se você quer salvar. Fechar processo não tem Desfazer. Depois você pode usar &quot;Reabrir&quot;, que não devolve o que foi perdido.</p>
+          <p className={styles.muted}>Fechar processo não tem Desfazer. Depois você pode usar &quot;Reabrir&quot;, que não devolve o que foi perdido.</p>
           <ul className={styles.itensPainel}>
             {escolhidos.map(g => (
-              <li key={g.nome}>
+              <li key={chaveGrupo(g)}>
                 <span style={{ flex: 1 }}>{g.nome_exibicao}</span>
                 <span className={styles.mono}>{formatarMb(g.bytes)}</span>
               </li>

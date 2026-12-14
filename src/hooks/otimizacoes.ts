@@ -287,6 +287,7 @@ export function perfilTeveFalha(r: ResultadoPerfil): boolean {
 export type EstadoPrograma = 'fechado' | 'parcial' | 'acesso_negado' | 'ja_encerrado' | 'protegido' | 'falhou'
 
 export interface ProgramaResultado {
+  chave: string
   nome: string
   processos: number
   fechados: number
@@ -296,18 +297,25 @@ export interface ProgramaResultado {
   reabrirId: number | null
 }
 
+/** Identidade de um grupo da lista: a mesma que o backend usa para agrupar (nome + exe + proteção) */
+export function chaveGrupo(g: GrupoProcesso): string {
+  return `${g.nome}|${g.exe ?? ''}|${g.protegido ?? ''}`
+}
+
 /** O backend devolve um item por processo; a tela mostra um por programa (12 do Chrome = 1 linha) */
 export function agruparResultados(itens: ItemResultadoRam[]): ProgramaResultado[] {
   const mapa = new Map<string, ProgramaResultado>()
   for (const i of itens) {
-    const atual = mapa.get(i.nome_exibicao) ?? { nome: i.nome_exibicao, processos: 0, fechados: 0, bytes: 0, estado: 'fechado' as EstadoPrograma, motivo: null, reabrirId: null }
+    // Mesmo nome com exe diferente (duas instalações) são programas diferentes
+    const chave = `${i.nome}|${i.exe ?? ''}`
+    const atual = mapa.get(chave) ?? { chave, nome: i.nome_exibicao, processos: 0, fechados: 0, bytes: 0, estado: 'fechado' as EstadoPrograma, motivo: null, reabrirId: null }
     atual.processos += 1
     atual.bytes += i.bytes
     if (i.resultado === 'fechado') atual.fechados += 1
     else if (atual.motivo === null) atual.motivo = i.motivo
     atual.reabrirId = atual.reabrirId ?? i.reabrir_id
     if (i.resultado !== 'fechado') atual.estado = i.resultado
-    mapa.set(i.nome_exibicao, atual)
+    mapa.set(chave, atual)
   }
   for (const p of mapa.values()) {
     if (p.fechados > 0 && p.fechados < p.processos) p.estado = 'parcial'

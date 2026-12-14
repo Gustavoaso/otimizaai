@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { invoke } from '@tauri-apps/api/core'
 import { LiberarRam } from './LiberarRam'
-import { FECHAMENTOS, LISTA_RAM_SO_PROTEGIDOS, RESULTADO_FECHAMENTO, responderOtimizacoes } from '../../testes/otimizacoes-simulado'
+import type { GrupoProcesso } from '../../hooks/otimizacoes'
+import { FECHAMENTOS, LISTA_RAM, LISTA_RAM_SO_PROTEGIDOS, RESULTADO_FECHAMENTO, responderOtimizacoes } from '../../testes/otimizacoes-simulado'
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }))
 
@@ -188,5 +189,53 @@ describe('Liberar RAM: fechar e resultado', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Concluir' }))
     await screen.findByRole('heading', { name: 'Por consumo de RAM' })
     expect(chamadas('get_lista_ram')).toHaveLength(2)
+  })
+})
+
+describe('Liberar RAM: identidade do grupo', () => {
+  beforeEach(() => vi.clearAllMocks())
+  afterEach(cleanup)
+
+  const node = (exe: string, pids: number[], protegido: GrupoProcesso['protegido'] = null): GrupoProcesso => ({
+    nome: 'node.exe', nome_exibicao: 'node', exe, pids, processos: pids.length, bytes: 100_000_000, protegido,
+  })
+
+  it('dois grupos de mesmo nome e exe diferente: marcar um envia só os PIDs dele', async () => {
+    const lista = { ...LISTA_RAM, grupos: [node('C:\\a\\node.exe', [101, 102]), node('C:\\b\\node.exe', [201])] }
+    await abrir({ get_lista_ram: lista })
+    const [primeira, segunda] = screen.getAllByRole('checkbox', { name: 'Marcar node' })
+    fireEvent.click(primeira as HTMLElement)
+    expect(primeira).toBeChecked()
+    expect(segunda).not.toBeChecked()
+    fireEvent.click(botao('Fechar 1 programa'))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Fechar 1 programa' }))
+    await waitFor(() => expect(chamadas('fechar_programas')).toEqual([['fechar_programas', { pids: [101, 102] }]]))
+  })
+
+  it('grupo protegido com o mesmo nome e exe nunca tem PID enviado', async () => {
+    const lista = { ...LISTA_RAM, grupos: [node('C:\\a\\node.exe', [101]), node('C:\\a\\node.exe', [999], 'sistema')] }
+    await abrir({ get_lista_ram: lista })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Marcar node' }))
+    fireEvent.click(botao('Fechar 1 programa'))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Fechar 1 programa' }))
+    await waitFor(() => expect(chamadas('fechar_programas')).toEqual([['fechar_programas', { pids: [101] }]]))
+  })
+
+  it('desmontar durante o fechamento limpa o intervalo da fase', async () => {
+    invokeMock.mockImplementation(async (comando: string) => {
+      if (comando === 'fechar_programas') return new Promise(() => undefined)
+      return responderOtimizacoes()(comando)
+    })
+    const limpar = vi.spyOn(globalThis, 'clearInterval')
+    const { unmount } = render(<LiberarRam />)
+    await screen.findByRole('heading', { name: 'Por consumo de RAM' })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Marcar Discord' }))
+    fireEvent.click(botao('Fechar 1 programa'))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Fechar 1 programa' }))
+    await waitFor(() => expect(chamadas('fechar_programas')).toHaveLength(1))
+    const antes = limpar.mock.calls.length
+    unmount()
+    expect(limpar.mock.calls.length).toBeGreaterThan(antes)
+    limpar.mockRestore()
   })
 })

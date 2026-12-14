@@ -111,4 +111,11 @@ describe('resultado do fechamento', () => {
     expect(p).toMatchObject({ estado: 'parcial', fechados: 1, processos: 2, motivo: 'erro' })
     expect(agruparResultados([])).toEqual([])
   })
+
+  it('mesmo nome com exe diferente não vira um programa só', () => {
+    const base: ItemResultadoRam = { item_id: 1, pid: 1, nome: 'node.exe', nome_exibicao: 'node', exe: 'C:\\a\\node.exe', bytes: 10, resultado: 'fechado', motivo: null, reabrir_id: 1 }
+    const programas = agruparResultados([base, { ...base, pid: 2, exe: 'C:\\b\\node.exe', reabrir_id: 2 }])
+    expect(programas).toHaveLength(2)
+    expect(programas.map(p => p.reabrirId)).toEqual([1, 2])
+  })
 })
