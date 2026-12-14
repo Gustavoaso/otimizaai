@@ -1,17 +1,20 @@
 import { useState } from 'react'
 import { Loader } from 'lucide-react'
+import { useAvancado } from '../../hooks/useAvancado'
 import { useHistoricoOtimizacoes, useOtimizacoes } from '../../hooks/useOtimizacoes'
 import { AbaAjustes } from './AbaAjustes'
+import { AbaAvancado } from './AbaAvancado'
 import { AbaHistorico } from './AbaHistorico'
 import { AbaInicializacao } from './AbaInicializacao'
 import { RespostaAcao } from './RespostaAcao'
 import styles from './Otimizacoes.module.css'
 
-type Aba = 'ajustes' | 'inicializacao' | 'historico'
+type Aba = 'ajustes' | 'inicializacao' | 'avancado' | 'historico'
 
 const ABAS: { id: Aba; titulo: string }[] = [
   { id: 'ajustes', titulo: 'Perfis e ajustes' },
   { id: 'inicializacao', titulo: 'Apps de inicialização' },
+  { id: 'avancado', titulo: 'Avançado' },
   { id: 'historico', titulo: 'Histórico' },
 ]
 
@@ -19,6 +22,10 @@ export function Otimizacoes() {
   const o = useOtimizacoes()
   const historico = useHistoricoOtimizacoes(o.versao)
   const [aba, setAba] = useState<Aba>('ajustes')
+  // O Avançado só lê o registro quando a aba abre pela primeira vez; o estado fica aqui para não se perder ao trocar de aba
+  const av = useAvancado(aba === 'avancado')
+  // A trava é única no backend: enquanto o Avançado espera o UAC, as outras abas não pedem ação
+  const ocupadoAvancado = av.esperando !== null
 
   const pronto = o.ajustes.tipo === 'pronto' ? o.ajustes.dados : null
   const titulos = Object.fromEntries((pronto?.ajustes ?? []).map(a => [a.ajuste, a.titulo]))
@@ -81,7 +88,7 @@ export function Otimizacoes() {
         <AbaAjustes
           carga={o.ajustes}
           inicializacao={o.inicializacao}
-          ocupado={o.ocupado !== null}
+          ocupado={o.ocupado !== null || ocupadoAvancado}
           onAplicarAjuste={o.aplicarAjuste}
           onAplicarPerfil={o.aplicarPerfil}
           onDesfazer={o.desfazerRegistro}
@@ -93,15 +100,29 @@ export function Otimizacoes() {
           carga={o.inicializacao}
           mudancas={o.mudancas}
           marcas={o.marcas}
-          ocupado={o.ocupado !== null}
+          ocupado={o.ocupado !== null || ocupadoAvancado}
           onAlternar={o.alternarApp}
           onLimpar={o.limparMarcas}
           onAplicar={o.aplicarInicializacao}
           onRecarregar={o.recarregar}
         />
       )}
+      {aba === 'avancado' && (
+        <AbaAvancado
+          carga={av.carga}
+          plano={av.plano}
+          esperando={av.esperando}
+          resultados={av.resultados}
+          erro={av.erro}
+          ocupadoGeral={o.ocupado !== null}
+          onPedir={av.pedir}
+          onConfirmar={av.confirmar}
+          onCancelarPlano={av.cancelarPlano}
+          onRecarregar={av.recarregar}
+        />
+      )}
       {aba === 'historico' && (
-        <AbaHistorico carga={historico} titulos={titulos} titulosPerfil={titulosPerfil} ocupado={o.ocupado !== null} onDesfazerLote={o.desfazerLote} />
+        <AbaHistorico carga={historico} titulos={titulos} titulosPerfil={titulosPerfil} ocupado={o.ocupado !== null || ocupadoAvancado} onDesfazerLote={o.desfazerLote} />
       )}
       </div>
     </div>

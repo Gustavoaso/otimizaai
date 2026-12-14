@@ -755,3 +755,52 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 12px;
 }
+
+/* Avançado (RN24b): nota dentro da linha, sempre com ícone e texto */
+.nota {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+
+.nota svg { margin-top: 1px; flex-shrink: 0; }
+.notaOk { background: var(--ok-bg); border-color: var(--ok); }
+.notaOk svg { color: var(--ok); }
+.notaCritica { background: var(--crit-bg); border-color: var(--crit); }
+.notaCritica svg { color: var(--crit); }
+.notaInfo { background: var(--info-bg); border-color: var(--info); }
+.notaInfo svg { color: var(--info); }
+.notaNeutra { background: var(--track); }
+
+.linhaAvancado {
+  align-items: flex-start;
+}
+
+.linhaTravada {
+  opacity: 0.6;
+}
+
+.girar {
+  animation: girar 1s linear infinite;
+}
+
+@keyframes girar {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .girar { animation: none; }
+}
+
+.cabecalhoCard {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

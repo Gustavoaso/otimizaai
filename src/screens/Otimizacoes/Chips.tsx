@@ -21,10 +21,10 @@ const ICONE: Record<Tom, ReactNode> = {
 }
 
 /** Estado sempre com ícone e texto, nunca só cor (RN13) */
-export function Chip({ tom, children, bloqueado = false }: { tom: Tom; children: ReactNode; bloqueado?: boolean }) {
+export function Chip({ tom, children, bloqueado = false, icone }: { tom: Tom; children: ReactNode; bloqueado?: boolean; icone?: ReactNode }) {
   return (
     <span className={`${styles.chip} ${CLASSE[tom]}`}>
-      {bloqueado ? <Lock size={12} aria-hidden="true" /> : ICONE[tom]}
+      {icone ?? (bloqueado ? <Lock size={12} aria-hidden="true" /> : ICONE[tom])}
       {children}
     </span>
   )
