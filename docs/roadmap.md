@@ -3,9 +3,9 @@
 > O que cada fase entrega está em `regras-de-negocio.md` (seção Fases). Aqui ficam a situação e as tarefas de cada fase.
 
 ## Onde parei
-- **Último:** 2026-12-14 · etapa 3, parte 1 (Rust de Otimizações) pronta: b89c6c9 e a900047, revisor e testador aprovados; falta compilar o trecho de Windows/Mac.
+- **Último:** 2026-12-14 · etapa 3 (Otimizações e Liberar RAM) feita, Rust e tela; falta abrir a tela no app e compilar o trecho de Windows/Mac.
 - **Bloqueado:** —
-- **Próximo:** etapa 3, parte 2 (tela de Otimizações, Liberar RAM e inicialização), pelos quadros aprovados.
+- **Próximo:** decidir a seção Avançado (fora da etapa 3) e a etapa 4, Benchmark de FPS e "Vai rodar?".
 
 ## Fases
 | Fase | Situação | Entrega |
@@ -18,7 +18,7 @@
 | Futuro | a fazer | overlay estilo RTSS, auto-update |
 
 ## Agora
-- [fase 3] Onda 1, código pela Variação A (D-037), uma tela por etapa: 1) ~~Explorar disco~~ (feito), 2) ~~Limpeza~~ (feita), 3) Otimizações com perfis e Avançado (parte 1 Rust feita, falta a tela), 4) Benchmark de FPS e "Vai rodar?".
+- [fase 3] Onda 1, código pela Variação A (D-037), uma tela por etapa: 1) ~~Explorar disco~~ (feito), 2) ~~Limpeza~~ (feita), 3) ~~Otimizações com perfis~~ (feita; Avançado fica de fora), 4) Benchmark de FPS e "Vai rodar?".
 
 ## Fase 1 · feita
 Pendências de teste:
@@ -56,6 +56,7 @@ Feito:
 - 2026-12-12 · limiar Crítico editável em Configurações, guardado no banco (bd6f2b0) · revisor e testador rápido APROVADOS: cargo 82, UI 117, tipos e lint ok. Tela não aberta no app.
 
 ## Feito (Fase 3)
+- 2026-12-14 · Otimizações e Liberar RAM, etapa 3 da Onda 1 (Rust b89c6c9 e a900047; tela b98942a e 7e20480, D-045) · revisor e testador rápido APROVADOS na 2ª tentativa em cada parte: cargo 256, UI 331, tipos e lint ok. Código de Windows/Mac não compilado e tela não aberta no app.
 - 2026-12-13 · Explorar disco, etapa 1 da Onda 1 (2a41583, D-040) · revisor e testador rápido APROVADOS na 2ª tentativa: cargo 115, UI 213, tipos e lint ok. Tela não aberta no app.
 
 ## Fase 3 · próxima
@@ -93,6 +94,8 @@ Mexer só depois da Fase 3 (pedido do dono, 2026-12-12), exceto o logo, que é d
 - [ajuste] Faixas mínimas da RN18 (50% e 60 °C) são inalcançáveis: o Warn fixo (75%, 70 °C) exige Crit maior. Rever faixas ou nota.
 
 ## Esperando você
+- [teste] Etapa 3: abrir Otimizações e Liberar RAM no app (barra de fechamento com a fase "Esperando 3 s", "Ver Dia a dia" no perfil vazio) e compilar/testar no Windows e no Mac os trechos sob `cfg`.
+- [decisão] Seção Avançado e "Mitos" do mockup ficaram fora da etapa 3 (exigem administrador, sem backend): manter para a Onda 3 ou completar agora.
 - Explorar disco (2a41583): conferir com o app aberto (visual, `PROPORCAO_MAPA` do mapa) e `testador-usuario`; clippy não instalado. Sugestões do revisor: raiz que é symlink/junction para nuvem passa pelo filtro (usar `canonicalize`); `iniciar_varredura` troca o resultado antes de a nova começar.
 - Confirmar (D-027): coleta recomeça 5 s após um pânico.
 - Confirmar (D-029): coleta recomeça após 10 s sem ciclo concluído, mais 5 s de espera.
