@@ -5,7 +5,7 @@
 ## Onde parei
 - **Último:** 2026-12-14 · Avançado com administrador (RN24b), Rust e tela feitos; falta conferir no Windows real.
 - **Bloqueado:** —
-- **Próximo:** etapa 4, Benchmark de FPS e "Vai rodar?"; depois a rede do Avançado (parte seguinte, D-046).
+- **Próximo:** etapa 4 inteira (D-048), começando pelo mockup das duas telas; depois a rede do Avançado (parte seguinte, D-046).
 
 ## Fases
 | Fase | Situação | Entrega |

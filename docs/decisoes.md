@@ -290,3 +290,9 @@
 **Decisão:** "Aplicar" em risco médio vai direto ao UAC, sem caixa extra, como no quadro aprovado; só risco alto abre confirmação. O clique mais o UAC contam como confirmação. O plano não mostra valor atual/novo (o Rust não envia); Desfazer aparece sempre que há `registro_id`.
 **Descartado:** caixa extra em risco médio; ler o registro na tela (quebra "tela só manda plano_id").
 **Afeta:** 6bbb6e8, f6a17c3 · `src/screens/Otimizacoes/AbaAvancado.tsx`
+
+## D-048 · 2026-12-14 · dono · aprovada
+**Contexto:** etapa 4 da fase 3 (RN25, RN26); o analista propôs cortar em 4a "Vai rodar?" e 4b benchmark com PresentMon.
+**Decisão:** a etapa 4 sai inteira, "Vai rodar?" e Benchmark de FPS juntos, em duas telas. GPU e VRAM no Windows pela `wmi` (já na lista do AGENTS.md). Sem GPU detectada, o semáforo mostra os critérios lidos e marca o resto "não sei avaliar". A tabela de níveis já inclui NVIDIA e AMD de desktop, integradas e Apple Silicon. Como distribuir o PresentMon continua pendente de aprovação do dono.
+**Descartado:** cortar em 4a e 4b; deixar GPU e VRAM como "não sei avaliar"; semáforo sem veredito; tabela só de desktop.
+**Afeta:** `docs/roadmap.md`
