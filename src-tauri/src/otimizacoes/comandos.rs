@@ -22,7 +22,7 @@ pub struct EstadoOtimizacoes {
     visao: Mutex<Visao>,
     fase: Mutex<Fase>,
     /// Uma ação que muda o sistema por vez (aplicar, desfazer, fechar)
-    ocupada: AtomicBool,
+    pub(crate) ocupada: AtomicBool,
 }
 
 impl Default for EstadoOtimizacoes {
@@ -32,10 +32,10 @@ impl Default for EstadoOtimizacoes {
 }
 
 /// Garante uma ação por vez; solta ao sair de escopo
-struct Trava<'a>(&'a AtomicBool);
+pub(crate) struct Trava<'a>(&'a AtomicBool);
 
 impl<'a> Trava<'a> {
-    fn pegar(flag: &'a AtomicBool) -> Result<Self, String> {
+    pub(crate) fn pegar(flag: &'a AtomicBool) -> Result<Self, String> {
         if flag.swap(true, Ordering::SeqCst) {
             return Err("Já existe uma otimização em andamento. Espere terminar.".into());
         }
@@ -49,7 +49,7 @@ impl Drop for Trava<'_> {
     }
 }
 
-async fn em_segundo_plano<T: Send + 'static>(f: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
+pub(crate) async fn em_segundo_plano<T: Send + 'static>(f: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
     tauri::async_runtime::spawn_blocking(f).await.map_err(|e| format!("A otimização parou de forma inesperada: {e}"))?
 }
 

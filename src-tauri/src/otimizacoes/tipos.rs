@@ -73,6 +73,9 @@ pub enum FonteGanho {
 #[serde(rename_all = "snake_case")]
 pub enum Risco {
     Baixo,
+    /// Só no Avançado (RN24b)
+    Medio,
+    Alto,
 }
 
 pub fn agora() -> i64 {

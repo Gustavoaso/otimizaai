@@ -45,6 +45,11 @@ CREATE TABLE IF NOT EXISTS ram_fechamento_itens (
     reaberto      INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_ram_itens_fechamento ON ram_fechamento_itens (fechamento_id);
+-- Avançado (RN24b.4): momento do boot em que o item que só vale após reiniciar foi aplicado
+CREATE TABLE IF NOT EXISTS otimizacoes_avancado (
+    registro_id INTEGER PRIMARY KEY,
+    boot_em     INTEGER NOT NULL
+);
 ";
 
 fn conexao(db: &Db) -> &Connection {
@@ -61,6 +66,8 @@ pub fn travar(m: &std::sync::Mutex<Db>) -> std::sync::MutexGuard<'_, Db> {
 pub enum TipoRegistro {
     Ajuste,
     Inicializacao,
+    /// Item do Avançado (RN24b): valor anterior da máquina, desfeito só com administrador
+    Avancado,
 }
 
 impl TipoRegistro {
@@ -68,12 +75,14 @@ impl TipoRegistro {
         match self {
             TipoRegistro::Ajuste => "ajuste",
             TipoRegistro::Inicializacao => "inicializacao",
+            TipoRegistro::Avancado => "avancado",
         }
     }
     fn de_texto(t: &str) -> Option<Self> {
         match t {
             "ajuste" => Some(TipoRegistro::Ajuste),
             "inicializacao" => Some(TipoRegistro::Inicializacao),
+            "avancado" => Some(TipoRegistro::Avancado),
             _ => None,
         }
     }
@@ -199,17 +208,32 @@ pub fn do_lote(db: &Db, lote_id: i64) -> Result<Vec<Registro>> {
 
 /// Registro mais recente ainda desfazível de um ajuste (para o botão Desfazer da lista)
 pub fn ultimo_desfazivel(db: &Db, alvo: &str) -> Result<Option<Registro>> {
+    ultimo_desfazivel_de(db, TipoRegistro::Ajuste, alvo)
+}
+
+/// Igual, para qualquer tipo (o Avançado usa o seu)
+pub fn ultimo_desfazivel_de(db: &Db, tipo: TipoRegistro, alvo: &str) -> Result<Option<Registro>> {
     let r = conexao(db)
         .query_row(
             &format!(
                 "SELECT {COLUNAS} FROM otimizacoes_registro
-                 WHERE tipo = 'ajuste' AND alvo = ?1 AND estado IN ('pendente', 'aplicado') ORDER BY id DESC LIMIT 1"
+                 WHERE tipo = ?1 AND alvo = ?2 AND estado IN ('pendente', 'aplicado') ORDER BY id DESC LIMIT 1"
             ),
-            params![alvo],
+            params![tipo.texto(), alvo],
             ler,
         )
         .optional()?;
     Ok(r.flatten())
+}
+
+/// Guarda em que boot um item "vale após reiniciar" foi aplicado
+pub fn gravar_boot(db: &Db, registro_id: i64, boot_em: i64) -> Result<()> {
+    conexao(db).execute("INSERT OR REPLACE INTO otimizacoes_avancado (registro_id, boot_em) VALUES (?1, ?2)", params![registro_id, boot_em])?;
+    Ok(())
+}
+
+pub fn boot_do_registro(db: &Db, registro_id: i64) -> Result<Option<i64>> {
+    conexao(db).query_row("SELECT boot_em FROM otimizacoes_avancado WHERE registro_id = ?1", params![registro_id], |l| l.get(0)).optional()
 }
 
 /// Lotes e registros individuais dos últimos 30 dias, do mais novo para o mais antigo
@@ -257,6 +281,7 @@ pub fn purgar(db: &Db, agora: i64) -> Result<usize> {
         params![corte],
     )?;
     n += t.execute("DELETE FROM ram_fechamentos WHERE criado_em < ?1", params![corte])?;
+    n += t.execute("DELETE FROM otimizacoes_avancado WHERE registro_id NOT IN (SELECT id FROM otimizacoes_registro)", [])?;
     t.commit()?;
     Ok(n)
 }

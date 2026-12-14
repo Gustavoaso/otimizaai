@@ -38,6 +38,8 @@ fn restaurar(ctx: &Contexto, r: &Registro) -> Result<(), String> {
     match r.tipo {
         TipoRegistro::Ajuste => ajustes::restaurar(ctx.sis, ctx.so, r),
         TipoRegistro::Inicializacao => inicializacao::restaurar(ctx.ini, r),
+        // Escreve em HKLM: só o Desfazer do Avançado, que pede administrador (RN24b.4)
+        TipoRegistro::Avancado => Err("Este item é da seção Avançado: desfaça por lá (pede administrador).".into()),
     }
 }
 

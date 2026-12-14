@@ -20,6 +20,7 @@ use historico::gravacao;
 use limiares::Limiares;
 use explorar::comandos::EstadoExplorar;
 use limpeza::comandos::EstadoLimpeza;
+use otimizacoes::avancado::comandos::EstadoAvancado;
 use otimizacoes::comandos::EstadoOtimizacoes;
 use tema::Tema;
 use std::sync::{Arc, Mutex};
@@ -172,6 +173,11 @@ fn calcular_health_score(entrada: EntradaHealth) -> ResultadoHealth {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Aberto como processo elevado do Avançado (RN24b): executa o pedido e sai, sem abrir janela
+    let argumentos: Vec<String> = std::env::args().collect();
+    if let Some(codigo) = otimizacoes::avancado::elevacao::tratar_se_elevado(&argumentos, otimizacoes::avancado::registro_da_maquina().as_ref()) {
+        std::process::exit(codigo);
+    }
     tauri::Builder::default()
         .setup(|app| {
             let caminho = historico::abertura::resolver_caminho(app.path().app_data_dir().ok());
@@ -188,6 +194,7 @@ pub fn run() {
             let _ = otimizacoes::registro::ao_abrir(&db, otimizacoes::tipos::agora());
             app.manage(EstadoLimpeza::default());
             app.manage(EstadoOtimizacoes::default());
+            app.manage(EstadoAvancado::default());
             app.manage(EstadoColeta::new(Coletor::new(), db));
             // Coleta e gravação rodam aqui, não na UI: o WebView atrasa timers sem foco
             gravacao::iniciar(app.handle().clone());
@@ -240,7 +247,12 @@ pub fn run() {
             otimizacoes::comandos::fechar_programas,
             otimizacoes::comandos::get_fase_ram,
             otimizacoes::comandos::reabrir_programa,
-            otimizacoes::comandos::get_diagnostico_memoria
+            otimizacoes::comandos::get_diagnostico_memoria,
+            otimizacoes::avancado::comandos::get_avancado,
+            otimizacoes::avancado::comandos::planejar_avancado,
+            otimizacoes::avancado::comandos::confirmar_plano_avancado,
+            otimizacoes::avancado::comandos::executar_plano_avancado,
+            otimizacoes::avancado::comandos::get_fase_avancado
         ])
         .run(tauri::generate_context!())
         .unwrap_or_else(|e| {
