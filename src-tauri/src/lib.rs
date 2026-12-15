@@ -3,6 +3,7 @@ mod coleta;
 mod explorar;
 mod historico;
 mod health;
+mod jogos;
 mod limiares;
 mod limpeza;
 mod otimizacoes;
@@ -225,6 +226,10 @@ pub fn run() {
             explorar::comandos::get_atalhos_explorar,
             explorar::comandos::mostrar_no_explorador,
             explorar::comandos::abrir_ajustes_privacidade,
+            jogos::comandos::buscar_jogos,
+            jogos::comandos::listar_placas,
+            jogos::comandos::avaliar_jogo,
+            jogos::comandos::get_plataforma,
             limpeza::comandos::gerar_plano_limpeza,
             limpeza::comandos::executar_limpeza,
             limpeza::comandos::desfazer_limpeza,

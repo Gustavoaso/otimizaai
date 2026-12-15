@@ -5,7 +5,7 @@
 ## Onde parei
 - **Último:** 2026-12-14 · Avançado com administrador (RN24b), Rust e tela feitos; falta conferir no Windows real.
 - **Bloqueado:** —
-- **Próximo:** etapa 4 (D-048, D-049): quadro aprovado; capas e PresentMon decididos (D-050); falta catálogo e código; depois a rede do Avançado (parte seguinte, D-046).
+- **Próximo:** etapa 4 parte B (Benchmark de FPS com PresentMon); a parte A, "Vai rodar?", está feita (falta conferir no Windows real e os requisitos do catálogo na loja); depois a rede do Avançado (parte seguinte, D-046).
 
 ## Fases
 | Fase | Situação | Entrega |

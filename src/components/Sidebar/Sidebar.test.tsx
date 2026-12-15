@@ -94,4 +94,27 @@ describe('Sidebar: rodapé', () => {
     await abrir()
     expect(todos()).toEqual(['CPU TIndisponível', 'GPU TIndisponível', 'CPU %Indisponível', 'GPU %Indisponível'])
   })
+
+  it('entra em Jogos > Vai rodar? e navega', async () => {
+    const onNavigate = vi.fn()
+    render(<Sidebar activeItem="visao-geral" onNavigate={onNavigate} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Vai rodar?' }))
+    expect(onNavigate).toHaveBeenCalledWith('vai-rodar')
+  })
+
+  it('fora do Windows mostra o Benchmark de FPS desativado, com "só no Windows"', async () => {
+    invokeMock.mockImplementation(responderComando({ get_plataforma: 'macos' }))
+    render(<Sidebar activeItem="visao-geral" onNavigate={vi.fn()} />)
+    const botao = await screen.findByRole('button', { name: /Benchmark de FPS/ })
+    expect(botao).toBeDisabled()
+    expect(botao).toHaveTextContent('só no Windows')
+  })
+
+  it('no Windows e sem resposta da plataforma não mostra a entrada desativada', async () => {
+    invokeMock.mockImplementation(responderComando({ get_plataforma: 'windows' }))
+    render(<Sidebar activeItem="visao-geral" onNavigate={vi.fn()} />)
+    await screen.findByText('Vai rodar?')
+    await act(async () => {})
+    expect(screen.queryByText(/Benchmark de FPS/)).not.toBeInTheDocument()
+  })
 })

@@ -120,3 +120,22 @@
   color: var(--side-text);
   font-variant-numeric: tabular-nums;
 }
+
+/* Benchmark de FPS fora do Windows: visível, mas desativado, com o motivo escrito */
+.navItemDesativado {
+  opacity: 0.55;
+  cursor: not-allowed;
+  border-style: dashed;
+  border-color: var(--side-border);
+}
+
+.navItemDesativado:hover {
+  background: transparent;
+  color: var(--side-text-secondary);
+}
+
+.navNota {
+  font-size: 10px;
+  white-space: nowrap;
+  color: var(--side-text-secondary);
+}

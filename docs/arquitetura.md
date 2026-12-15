@@ -4,7 +4,7 @@ Regras de negócio estão em `regras-de-negocio.md` (citadas por número).
 
 ## Stack
 
-Tauri 2 + React 19 + TypeScript strict + Vite · Rust (stable) com `sysinfo` 0.32, `rusqlite` (bundled), `tauri-plugin-notification`, `tauri-plugin-dialog` (D-038, escolher pasta), `core-foundation`, `trash` 5.4 (só Windows) e `objc2-foundation` 0.3 (só macOS) para a lixeira da Limpeza (D-041) (só macOS) · CSS Modules · Lucide React · Vitest + React Testing Library · `cargo test`. Gráficos de área são componentes SVG próprios. Recharts está na stack, mas não está instalado. Dependência fora desta lista exige aprovação do dono, com o custo explicado.
+Tauri 2 + React 19 + TypeScript strict + Vite · Rust (stable) com `sysinfo` 0.32, `rusqlite` (bundled), `tauri-plugin-notification`, `tauri-plugin-dialog` (D-038, escolher pasta), `core-foundation`, `wmi` 0.18 (só Windows, GPU e VRAM do Vai rodar?, D-048), `trash` 5.4 (só Windows) e `objc2-foundation` 0.3 (só macOS) para a lixeira da Limpeza (D-041) (só macOS) · CSS Modules · Lucide React · Vitest + React Testing Library · `cargo test`. Gráficos de área são componentes SVG próprios. Recharts está na stack, mas não está instalado. Dependência fora desta lista exige aprovação do dono, com o custo explicado.
 
 ## Estrutura
 
@@ -18,6 +18,7 @@ src-tauri/src/
   coleta/            cpu, gpu, ram, disco, rede (uma coleta por módulo); coletor = leitor único e última amostra; gpu_macos = leitura pelo IOKit
   historico/         db.rs = SQLite; gravacao.rs = tarefa de coleta, gravação e purga
   health.rs          cálculo do Health Score
+  jogos/             Vai rodar? (RN26): niveis (tabela CPU/GPU), catalogo (jogos), comparar (semáforo, puro), hardware (leitura: sysinfo, WMI no Windows), comandos
   tema.rs            escolha de tema (RN19): Escuro, Claro ou Sistema, guardada na tabela `configuracao`
   lib.rs             estado compartilhado e commands Tauri
 scripts/instancia-teste.sh   sobe/derruba instância de teste com fixtures
@@ -47,7 +48,7 @@ src-tauri/tests/fixtures/    dados fictícios (1440 pontos, 1/min, 24 h)
 - S.M.A.R.T. é derivado do % de uso (Crit ≥ 95, Warn ≥ 80). Real na Fase 4, como a GPU fora do macOS.
 - Temperatura via `sysinfo::Components`, melhor esforço; ausente vira "Indisponível" no Dashboard, no rodapé e nas telas de detalhe.
 - Rede: loopback (`lo`, `lo0`, `Loopback Pseudo-Interface 1`) só é filtrado sem tráfego recebido. A lista de interfaces é relida a cada coleta.
-- Janela do WebView sem CSP (`"csp": null` em `tauri.conf.json`), por decisão do dono (D-011).
+- Janela do WebView sem CSP (`"csp": null` em `tauri.conf.json`), por decisão do dono (D-011). Por isso a capa do Steam (D-050) carrega sem liberação; se a CSP for endurecida, liberar só `img-src https://cdn.cloudflare.steamstatic.com`.
 - Segurança: ações que exigem administrador pedem a permissão ao sistema e rodam num processo elevado com lista fechada de ações tipadas; os comandos da UI recebem só o id de um plano gerado pelo backend, nunca PID, caminho ou comando livre (D-035).
 
 ## Verificação

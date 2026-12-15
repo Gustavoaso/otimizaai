@@ -10,8 +10,11 @@ import {
   SlidersHorizontal,
   Zap,
   Settings,
+  Gamepad2,
+  Gauge,
 } from 'lucide-react'
 import { useMetricas } from '../../hooks/metricas'
+import { usePlataforma } from '../../hooks/usePlataforma'
 import { leituraAtual, textoSemLeitura } from '../../hooks/leitura'
 import styles from './Sidebar.module.css'
 
@@ -38,6 +41,10 @@ const SECAO_OTIMIZACOES: NavItem[] = [
   { id: 'liberar-ram', label: 'Liberar RAM', icon: <Zap size={16} strokeWidth={1.5} /> },
   { id: 'limpeza', label: 'Limpeza de disco', icon: <Eraser size={16} strokeWidth={1.5} /> },
   { id: 'explorar-disco', label: 'Explorar disco', icon: <FolderSearch size={16} strokeWidth={1.5} /> },
+]
+
+const SECAO_JOGOS: NavItem[] = [
+  { id: 'vai-rodar', label: 'Vai rodar?', icon: <Gamepad2 size={16} strokeWidth={1.5} /> },
 ]
 
 const SECAO_CONFIG: NavItem[] = [
@@ -91,7 +98,22 @@ function RodapeMetricas() {
   )
 }
 
+// A medição de FPS só existe no Windows (RN26). PREMISSA: a entrada aparece desativada fora do
+// Windows; no Windows ela entra junto com a tela do Benchmark (parte seguinte da etapa 4)
+function BenchmarkDesativado() {
+  return (
+    <button className={`${styles.navItem} ${styles.navItemDesativado}`} disabled>
+      <span className={styles.navIcon}>
+        <Gauge size={16} strokeWidth={1.5} />
+      </span>
+      <span className={styles.navLabel}>Benchmark de FPS</span>
+      <span className={styles.navNota}>só no Windows</span>
+    </button>
+  )
+}
+
 export function Sidebar({ activeItem, onNavigate }: SidebarProps) {
+  const plataforma = usePlataforma()
   return (
     <aside className={styles.sidebar}>
       {/* Logotipo — texto único para acessibilidade; "Aí" colorido via span inline */}
@@ -130,6 +152,17 @@ export function Sidebar({ activeItem, onNavigate }: SidebarProps) {
             onNavigate={onNavigate}
           />
         ))}
+
+        <span className={styles.secaoLabel}>Jogos</span>
+        {SECAO_JOGOS.map(item => (
+          <NavItemButton
+            key={item.id}
+            item={item}
+            active={activeItem === item.id}
+            onNavigate={onNavigate}
+          />
+        ))}
+        {plataforma !== null && plataforma !== 'windows' && <BenchmarkDesativado />}
 
         <span className={styles.secaoLabel}>Sistema</span>
         {SECAO_CONFIG.map(item => (
