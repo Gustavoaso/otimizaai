@@ -308,3 +308,9 @@
 **Decisão:** (1) capa baixada da CDN pública do Steam quando o jogo é consultado, com letra inicial de reserva; carregada pela própria tela (`<img>`, cache do webview, host liberado na CSP), sem crate HTTP nova; (2) PresentMon empacotado no instalador como recurso do Tauri, só no Windows, com checksum conferido.
 **Descartado:** capas locais do Steam; capas empacotadas; baixar o PresentMon na primeira medição.
 **Afeta:** docs/regras-de-negocio.md (RN26)
+
+## D-051 · 2026-12-15 · agente N2 · premissa
+**Contexto:** etapa 4a, tela "Vai rodar?" (RN26).
+**Decisão:** catálogo de 8 jogos, códigos do Steam e níveis de CPU/GPU curados de memória, a conferir na loja (`// PREMISSA:` em `catalogo.rs` e `niveis.rs`); notebook e placa nova fora da tabela dão "não sei avaliar"; VRAM do WMI limitada a 4 GB, então vale a da tabela; Apple Silicon conta metade da RAM como VRAM e o SO dá "não sei avaliar" fora do Windows; disco avaliado é o interno com mais espaço livre; critério abaixo do mínimo dá "provavelmente não roda" e critério não lido tem prioridade; CSP segue `null` (se endurecer, liberar só `img-src https://cdn.cloudflare.steamstatic.com`).
+**Descartado:** chute para notebook e placa nova; ler hardware dentro da comparação.
+**Afeta:** 7156af4 · src-tauri/src/jogos/, src/screens/VaiRodar/
