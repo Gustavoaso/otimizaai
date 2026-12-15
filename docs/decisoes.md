@@ -302,3 +302,9 @@
 **Decisão:** quadro aprovado; botão "Escolher a placa na lista" no estado "não sei avaliar"; fora do Windows a entrada do Benchmark fica desativada com texto. O dono quer a capa do jogo na imagem, no lugar da letra inicial; a origem das capas está pendente de decisão.
 **Descartado:** entrada do Benchmark sumindo fora do Windows.
 **Afeta:** docs/regras-de-negocio.md (RN26)
+
+## D-050 · 2026-12-15 · dono · aprovada
+**Contexto:** capa do jogo na tela "Vai rodar?" e distribuição do PresentMon.
+**Decisão:** (1) capa baixada da CDN pública do Steam quando o jogo é consultado, com letra inicial de reserva; carregada pela própria tela (`<img>`, cache do webview, host liberado na CSP), sem crate HTTP nova; (2) PresentMon empacotado no instalador como recurso do Tauri, só no Windows, com checksum conferido.
+**Descartado:** capas locais do Steam; capas empacotadas; baixar o PresentMon na primeira medição.
+**Afeta:** docs/regras-de-negocio.md (RN26)
