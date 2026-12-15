@@ -296,3 +296,9 @@
 **Decisão:** a etapa 4 sai inteira, "Vai rodar?" e Benchmark de FPS juntos, em duas telas. GPU e VRAM no Windows pela `wmi` (já na lista do AGENTS.md). Sem GPU detectada, o semáforo mostra os critérios lidos e marca o resto "não sei avaliar". A tabela de níveis já inclui NVIDIA e AMD de desktop, integradas e Apple Silicon. Como distribuir o PresentMon continua pendente de aprovação do dono.
 **Descartado:** cortar em 4a e 4b; deixar GPU e VRAM como "não sei avaliar"; semáforo sem veredito; tabela só de desktop.
 **Afeta:** `docs/roadmap.md`
+
+## D-049 · 2026-12-15 · dono · aprovada
+**Contexto:** quadro da etapa 4 (Vai rodar? e Benchmark de FPS).
+**Decisão:** quadro aprovado; botão "Escolher a placa na lista" no estado "não sei avaliar"; fora do Windows a entrada do Benchmark fica desativada com texto. O dono quer a capa do jogo na imagem, no lugar da letra inicial; a origem das capas está pendente de decisão.
+**Descartado:** entrada do Benchmark sumindo fora do Windows.
+**Afeta:** docs/regras-de-negocio.md (RN26)
