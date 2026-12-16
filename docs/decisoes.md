@@ -326,3 +326,9 @@
 **Decisão:** etapas 1 a 3: drivers só leitura com link oficial; DNS (Automático, Cloudflare, Google) com "Manter ou voltar" em 60 s sem testar a rede, processo elevado vivo e Desfazer se o app fechar; pagefile só diagnóstico. RN07 reescrita (volta por contagem e clique, não por teste de rede, por causa da RN08), RN10 só leitura, RN24c nova. Quadro do designer antes do código.
 **Descartado:** sondar a rede (ping); instalar driver por download próprio; trocar pagefile, MTU e Nagle nesta rodada.
 **Afeta:** docs/regras-de-negocio.md (RN07, RN10, RN24c)
+
+## D-054 · 2026-12-16 · dono · aprovada
+**Contexto:** quadro do Avançado parte 2 (drivers, DNS, pagefile), cinco pontos em aberto do designer.
+**Decisão:** quadro aprovado. (1) ao reabrir, DNS já devolvido mostra "voltou sozinho", não "Pendente"; (2) Pendente só com "Desfazer"; (3) um adaptador por vez durante a contagem de 60 s; (4) pico do pagefile "desde a última inicialização" fica como premissa a conferir no Windows; (5) link do fabricante mostra o domínio.
+**Descartado:** "Manter assim" no Pendente; vários adaptadores ao mesmo tempo.
+**Afeta:** docs/regras-de-negocio.md (RN24c) · docs/mockups/avancado-parte2-2026-12-16.html

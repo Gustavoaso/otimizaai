@@ -5,7 +5,7 @@
 ## Onde parei
 - **Último:** 2026-12-16 · Benchmark de FPS (4b, 7c979bd); falta conferir no Windows real e as premissas D-051 e D-052.
 - **Bloqueado:** —
-- **Próximo:** Avançado parte 2 (RN24c, D-053): quadro do designer, depois drivers, DNS e pagefile em três etapas.
+- **Próximo:** Avançado parte 2 (RN24c, D-053, D-054): quadro aprovado; etapa 1 drivers (em andamento), 2 DNS, 3 pagefile.
 
 ## Fases
 | Fase | Situação | Entrega |
