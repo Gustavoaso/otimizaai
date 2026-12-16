@@ -3,7 +3,7 @@
 > O que cada fase entrega está em `regras-de-negocio.md` (seção Fases). Aqui ficam a situação e as tarefas de cada fase.
 
 ## Onde parei
-- **Último:** 2026-12-16 · Diagnóstico etapa 1: tela com achados ao vivo (86633f8, D-065, D-066); revisor e testador APROVADOS (cargo 482, UI 491); antes: Speed test de download com consentimento (21f8138, 5f13eb9, D-061, D-062); revisor e testador APROVADOS (cargo 482, UI 456, tipos e lint ok); antes: ping/jitter (ac13a99, D-060).
+- **Último:** 2026-12-16 · Diagnóstico: análise só no tick de 60 s e "Tudo certo" sem temperatura quando falta sensor (a9ceb36); revisor e testador APROVADOS (UI 493, cargo 482); antes: Diagnóstico etapa 1: tela com achados ao vivo (86633f8, D-065, D-066); revisor e testador APROVADOS (cargo 482, UI 491); antes: Speed test de download com consentimento (21f8138, 5f13eb9, D-061, D-062); revisor e testador APROVADOS (cargo 482, UI 456, tipos e lint ok); antes: ping/jitter (ac13a99, D-060).
 - **Bloqueado:** —
 - **Próximo:** Fase 2: diagnóstico inteligente (D-063; etapa 2: agregação de 24 h no banco) e benchmarks. Pendente: conferir o speed test contra a Cloudflare e no Windows/macOS (o app não foi aberto); RN24c: VM Windows 10/11 (drivers, DNS, pagefile, abertura do link).
 
@@ -22,7 +22,7 @@
 
 - [fase 2] Diagnóstico inteligente (D-063, D-064 variação A): 0) ~~mockup~~ (feito), 1) ~~achados ao vivo e 5 a 60 min (RAM, CPU, temperatura, disco, sem dados)~~ (feita, 86633f8, RN28, revisor e testador APROVADOS; tela não aberta no app), 2) agregação de 24 h no banco, 3) tendências e causas prováveis.
 
-- [diagnóstico] Sugestões do revisor: `useDiagnostico` reanalisa a cada 1 s (deveria ser a cada 60 s); `get_lista_ram` grava estado (não é só leitura); "Tudo certo" cita temperatura mesmo com sensor ausente; `textoDuracao` arredonda para baixo; gatilhos fixos ignoram Crítico configurado abaixo deles. Conferir a tela aberta (escuro/claro, 800x600).
+- [diagnóstico] Sugestões do revisor ainda abertas: `get_lista_ram` grava estado (não é só leitura); teste que prove a leitura de swap e disco no hook; teste direto de `useDiagnostico`; `textoDuracao` arredonda para baixo; gatilhos fixos ignoram Crítico configurado abaixo deles. Conferir a tela aberta (escuro/claro, 800x600).
 
 ## Fase 1 · feita
 Pendências de teste:
