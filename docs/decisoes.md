@@ -356,3 +356,9 @@
 **Decisão:** aprovada a dependência `tauri-plugin-opener` 2.7.3 (fixada), só com `opener:allow-open-url` e escopo `https://www.nvidia.com/*`, `www.amd.com`, `www.intel.com` e `www.realtek.com` (host exato, sem curinga de subdomínio). Botão "Abrir no navegador" ao lado de "Copiar endereço"; o front só abre URL do backend com host na lista; falha ou host fora da lista cai no Copiar com aviso. O app continua sem baixar nem instalar driver (RN10). Custo: crates `open`, `is-wsl`, `is-docker` e o app passa a poder abrir esses 4 endereços no navegador.
 **Descartado:** `opener:default`, abrir caminho local, curinga `*.dominio`, fonte única da lista de hosts (pediria comando novo).
 **Afeta:** 0544ac3 · AGENTS.md, src-tauri/capabilities/default.json, src/screens/Otimizacoes/SecaoDrivers.tsx, docs/arquitetura.md, RN10, RN24c.1
+
+## D-059 · 2026-12-16 · dono · aprovada
+**Contexto:** Fase 2, ping/jitter e speed test (RN08).
+**Decisão:** consentimento a cada teste; destino `speed.cloudflare.com` fixo no Rust; ping por TCP connect com `tokio`; speed test de download com `reqwest` declarado e versão fixada (aceite de uso da Cloudflare a conferir nos Termos antes da etapa 3); mockup do aviso e do resultado antes do código.
+**Descartado:** aceite único em Configurações; ICMP (exige administrador ou crate nova); upload e histórico de testes.
+**Afeta:** docs/regras-de-negocio.md (RN08a) · etapas 1 a 3 desta fase.
