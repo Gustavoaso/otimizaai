@@ -5,6 +5,15 @@
   "windows": ["main"],
   "permissions": [
     "core:default",
-    "dialog:allow-open"
+    "dialog:allow-open",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        { "url": "https://www.nvidia.com/*" },
+        { "url": "https://www.amd.com/*" },
+        { "url": "https://www.intel.com/*" },
+        { "url": "https://www.realtek.com/*" }
+      ]
+    }
   ]
 }

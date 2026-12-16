@@ -1,6 +1,7 @@
-import { AlertTriangle, Check, Copy, Cpu, Eye, Monitor, RefreshCw, ShieldAlert, ShieldCheck, ShieldQuestionMark } from 'lucide-react'
+import { AlertTriangle, Check, Copy, ExternalLink, Cpu, Eye, Monitor, RefreshCw, ShieldAlert, ShieldCheck, ShieldQuestionMark } from 'lucide-react'
 import { useState } from 'react'
-import { formatarDataDriver, linkSeguro, type DriverVisivel, type LinkOficial } from '../../hooks/drivers'
+import { openUrl } from '@tauri-apps/plugin-opener'
+import { formatarDataDriver, linkSeguro, podeAbrirNoNavegador, type DriverVisivel, type LinkOficial } from '../../hooks/drivers'
 import { useDrivers } from '../../hooks/useDrivers'
 import { Chip } from './Chips'
 import styles from './Otimizacoes.module.css'
@@ -13,9 +14,25 @@ function Assinatura({ assinado }: { assinado: boolean | null }) {
   return <Chip tom="neutro" icone={<ShieldQuestionMark size={12} aria-hidden="true" />}>Não informado</Chip>
 }
 
-/** Sem plugin para abrir endereço externo: mostra o endereço como texto e deixa copiar */
+const FORA_DA_LISTA = 'Este endereço não está na lista de páginas oficiais, então o app não o abre. Use Copiar endereço.'
+const FALHOU_ABRIR = 'Não foi possível abrir o navegador. Use Copiar endereço e cole no navegador.'
+
+/** Mostra o endereço como texto, abre no navegador (só domínio da lista fechada, D-058) e deixa copiar */
 function EnderecoOficial({ link }: { link: LinkOficial }) {
   const [copiado, setCopiado] = useState<'nao' | 'sim' | 'falhou'>('nao')
+  const [aviso, setAviso] = useState<string | null>(null)
+  async function abrir() {
+    setAviso(null)
+    if (!podeAbrirNoNavegador(link.url)) {
+      setAviso(FORA_DA_LISTA)
+      return
+    }
+    try {
+      await openUrl(link.url)
+    } catch {
+      setAviso(FALHOU_ABRIR)
+    }
+  }
   async function copiar() {
     try {
       await navigator.clipboard.writeText(link.url)
@@ -28,6 +45,10 @@ function EnderecoOficial({ link }: { link: LinkOficial }) {
     <div className={styles.enderecoOficial}>
       <span>{link.rotulo}<span className={styles.mono}> · {link.dominio}</span></span>
       <span className={`${styles.mono} ${styles.enderecoTexto}`}>{link.url}</span>
+      <button type="button" className={styles.botao} onClick={abrir}>
+        <ExternalLink size={12} aria-hidden="true" />
+        Abrir no navegador
+      </button>
       <button type="button" className={styles.botao} onClick={copiar}>
         <Copy size={12} aria-hidden="true" />
         Copiar endereço
@@ -36,6 +57,11 @@ function EnderecoOficial({ link }: { link: LinkOficial }) {
         {copiado === 'sim' && 'Copiado'}
         {copiado === 'falhou' && 'Não foi possível copiar. Selecione o endereço acima.'}
       </span>
+      {aviso && (
+        <span role="alert" className={styles.muted}>
+          <AlertTriangle size={12} aria-hidden="true" /> {aviso}
+        </span>
+      )}
     </div>
   )
 }
@@ -124,7 +150,7 @@ export function SecaoDrivers() {
           </tbody>
         </table>
         <p className={styles.muted} style={{ padding: '10px 16px 14px' }}>
-          Copie o endereço e abra no navegador. Confira versão e data lá antes de instalar por conta própria. Leitura sem administrador.
+          O app abre a página oficial no navegador; você baixa e instala por conta própria. Confira versão e data lá antes de instalar por conta própria. Leitura sem administrador.
         </p>
       </>
     )

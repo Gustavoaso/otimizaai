@@ -38,6 +38,19 @@ export function linkSeguro(link: LinkOficial | null): LinkOficial | null {
   return link && link.url.startsWith('https://') ? link : null
 }
 
+/** Os mesmos endereços da permissão `opener:allow-open-url` em src-tauri/capabilities/default.json (D-058) */
+export const HOSTS_OFICIAIS: readonly string[] = ['www.nvidia.com', 'www.amd.com', 'www.intel.com', 'www.realtek.com']
+
+/** Só abre HTTPS, sem usuário, senha ou porta, em um dos domínios da lista fechada. URL inválida não abre */
+export function podeAbrirNoNavegador(url: string): boolean {
+  try {
+    const u = new URL(url)
+    return u.protocol === 'https:' && u.username === '' && u.password === '' && u.port === '' && HOSTS_OFICIAIS.includes(u.hostname)
+  } catch {
+    return false
+  }
+}
+
 const CATEGORIAS: readonly unknown[] = ['video', 'rede', 'audio', 'outro']
 
 function textoOuNulo(v: unknown): boolean {

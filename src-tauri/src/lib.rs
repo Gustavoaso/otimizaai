@@ -214,6 +214,8 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         // Só para o seletor de pasta do Explorar disco (D-038)
         .plugin(tauri_plugin_dialog::init())
+        // Só abrir página oficial de driver no navegador (D-058); o escopo está em capabilities/default.json
+        .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             get_metricas_cpu,
             get_metricas_gpu,

@@ -206,6 +206,31 @@ mod tests {
     }
 
     #[test]
+    fn permissao_de_abrir_url_cobre_so_os_enderecos_da_lista_fechada() {
+        let capacidade: serde_json::Value = serde_json::from_str(include_str!("../../capabilities/default.json")).unwrap();
+        let permissoes = capacidade["permissions"].as_array().unwrap();
+        // Nada de permissão ampla, de abrir caminho local ou de revelar arquivo
+        let texto = capacidade.to_string();
+        assert!(!texto.contains("opener:default"));
+        assert!(!texto.contains("open-path") && !texto.contains("reveal"));
+        let abrir: Vec<_> = permissoes.iter().filter(|p| p["identifier"] == "opener:allow-open-url").collect();
+        assert_eq!(abrir.len(), 1);
+        let mut permitidos: Vec<String> =
+            abrir[0]["allow"].as_array().unwrap().iter().map(|e| e["url"].as_str().unwrap().to_string()).collect();
+        let mut esperados: Vec<String> = LINKS
+            .iter()
+            .map(|f| {
+                let host = f.url.strip_prefix("https://").unwrap().split('/').next().unwrap();
+                assert!(host.ends_with(f.dominio), "{host} fora de {}", f.dominio);
+                format!("https://{host}/*")
+            })
+            .collect();
+        permitidos.sort();
+        esperados.sort();
+        assert_eq!(permitidos, esperados);
+    }
+
+    #[test]
     fn link_so_nas_categorias_de_video_rede_e_audio() {
         assert_eq!(link_oficial(Categoria::Outro, Some("Intel")), None);
     }
