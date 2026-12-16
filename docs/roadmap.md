@@ -3,9 +3,9 @@
 > O que cada fase entrega está em `regras-de-negocio.md` (seção Fases). Aqui ficam a situação e as tarefas de cada fase.
 
 ## Onde parei
-- **Último:** 2026-12-16 · Botão "Abrir no navegador" nos drivers com `tauri-plugin-opener` (0544ac3, D-058); RN24c etapas 1 a 3 feitas; drivers, DNS e pagefile no Windows ainda não conferidos (D-055 a D-057).
+- **Último:** 2026-12-16 · Ping por TCP com consentimento a cada teste (ac13a99, D-060); antes: botão "Abrir no navegador" nos drivers com `tauri-plugin-opener` (0544ac3, D-058); RN24c etapas 1 a 3 feitas; drivers, DNS e pagefile no Windows ainda não conferidos (D-055 a D-057).
 - **Bloqueado:** —
-- **Próximo:** Avançado parte 2 (RN24c, D-053, D-054): quadro aprovado; etapas 1 a 3 feitas; sobra só a conferência numa VM Windows 10/11 (drivers, DNS, pagefile e a abertura real do link).
+- **Próximo:** Fase 2, etapa 3: speed test de download (`reqwest` fixado, aceite da Cloudflare a conferir). Pendente: Avançado parte 2 (RN24c, D-053, D-054): quadro aprovado; etapas 1 a 3 feitas; sobra só a conferência numa VM Windows 10/11 (drivers, DNS, pagefile e a abertura real do link).
 
 ## Fases
 | Fase | Situação | Entrega |
@@ -49,9 +49,11 @@ Feito:
 
 ## Fase 2 · em andamento
 A fazer:
-- Diagnóstico inteligente, benchmarks, speed test com consentimento (RN08), ping/jitter.
+- Speed test com consentimento (RN08a, D-059): `reqwest` fixado, ler Termos da Cloudflare antes, botão e card "Último teste" do mockup A; teste de desmontagem e de `usePing.ts`.
+- Diagnóstico inteligente e benchmarks.
 
 Feito:
+- 2026-12-16 · Ping/jitter por TCP com diálogo de consentimento a cada teste, etapas 1 e 2 (ac13a99, D-059, D-060) · revisor e testador rápido APROVADOS: cargo 468, UI 447, tipos e lint ok. Não testado com o app aberto nem contra a Cloudflare real; sem contagem ao vivo de amostras.
 - 2026-12-12 · tema claro Console com Escuro/Claro/Sistema, guardado no banco (1b54ee3) · revisor e testador rápido APROVADOS: cargo 87, UI 173, tipos e lint ok. Visual não conferido com o app aberto.
 - 2026-12-12 · limiar Crítico editável em Configurações, guardado no banco (bd6f2b0) · revisor e testador rápido APROVADOS: cargo 82, UI 117, tipos e lint ok. Tela não aberta no app.
 
@@ -99,6 +101,7 @@ Mexer só depois da Fase 3 (pedido do dono, 2026-12-12), exceto o logo, que é d
 - [ajuste] Faixas mínimas da RN18 (50% e 60 °C) são inalcançáveis: o Warn fixo (75%, 70 °C) exige Crit maior. Rever faixas ou nota.
 
 ## Esperando você
+- Confirmar (D-060): prazo de 3 s por amostra (até 30 s), foco inicial do diálogo em "Cancelar", texto "10 conexões TCP".
 - [teste] Avançado (0095adf, f6a17c3): numa VM Windows, compilar `windows.rs` e conferir UAC (código 1223), chaves do registro (HAGS, VBS/HVCI, mitigações, telemetria), Desfazer e a tela aberta. Pendente da tela: texto para o estado parcial; risco médio vai direto ao UAC sem caixa extra (decidir).
 - [teste] Etapa 3: abrir Otimizações e Liberar RAM no app (barra de fechamento com a fase "Esperando 3 s", "Ver Dia a dia" no perfil vazio) e compilar/testar no Windows e no Mac os trechos sob `cfg`.
 - Explorar disco (2a41583): conferir com o app aberto (visual, `PROPORCAO_MAPA` do mapa) e `testador-usuario`; clippy não instalado. Sugestões do revisor: raiz que é symlink/junction para nuvem passa pelo filtro (usar `canonicalize`); `iniciar_varredura` troca o resultado antes de a nova começar.

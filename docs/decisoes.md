@@ -362,3 +362,9 @@
 **Decisão:** consentimento a cada teste; destino `speed.cloudflare.com` fixo no Rust; ping por TCP connect com `tokio`; speed test de download com `reqwest` declarado e versão fixada (aceite de uso da Cloudflare a conferir nos Termos antes da etapa 3); mockup do aviso e do resultado antes do código.
 **Descartado:** aceite único em Configurações; ICMP (exige administrador ou crate nova); upload e histórico de testes.
 **Afeta:** docs/regras-de-negocio.md (RN08a) · etapas 1 a 3 desta fase.
+
+## D-060 · 2026-12-16 · agente N2 · premissa
+**Contexto:** ping com consentimento (D-059), etapas 1 e 2.
+**Decisão:** nome resolvido uma vez fora da medição; jitter = média da diferença entre amostras consecutivas que responderam (sem 2 respostas, "—"); prazo de 3 s por amostra; cancelar responde na hora e ignora resposta tardia; foco inicial do diálogo em "Cancelar"; texto "10 conexões TCP" (o mockup dizia 20, corrigido).
+**Descartado:** DNS dentro de cada amostra; jitter 0 para amostra única; reaproveitar o diálogo da Limpeza.
+**Afeta:** ac13a99 · src-tauri/src/rede_ativa/ · src/screens/Detalhe/TestePing.tsx
