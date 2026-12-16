@@ -380,3 +380,9 @@
 **Decisão:** URL `__down?bytes=99999999` e teto de 99.999.999 bytes (a Cloudflare devolve 403 com 100.000.000, conferido por curl em 2026-12-16); 10 s para a resposta começar e 15 s de leitura contados depois dos cabeçalhos; sem contagem ao vivo (a tela mostra "Medindo download… (até 15 s ou 100 MB)"); redirecionamento não é seguido e qualquer 3xx, erro HTTP ou corte no meio vira "indisponível"; o resultado fica só no card, sem sobrescrever o "↓ Download" da faixa; botões de ping e velocidade juntos, um teste por vez. TLS: OpenSSL no Linux, schannel no Windows, Security.framework no macOS (14 crates novas no Cargo.lock, sem rustls). A conferir contra a Cloudflare e no Windows/macOS.
 **Descartado:** evento Tauri de progresso; resultado parcial em conexão cortada; seguir redirecionamentos.
 **Afeta:** 21f8138, 5f13eb9 · src-tauri/src/rede_ativa/download.rs, src/screens/Detalhe/TesteVelocidade.tsx, AGENTS.md, docs/arquitetura.md, RN08a
+
+## D-063 · 2026-12-16 · dono · aprovada
+**Contexto:** Fase 2, diagnóstico inteligente: escolha do escopo.
+**Decisão:** escopo médio, em etapas, com mockup antes: achados explicáveis (evidência, causa provável, recomendação que abre tela existente) sobre o presente, os últimos 5 a 60 min e a tendência de 24 h (agregação no banco). Seção DIAGNÓSTICO na sidebar, uma tela. Só leitura, sem rede, sem IA externa, sem dependência nova. Limiares são premissas revisáveis (marcadas `// PREMISSA:`).
+**Descartado:** só o mínimo; processo de CPU e gargalo de disco/GPU (exige coleta nova, fica para depois).
+**Afeta:** docs/roadmap.md
