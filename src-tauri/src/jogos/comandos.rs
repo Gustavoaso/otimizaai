@@ -59,7 +59,7 @@ pub fn listar_placas() -> Vec<PlacaCatalogo> {
 /// Lê o hardware fora da thread da interface e com prazo; leitura que trava vira "erro de leitura"
 /// na tela (com os requisitos à vista), não uma tela parada
 #[tauri::command]
-pub async fn avaliar_jogo(jogo_id: String, placa_id: Option<String>) -> Result<Avaliacao, String> {
+pub async fn avaliar_jogo(estado: tauri::State<'_, crate::EstadoColeta>, jogo_id: String, placa_id: Option<String>) -> Result<Avaliacao, String> {
     // Valida antes de ler o hardware: id errado não custa uma leitura
     avaliar(&jogo_id, placa_id.as_deref(), &Hardware::nao_lido(""))?;
     let leitura = tauri::async_runtime::spawn_blocking(hardware::ler);
@@ -68,7 +68,11 @@ pub async fn avaliar_jogo(jogo_id: String, placa_id: Option<String>) -> Result<A
         Ok(Err(_)) => Hardware::nao_lido("A leitura parou de forma inesperada."),
         Err(_) => Hardware::nao_lido("A leitura demorou demais e foi cancelada. Pode ser um driver de vídeo travado."),
     };
-    avaliar(&jogo_id, placa_id.as_deref(), &hw)
+    let mut avaliacao = avaliar(&jogo_id, placa_id.as_deref(), &hw)?;
+    // RN25: quem já mediu o jogo vê o erro da estimativa; falha de leitura do banco só esconde a nota
+    let db = estado.db.lock().unwrap_or_else(|e| e.into_inner());
+    avaliacao.medicao_propria = super::armazenamento::medicao_propria(db.conexao(), &jogo_id).ok().flatten();
+    Ok(avaliacao)
 }
 
 /// "windows", "macos" ou "linux": a tela usa para desativar o Benchmark de FPS fora do Windows

@@ -99,3 +99,6 @@
 .botao:hover { background: var(--surface-hover); }
 .pequeno { height: 28px; padding: 0 10px; font-size: 11.5px; border-radius: 8px; }
 .link { background: none; border: 0; padding: 0; color: var(--text-primary); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+
+/* Detalhe técnico do erro de leitura (aparece em "Ver detalhes") */
+.detalhe { flex-basis: 100%; font-family: var(--font-mono); white-space: pre-wrap; }

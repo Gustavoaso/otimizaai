@@ -148,7 +148,7 @@ describe('Vai rodar?: resultados', () => {
     await abrirJogo('Vale das Sombras', { vale: AVALIACAO_ERRO_LEITURA })
     const caixa = await screen.findByRole('alert')
     expect(caixa).toHaveTextContent('Não consegui ler o hardware')
-    expect(caixa).toHaveTextContent('A leitura demorou demais')
+    expect(caixa).toHaveTextContent('Não consegui ler CPU, GPU, VRAM e Disco.')
     expect(screen.getAllByText('Não lido')).toHaveLength(4)
     expect(screen.getByText('16 GB')).toBeInTheDocument()
     expect(screen.getByText(/Nada é estimado no lugar/)).toBeInTheDocument()
@@ -215,5 +215,58 @@ describe('Capa do jogo', () => {
   it('letra inicial de nome vazio ou com espaços', () => {
     expect(letraInicial('  zelda')).toBe('Z')
     expect(letraInicial('')).toBe('?')
+  })
+})
+
+describe('Vai rodar?: itens da parte B (RN25)', () => {
+  beforeEach(() => vi.clearAllMocks())
+  afterEach(cleanup)
+
+  it('marca "Detectado neste PC" só nos jogos instalados', async () => {
+    invokeMock.mockImplementation(responderJogos({}, undefined, ['orbital']))
+    render(<VaiRodar />)
+    const orbital = await screen.findByRole('button', { name: /Orbital Frontier/ })
+    expect(within(orbital).getByText('Detectado neste PC')).toBeInTheDocument()
+    expect(within(screen.getByRole('button', { name: /Vale das Sombras/ })).queryByText('Detectado neste PC')).not.toBeInTheDocument()
+  })
+
+  it('sem resposta da detecção, a lista segue sem o chip', async () => {
+    invokeMock.mockImplementation(async (c: string, a?: unknown) => {
+      if (c === 'get_jogos_detectados') throw 'falhou'
+      return responderJogos()(c, a)
+    })
+    render(<VaiRodar />)
+    await screen.findByRole('button', { name: /Orbital Frontier/ })
+    expect(screen.queryByText('Detectado neste PC')).not.toBeInTheDocument()
+  })
+
+  it('mostra "Ajustes que costumam resolver" e a nota de quem mediu o jogo', async () => {
+    const a = avaliacao(ORBITAL, { ...AVALIACAO_AJUSTES, ajustes: 'Texturas em Médio e sombras em Baixo.', medicao_propria: { media_fps: 52, erro_pct: 5.77 } })
+    await abrirJogo('Orbital Frontier', { orbital: a })
+    expect(await screen.findByText('Ajustes que costumam resolver')).toBeInTheDocument()
+    expect(screen.getByText(/Texturas em Médio e sombras em Baixo\. O app não altera/)).toBeInTheDocument()
+    expect(screen.getByText(/Você mediu este jogo \(RN25\): a estimativa errou 6%\. Veja em Benchmark de FPS/)).toBeInTheDocument()
+  })
+
+  it('medição sem faixa estimada mostra só a média; sem medição não mostra a nota', async () => {
+    await abrirJogo('Orbital Frontier', { orbital: avaliacao(ORBITAL, { medicao_propria: { media_fps: 52.4, erro_pct: null } }) })
+    expect(await screen.findByText(/média de 52 FPS, sem faixa estimada/)).toBeInTheDocument()
+    cleanup()
+    await abrirJogo('Vale das Sombras', { vale: AVALIACAO_RODA })
+    await screen.findByText('Os 6 critérios atendem o recomendado.')
+    expect(screen.queryByText(/Você mediu este jogo/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Ajustes que costumam resolver')).not.toBeInTheDocument()
+  })
+
+  it('"Ver detalhes" do erro de leitura expande e recolhe o texto técnico', async () => {
+    await abrirJogo('Vale das Sombras', { vale: AVALIACAO_ERRO_LEITURA })
+    await screen.findByRole('alert')
+    expect(screen.queryByText('A leitura demorou demais e foi cancelada.')).not.toBeInTheDocument()
+    const botao = screen.getByRole('button', { name: 'Ver detalhes' })
+    expect(botao).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(botao)
+    expect(screen.getByText('A leitura demorou demais e foi cancelada.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Esconder detalhes' }))
+    expect(screen.queryByText('A leitura demorou demais e foi cancelada.')).not.toBeInTheDocument()
   })
 })

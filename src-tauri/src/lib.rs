@@ -196,6 +196,7 @@ pub fn run() {
             app.manage(EstadoLimpeza::default());
             app.manage(EstadoOtimizacoes::default());
             app.manage(EstadoAvancado::default());
+            app.manage(jogos::benchmark::EstadoBenchmark::default());
             app.manage(EstadoColeta::new(Coletor::new(), db));
             // Coleta e gravação rodam aqui, não na UI: o WebView atrasa timers sem foco
             gravacao::iniciar(app.handle().clone());
@@ -230,6 +231,14 @@ pub fn run() {
             jogos::comandos::listar_placas,
             jogos::comandos::avaliar_jogo,
             jogos::comandos::get_plataforma,
+            jogos::benchmark::get_jogos_detectados,
+            jogos::benchmark::get_jogos_benchmark,
+            jogos::benchmark::verificar_presentmon,
+            jogos::benchmark::iniciar_medicao,
+            jogos::benchmark::get_progresso_medicao,
+            jogos::benchmark::cancelar_medicao,
+            jogos::benchmark::get_resultado_benchmark,
+            jogos::benchmark::get_precisao_estimativa,
             limpeza::comandos::gerar_plano_limpeza,
             limpeza::comandos::executar_limpeza,
             limpeza::comandos::desfazer_limpeza,

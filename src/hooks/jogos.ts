@@ -43,6 +43,12 @@ export interface FaixaFps {
   confianca: string
 }
 
+export interface MedicaoPropria {
+  media_fps: number
+  /** Erro da faixa estimada em %; `null` se o jogo não é da lista curada */
+  erro_pct: number | null
+}
+
 export interface Avaliacao {
   jogo: JogoResumo
   veredito: Veredito
@@ -51,6 +57,9 @@ export interface Avaliacao {
   faixa_fps: FaixaFps | null
   placa_informada: boolean
   erro_leitura: string | null
+  erro_detalhe: string | null
+  ajustes: string | null
+  medicao_propria: MedicaoPropria | null
   o_que_mudaria: string | null
   versao_catalogo: string
 }

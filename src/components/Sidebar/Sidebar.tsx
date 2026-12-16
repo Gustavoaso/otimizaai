@@ -98,8 +98,10 @@ function RodapeMetricas() {
   )
 }
 
-// A medição de FPS só existe no Windows (RN26). PREMISSA: a entrada aparece desativada fora do
-// Windows; no Windows ela entra junto com a tela do Benchmark (parte seguinte da etapa 4)
+const ITEM_BENCHMARK: NavItem = { id: 'benchmark', label: 'Benchmark de FPS', icon: <Gauge size={16} strokeWidth={1.5} /> }
+
+// A medição de FPS só existe no Windows (RN26). PREMISSA: fora do Windows a entrada aparece
+// desativada, com o texto "só no Windows"
 function BenchmarkDesativado() {
   return (
     <button className={`${styles.navItem} ${styles.navItemDesativado}`} disabled>
@@ -162,6 +164,7 @@ export function Sidebar({ activeItem, onNavigate }: SidebarProps) {
             onNavigate={onNavigate}
           />
         ))}
+        {plataforma === 'windows' && <NavItemButton item={ITEM_BENCHMARK} active={activeItem === ITEM_BENCHMARK.id} onNavigate={onNavigate} />}
         {plataforma !== null && plataforma !== 'windows' && <BenchmarkDesativado />}
 
         <span className={styles.secaoLabel}>Sistema</span>

@@ -110,8 +110,20 @@ describe('Sidebar: rodapé', () => {
     expect(botao).toHaveTextContent('só no Windows')
   })
 
-  it('no Windows e sem resposta da plataforma não mostra a entrada desativada', async () => {
+  it('no Windows o Benchmark de FPS é uma entrada ativa que navega', async () => {
     invokeMock.mockImplementation(responderComando({ get_plataforma: 'windows' }))
+    const onNavigate = vi.fn()
+    render(<Sidebar activeItem="visao-geral" onNavigate={onNavigate} />)
+    const botao = await screen.findByRole('button', { name: 'Benchmark de FPS' })
+    expect(botao).toBeEnabled()
+    expect(screen.queryByText('só no Windows')).not.toBeInTheDocument()
+    await userEvent.click(botao)
+    expect(onNavigate).toHaveBeenCalledWith('benchmark')
+  })
+
+  it('sem resposta da plataforma não mostra nenhuma entrada do Benchmark', async () => {
+    // Plataforma que nunca responde
+    invokeMock.mockImplementation(() => new Promise(() => {}))
     render(<Sidebar activeItem="visao-geral" onNavigate={vi.fn()} />)
     await screen.findByText('Vai rodar?')
     await act(async () => {})

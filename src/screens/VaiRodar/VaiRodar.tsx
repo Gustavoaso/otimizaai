@@ -1,4 +1,5 @@
-import { CircleHelp, RefreshCw, Search, TriangleAlert } from 'lucide-react'
+import { useState } from 'react'
+import { Check, CircleHelp, Gauge, RefreshCw, Search, SlidersHorizontal, TriangleAlert } from 'lucide-react'
 import { precisaEscolherPlaca, type Avaliacao, type JogoResumo } from '../../hooks/jogos'
 import { useVaiRodar } from '../../hooks/useVaiRodar'
 import { Capa } from './Capa'
@@ -6,7 +7,7 @@ import { EscolherPlaca } from './EscolherPlaca'
 import { TabelaCriterios, Veredicto, Semaforo } from './Resultado'
 import styles from './VaiRodar.module.css'
 
-function LinhaJogo({ jogo, onEscolher }: { jogo: JogoResumo; onEscolher: (j: JogoResumo) => void }) {
+function LinhaJogo({ jogo, detectado, onEscolher }: { jogo: JogoResumo; detectado: boolean; onEscolher: (j: JogoResumo) => void }) {
   return (
     <li>
       <button type="button" className={styles.linhaBotao} onClick={() => onEscolher(jogo)}>
@@ -17,6 +18,12 @@ function LinhaJogo({ jogo, onEscolher }: { jogo: JogoResumo; onEscolher: (j: Jog
             {jogo.genero} · {jogo.ano}
           </span>
         </span>
+        {detectado && (
+          <span className={`${styles.chip} ${styles.chipNeutro}`}>
+            <Check size={12} strokeWidth={2} aria-hidden="true" />
+            Detectado neste PC
+          </span>
+        )}
       </button>
     </li>
   )
@@ -33,6 +40,19 @@ function CabecalhoJogo({ jogo }: { jogo: JogoResumo }) {
         </div>
       </div>
     </div>
+  )
+}
+
+/** Texto técnico do erro: escondido até a pessoa pedir */
+function VerDetalhes({ texto }: { texto: string }) {
+  const [aberto, setAberto] = useState(false)
+  return (
+    <>
+      <button type="button" className={`${styles.botao} ${styles.pequeno}`} aria-expanded={aberto} onClick={() => setAberto(a => !a)}>
+        {aberto ? 'Esconder detalhes' : 'Ver detalhes'}
+      </button>
+      {aberto && <p className={`${styles.muted} ${styles.detalhe}`}>{texto}</p>}
+    </>
   )
 }
 
@@ -71,7 +91,7 @@ export function VaiRodar() {
               <div className={styles.eyebrow}>{buscando ? 'Resultados' : 'Jogos do catálogo'}</div>
               <ul className={styles.lista}>
                 {busca.jogos.map(j => (
-                  <LinhaJogo key={j.id} jogo={j} onEscolher={v.escolherJogo} />
+                  <LinhaJogo key={j.id} jogo={j} detectado={v.detectados.has(j.id)} onEscolher={v.escolherJogo} />
                 ))}
               </ul>
             </>
@@ -89,7 +109,7 @@ export function VaiRodar() {
                   <div className={styles.eyebrow}>Você quis dizer</div>
                   <ul className={`${styles.lista} ${styles.listaLarga}`}>
                     {busca.parecidos.map(j => (
-                      <LinhaJogo key={j.id} jogo={j} onEscolher={v.escolherJogo} />
+                      <LinhaJogo key={j.id} jogo={j} detectado={v.detectados.has(j.id)} onEscolher={v.escolherJogo} />
                     ))}
                   </ul>
                 </>
@@ -157,10 +177,23 @@ function Detalhes({ avaliacao, v }: { avaliacao: Avaliacao; v: ReturnType<typeof
           <div>
             <h2 className={styles.h2}>Não consegui ler o hardware</h2>
             <p className={styles.muted}>{avaliacao.erro_leitura}</p>
-            <button type="button" className={`${styles.botao} ${styles.pequeno}`} onClick={v.tentarDeNovo}>
-              <RefreshCw size={13} aria-hidden="true" />
-              Tentar de novo
-            </button>
+            <div className={styles.acoes}>
+              <button type="button" className={`${styles.botao} ${styles.pequeno}`} onClick={v.tentarDeNovo}>
+                <RefreshCw size={13} aria-hidden="true" />
+                Tentar de novo
+              </button>
+              {avaliacao.erro_detalhe && <VerDetalhes texto={avaliacao.erro_detalhe} />}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {avaliacao.ajustes && (
+        <div className={styles.nota}>
+          <SlidersHorizontal size={14} aria-hidden="true" />
+          <div>
+            <strong>Ajustes que costumam resolver</strong>
+            <div>{avaliacao.ajustes} O app não altera as configurações do jogo.</div>
           </div>
         </div>
       )}
@@ -185,6 +218,19 @@ function Detalhes({ avaliacao, v }: { avaliacao: Avaliacao; v: ReturnType<typeof
         <div className={styles.nota}>
           <CircleHelp size={14} aria-hidden="true" />
           <div>Sem faixa de FPS: este jogo não está na lista curada com medições próprias.</div>
+        </div>
+      )}
+
+      {avaliacao.medicao_propria && (
+        <div className={styles.nota}>
+          <Gauge size={14} aria-hidden="true" />
+          <div>
+            Você mediu este jogo (RN25):{' '}
+            {avaliacao.medicao_propria.erro_pct === null
+              ? `média de ${Math.round(avaliacao.medicao_propria.media_fps)} FPS, sem faixa estimada para comparar.`
+              : `a estimativa errou ${Math.round(avaliacao.medicao_propria.erro_pct)}%.`}{' '}
+            Veja em Benchmark de FPS.
+          </div>
         </div>
       )}
 

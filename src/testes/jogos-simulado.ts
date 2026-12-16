@@ -34,6 +34,9 @@ export function avaliacao(jogo: JogoResumo, trocas: Partial<Avaliacao> = {}): Av
     faixa_fps: null,
     placa_informada: false,
     erro_leitura: null,
+    erro_detalhe: null,
+    ajustes: null,
+    medicao_propria: null,
     o_que_mudaria: null,
     versao_catalogo: '2026.12',
     ...trocas,
@@ -86,7 +89,8 @@ export const AVALIACAO_SEM_GPU = avaliacao(VALE, {
 export const AVALIACAO_ERRO_LEITURA = avaliacao(VALE, {
   veredito: 'nao_sei_avaliar',
   resumo: 'Sem leitura completa de CPU, GPU, VRAM e Disco. Nada é estimado no lugar.',
-  erro_leitura: 'Não consegui ler CPU, GPU, VRAM e Disco. A leitura demorou demais e foi cancelada.',
+  erro_leitura: 'Não consegui ler CPU, GPU, VRAM e Disco.',
+  erro_detalhe: 'A leitura demorou demais e foi cancelada.',
   criterios: [
     c('cpu', 'CPU', null, 'nao_lido'),
     c('gpu', 'GPU', null, 'nao_lido'),
@@ -98,11 +102,16 @@ export const AVALIACAO_ERRO_LEITURA = avaliacao(VALE, {
 })
 
 /** Responde os commands do "Vai rodar?"; `avaliacoes` por id do jogo */
-export function responderJogos(avaliacoes: Record<string, Avaliacao | Error> = {}, busca: (consulta: string) => ResultadoBusca = () => TODOS) {
+export function responderJogos(
+  avaliacoes: Record<string, Avaliacao | Error> = {},
+  busca: (consulta: string) => ResultadoBusca = () => TODOS,
+  detectados: string[] = [],
+) {
   return async (comando: string, argumentos?: unknown): Promise<unknown> => {
     const args = argumentos as Record<string, unknown> | undefined
     if (comando === 'buscar_jogos') return busca(String(args?.consulta ?? ''))
     if (comando === 'listar_placas') return PLACAS
+    if (comando === 'get_jogos_detectados') return detectados
     if (comando === 'avaliar_jogo') {
       const r = avaliacoes[String(args?.jogoId)]
       if (r instanceof Error) throw r.message

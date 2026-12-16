@@ -1,0 +1,3 @@
+O PresentMon.exe fica aqui, mas nao vai para o git. Para obter: scripts/baixar-presentmon.sh
+(ou .ps1), que baixa a versao fixa da pagina oficial da Intel e confere o SHA-256.
+Este arquivo existe para a pasta nao ficar vazia (o Tauri empacota tudo que esta aqui no Windows).

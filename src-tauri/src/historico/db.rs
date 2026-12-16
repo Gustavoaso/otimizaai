@@ -48,6 +48,8 @@ impl Db {
         conn.execute_batch(crate::limpeza::registro::TABELAS)?;
         // Registro das otimizações e do Liberar RAM (RN24a.7)
         conn.execute_batch(crate::otimizacoes::registro::TABELAS)?;
+        // Medições de FPS do Benchmark (RN25)
+        conn.execute_batch(crate::jogos::armazenamento::TABELAS)?;
         Ok(Db { conn })
     }
 

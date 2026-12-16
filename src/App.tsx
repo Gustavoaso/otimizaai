@@ -11,6 +11,7 @@ import { DetalheRede } from './screens/Detalhe/DetalheRede'
 import { ExplorarDisco } from './screens/ExplorarDisco/ExplorarDisco'
 import { Limpeza } from './screens/Limpeza/Limpeza'
 import { VaiRodar } from './screens/VaiRodar/VaiRodar'
+import { Benchmark } from './screens/Benchmark/Benchmark'
 import { Otimizacoes } from './screens/Otimizacoes/Otimizacoes'
 import { LiberarRam } from './screens/Otimizacoes/LiberarRam'
 import { AvisoHistorico } from './components/AvisoHistorico/AvisoHistorico'
@@ -34,10 +35,12 @@ const TITULOS_TELA: Record<string, string> = {
   limpeza: 'Limpeza de disco',
   'explorar-disco': 'Explorar disco',
   'vai-rodar': 'Vai rodar?',
+  benchmark: 'Benchmark de FPS',
   configuracoes: 'Configurações',
 }
 
-const TELAS: Record<string, () => React.JSX.Element> = {
+// Só o Benchmark precisa trocar de tela (links para Otimizações e Vai rodar?)
+const TELAS: Record<string, (props: { onNavegar: (id: string) => void }) => React.JSX.Element> = {
   'visao-geral': Dashboard,
   cpu: DetalheCpu,
   gpu: DetalheGpu,
@@ -49,6 +52,7 @@ const TELAS: Record<string, () => React.JSX.Element> = {
   limpeza: Limpeza,
   'explorar-disco': ExplorarDisco,
   'vai-rodar': VaiRodar,
+  benchmark: Benchmark,
   configuracoes: Configuracoes,
 }
 
@@ -82,7 +86,7 @@ function App() {
             <Cabecalho titulo={titulo} />
             <AvisoHistorico />
             <div className={styles.tela}>
-              <Tela />
+              <Tela onNavegar={setItemAtivo} />
             </div>
           </main>
         </div>

@@ -24,6 +24,7 @@ export function useVaiRodar() {
   const [placaId, setPlacaId] = useState<string | null>(null)
   const [placas, setPlacas] = useState<PlacaCatalogo[] | null>(null)
   const [escolhendoPlaca, setEscolhendoPlaca] = useState(false)
+  const [detectados, setDetectados] = useState<ReadonlySet<string>>(new Set())
   const pedidoBusca = useRef(0)
   const pedidoAvaliacao = useRef(0)
 
@@ -38,6 +39,18 @@ export function useVaiRodar() {
       () => numero === pedidoBusca.current && setErroBusca(true),
     )
   }, [consulta])
+
+  // Jogos instalados neste PC (chip "Detectado neste PC"); sem resposta, a lista segue sem o chip
+  useEffect(() => {
+    let vivo = true
+    invoke<string[]>('get_jogos_detectados').then(
+      ids => vivo && Array.isArray(ids) && setDetectados(new Set(ids)),
+      () => {},
+    )
+    return () => {
+      vivo = false
+    }
+  }, [])
 
   const avaliar = useCallback(async (jogo: JogoResumo, placa: string | null) => {
     const numero = ++pedidoAvaliacao.current
@@ -96,6 +109,7 @@ export function useVaiRodar() {
     consulta,
     setConsulta,
     busca,
+    detectados,
     erroBusca,
     fase,
     escolherJogo,

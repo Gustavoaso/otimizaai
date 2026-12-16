@@ -38,3 +38,6 @@ target/
 .claude/worktrees/
 
 .claude/agents/
+
+# PresentMon baixado por scripts/baixar-presentmon.sh (D-050): nao vai para o git
+src-tauri/recursos/presentmon/*.exe

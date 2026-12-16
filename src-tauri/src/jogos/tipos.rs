@@ -72,6 +72,10 @@ pub struct Jogo {
     pub minimo: Requisitos,
     pub recomendado: Requisitos,
     pub faixa_fps: Option<FaixaFps>,
+    /// Nome do anticheat do jogo: com ele o teste de FPS fica desligado até o jogo ser testado (RN25)
+    pub anticheat: Option<&'static str>,
+    /// "Ajustes que costumam resolver": só para jogo da lista curada, junto com `faixa_fps`
+    pub ajustes: Option<&'static str>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -113,6 +117,14 @@ pub struct Criterio {
     pub resultado: ResultadoCriterio,
 }
 
+/// Medição própria do usuário (RN25) e o erro da estimativa (RN26); só aparece se ele mediu o jogo
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct MedicaoPropria {
+    pub media_fps: f64,
+    /// Erro da faixa estimada em % (`None` se o jogo não é da lista curada)
+    pub erro_pct: Option<f64>,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct Avaliacao {
     pub jogo: JogoResumo,
@@ -125,6 +137,12 @@ pub struct Avaliacao {
     pub placa_informada: bool,
     /// Preenchido quando algum critério não pôde ser lido
     pub erro_leitura: Option<String>,
+    /// Texto técnico do erro de leitura, que a tela mostra só em "Ver detalhes"
+    pub erro_detalhe: Option<String>,
+    /// "Ajustes que costumam resolver": só jogo da lista curada e com veredito diferente de "roda"
+    pub ajustes: Option<String>,
+    /// Preenchido pelo command, que lê o banco; a regra pura deixa `None`
+    pub medicao_propria: Option<MedicaoPropria>,
     /// O que mudaria o resultado, só quando provavelmente não roda
     pub o_que_mudaria: Option<String>,
     pub versao_catalogo: &'static str,

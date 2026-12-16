@@ -19,6 +19,7 @@ src-tauri/src/
   historico/         db.rs = SQLite; gravacao.rs = tarefa de coleta, gravação e purga
   health.rs          cálculo do Health Score
   jogos/             Vai rodar? (RN26): niveis (tabela CPU/GPU), catalogo (jogos), comparar (semáforo, puro), hardware (leitura: sysinfo, WMI no Windows), comandos
+  jogos/ (RN25)      benchmark (commands e medição), presentmon (checksum SHA-256 e argumentos fixos), medicao (CSV, média, 1% low), armazenamento (tabela medicoes_fps, precisão real), instalados (Steam), sha256; PresentMon vem de scripts/baixar-presentmon.sh/.ps1 e entra no instalador só no Windows (tauri.windows.conf.json)
   tema.rs            escolha de tema (RN19): Escuro, Claro ou Sistema, guardada na tabela `configuracao`
   lib.rs             estado compartilhado e commands Tauri
 scripts/instancia-teste.sh   sobe/derruba instância de teste com fixtures

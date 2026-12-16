@@ -283,13 +283,13 @@ pub fn avaliar(jogo: &Jogo, hw: &Hardware, informada: Option<&Placa>) -> Avaliac
         (Veredito::Roda, format!("Os {} critérios atendem o recomendado.", criterios.len()))
     };
 
-    let erro_leitura = (!nao_lidos.is_empty()).then(|| {
-        let base = format!("Não consegui ler {}.", rotulos(&nao_lidos));
-        match &hw.detalhe_erro {
-            Some(d) => format!("{base} {d}"),
-            None => base,
-        }
-    });
+    let erro_leitura = (!nao_lidos.is_empty()).then(|| format!("Não consegui ler {}.", rotulos(&nao_lidos)));
+    let erro_detalhe = erro_leitura.as_ref().and(hw.detalhe_erro.clone());
+    // Sem leitura completa não há estimativa nem ajuste; com tudo no recomendado não há o que ajustar
+    let ajustes = jogo
+        .ajustes
+        .filter(|_| matches!(veredito, Veredito::RodaComAjustes | Veredito::ProvavelmenteNaoRoda))
+        .map(String::from);
     let o_que_mudaria = (veredito == Veredito::ProvavelmenteNaoRoda).then(|| {
         let itens: Vec<&str> = abaixo.iter().map(|c| remedio(c.id)).collect();
         format!("O que mudaria o resultado: {}.", lista_pt(&itens))
@@ -304,6 +304,9 @@ pub fn avaliar(jogo: &Jogo, hw: &Hardware, informada: Option<&Placa>) -> Avaliac
         faixa_fps: jogo.faixa_fps.filter(|_| veredito != Veredito::NaoSeiAvaliar),
         placa_informada: informada.is_some(),
         erro_leitura,
+        erro_detalhe,
+        ajustes,
+        medicao_propria: None,
         o_que_mudaria,
         versao_catalogo: VERSAO_CATALOGO,
     }
@@ -324,6 +327,8 @@ mod tests {
             minimo: Requisitos { cpu: "Core i5-8400", gpu: "GTX 1060 6GB", vram_gb: 4, ram_gb: 8, disco_gb: 60, ssd: false, so: SoMinimo::Win10 },
             recomendado: Requisitos { cpu: "Ryzen 5 3600", gpu: "RTX 2060", vram_gb: 6, ram_gb: 16, disco_gb: 60, ssd: true, so: SoMinimo::Win10 },
             faixa_fps: None,
+            anticheat: None,
+            ajustes: None,
         }
     }
 
@@ -474,8 +479,8 @@ mod tests {
         assert_eq!(a.veredito, Veredito::NaoSeiAvaliar);
         assert!(a.criterios.iter().all(|c| c.resultado == ResultadoCriterio::NaoLido && c.seu_pc.is_none()));
         let erro = a.erro_leitura.expect("erro de leitura");
-        assert!(erro.starts_with("Não consegui ler CPU, GPU, VRAM, RAM, Disco e SO."), "{erro}");
-        assert!(erro.ends_with("A leitura expirou."));
+        assert_eq!(erro, "Não consegui ler CPU, GPU, VRAM, RAM, Disco e SO.");
+        assert_eq!(a.erro_detalhe.as_deref(), Some("A leitura expirou."));
         // Leitura parcial: o que deu para ler continua à vista, e o resto trava o veredito
         let mut hw = pc_bom();
         hw.disco = None;
@@ -484,7 +489,7 @@ mod tests {
         assert_eq!(a.veredito, Veredito::NaoSeiAvaliar);
         assert_eq!(resultado(&a, "ram"), ResultadoCriterio::AbaixoMinimo);
         assert_eq!(resultado(&a, "disco"), ResultadoCriterio::NaoLido);
-        assert!(a.erro_leitura.unwrap().starts_with("Não consegui ler Disco."));
+        assert_eq!(a.erro_leitura.unwrap(), "Não consegui ler Disco.");
     }
 
     #[test]

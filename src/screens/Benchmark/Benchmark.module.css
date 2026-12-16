@@ -1,0 +1,57 @@
+/* Benchmark de FPS (RN25): quadro aprovado em docs/mockups/etapa4-vai-rodar-benchmark-2026-12-14.html.
+   O resto (card, botão, chip, nota) vem de ../VaiRodar/VaiRodar.module.css */
+.cabecalhoLista { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.linhaJogo { display: flex; align-items: center; gap: 12px; padding: 10px 6px; }
+.linhaJogo + .linhaJogo { border-top: 1px solid var(--divider); }
+.textoJogo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.lojaChip { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-secondary); border: 1px solid var(--border); border-radius: 8px; padding: 3px 8px; white-space: nowrap; }
+.desligado { opacity: 0.85; }
+.botaoDesligado { cursor: not-allowed; color: var(--text-secondary); border-style: dashed; }
+.botaoPrimario { background: var(--accent); border-color: var(--accent); color: #05080f; }
+.botaoPrimario:hover { background: var(--accent); filter: brightness(0.95); }
+.botaoPrimario:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Passos: Preparar, Medir, Resultado */
+.passos { display: flex; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.passo { flex: 1; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); color: var(--text-secondary); font-size: 12px; font-weight: 600; }
+.passoAtual { border-color: var(--accent-text); color: var(--text-primary); }
+.passoFeito { color: var(--text-primary); }
+.numero { width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--control-border); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-family: var(--font-mono); }
+
+.instrucoes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.instrucoes li { display: flex; gap: 10px; align-items: flex-start; }
+.instrucoes strong { display: block; font-size: 13px; }
+
+.progresso { height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
+.progressoPreenchido { height: 100%; background: var(--accent-text); transition: width 0.3s linear; }
+.numeros { display: flex; gap: 32px; }
+.numero2 { font-family: var(--font-mono); font-size: 22px; font-weight: 500; }
+.girando { animation: gira 1.2s linear infinite; }
+@keyframes gira { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .girando { animation: none; } .progressoPreenchido { transition: none; } }
+
+/* Resultado antes x depois */
+.metricas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.metrica { border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+.valores { display: flex; align-items: baseline; gap: 8px; font-family: var(--font-mono); }
+.antes { text-decoration: line-through; color: var(--text-secondary); font-size: 14px; }
+.depois { font-size: 24px; font-weight: 500; }
+.unidade { font-size: 11px; color: var(--text-secondary); }
+.grafico { width: 100%; height: 120px; }
+.legendaGrafico { display: flex; gap: 16px; flex-wrap: wrap; font-size: 11.5px; color: var(--text-secondary); align-items: center; }
+.traco { display: inline-block; width: 22px; height: 0; border-top: 2px solid var(--text-secondary); vertical-align: middle; margin-right: 6px; }
+.tracoTracejado { border-top-style: dashed; }
+.tracoCheio { border-top-color: var(--text-primary); }
+
+/* Precisão da estimativa */
+.resumo { display: flex; gap: 32px; flex-wrap: wrap; }
+.tabelaPrec { width: 100%; border-collapse: collapse; }
+.tabelaPrec th { font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-secondary); text-align: left; padding: 0 8px 8px; border-bottom: 1px solid var(--divider); }
+.tabelaPrec td { padding: 9px 8px; border-bottom: 1px solid var(--divider); font-size: 12.5px; }
+.tabelaPrec tbody tr:last-child td { border-bottom: 0; }
+.mono { font-family: var(--font-mono); }
+
+.caixaAviso { border: 1px solid var(--warn); background: var(--warn-bg); border-radius: 12px; padding: 14px 16px; display: flex; gap: 12px; align-items: flex-start; }
+.caixaAviso svg { color: var(--warn); flex-shrink: 0; margin-top: 1px; }
+.caixaAviso .botao, .caixaAviso .acoes { margin-top: 8px; }
+.detalheTecnico { margin-top: 8px; font-family: var(--font-mono); font-size: 11.5px; color: var(--text-secondary); white-space: pre-wrap; }

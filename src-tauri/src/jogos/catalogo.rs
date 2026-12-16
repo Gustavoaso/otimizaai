@@ -16,31 +16,38 @@ const fn req(cpu: &'static str, gpu: &'static str, vram_gb: u32, ram_gb: u32, di
 }
 
 const fn jogo(id: &'static str, nome: &'static str, steam: u32, genero: &'static str, ano: u16, minimo: Requisitos, recomendado: Requisitos) -> Jogo {
-    Jogo { id, nome, steam_app_id: Some(steam), genero, ano, minimo, recomendado, faixa_fps: None }
+    Jogo { id, nome, steam_app_id: Some(steam), genero, ano, minimo, recomendado, faixa_fps: None, anticheat: None, ajustes: None }
 }
 
+/// Marca o jogo com o anticheat que ele usa (RN25: o teste de FPS fica desligado)
+const fn com_anticheat(j: Jogo, anticheat: &'static str) -> Jogo {
+    Jogo { anticheat: Some(anticheat), ..j }
+}
+
+// PREMISSA: anticheats de memória, a conferir na página de cada jogo. Na dúvida o jogo entra na
+// lista, porque o erro mais seguro é desligar o teste de um jogo sem anticheat do que medir um com
 pub const JOGOS: &[Jogo] = &[
     jogo("cyberpunk-2077", "Cyberpunk 2077", 1_091_500, "Ação e RPG", 2020,
         req("Core i7-6700 ou Ryzen 5 1600", "GTX 1060 6GB ou RX 580 8GB", 6, 12, 70, true),
         req("Core i7-12700 ou Ryzen 7 7800X3D", "RTX 2060 Super ou RX 5700 XT", 8, 16, 70, true)),
-    jogo("elden-ring", "Elden Ring", 1_245_620, "Ação e RPG", 2022,
+    com_anticheat(jogo("elden-ring", "Elden Ring", 1_245_620, "Ação e RPG", 2022,
         req("Core i5-8400 ou Ryzen 3 3300X", "GTX 1060 3GB ou RX 580 4GB", 3, 12, 60, false),
-        req("Core i7-8700K ou Ryzen 5 3600X", "GTX 1070 8GB ou RX Vega 56 8GB", 8, 16, 60, false)),
+        req("Core i7-8700K ou Ryzen 5 3600X", "GTX 1070 8GB ou RX Vega 56 8GB", 8, 16, 60, false)), "Easy Anti-Cheat"),
     jogo("baldurs-gate-3", "Baldur's Gate 3", 1_086_940, "RPG", 2023,
         req("Core i5-4690 ou FX-4350", "GTX 970 ou RX 480 4GB", 4, 8, 150, false),
         req("Core i7-8700K ou Ryzen 5 3600", "RTX 2060 Super ou RX 5700 XT 8GB", 8, 16, 150, true)),
     jogo("red-dead-redemption-2", "Red Dead Redemption 2", 1_174_180, "Ação e aventura", 2019,
         req("Core i5-2500K ou FX-6300", "GTX 770 2GB ou R9 280 3GB", 2, 8, 150, false),
         req("Core i7-4770K ou Ryzen 5 1500X", "GTX 1060 6GB ou RX 480 4GB", 4, 12, 150, false)),
-    jogo("gta-v", "Grand Theft Auto V", 271_590, "Ação", 2015,
+    com_anticheat(jogo("gta-v", "Grand Theft Auto V", 271_590, "Ação", 2015,
         req("Core 2 Quad Q6600 ou Phenom 9850", "GTX 660 2GB ou HD 7870 2GB", 2, 4, 105, false),
-        req("Core i5-3470 ou FX-8350", "GTX 660 2GB ou HD 7870 2GB", 2, 8, 105, false)),
+        req("Core i5-3470 ou FX-8350", "GTX 660 2GB ou HD 7870 2GB", 2, 8, 105, false)), "BattlEye"),
     jogo("hogwarts-legacy", "Hogwarts Legacy", 990_080, "Ação e RPG", 2023,
         req("Core i5-6600 ou Ryzen 5 1400", "GTX 960 4GB ou RX 470 4GB", 4, 16, 85, true),
         req("Core i7-8700 ou Ryzen 5 3600", "GTX 1080 Ti ou RX 5700 XT", 8, 16, 85, true)),
-    jogo("helldivers-2", "Helldivers 2", 553_850, "Tiro cooperativo", 2024,
+    com_anticheat(jogo("helldivers-2", "Helldivers 2", 553_850, "Tiro cooperativo", 2024,
         req("Core i7-4790K ou Ryzen 5 1500X", "GTX 1050 Ti ou RX 470", 4, 16, 100, true),
-        req("Core i7-9700K ou Ryzen 7 3700X", "RTX 2060 ou RX 6600 XT", 8, 16, 100, true)),
+        req("Core i7-9700K ou Ryzen 7 3700X", "RTX 2060 ou RX 6600 XT", 8, 16, 100, true)), "nProtect GameGuard"),
     jogo("forza-horizon-5", "Forza Horizon 5", 1_551_360, "Corrida", 2021,
         req("Core i5-4460 ou Ryzen 3 1200", "GTX 970 ou RX 470", 2, 8, 110, false),
         req("Core i5-8400 ou Ryzen 5 1500X", "GTX 1070 ou RX 590", 4, 16, 110, false)),
@@ -144,6 +151,19 @@ mod tests {
         assert!(JOGOS.iter().all(|j| j.steam_app_id.is_some_and(|n| n > 0)));
         // A lista curada de faixas começa vazia: sem medição própria não há faixa
         assert!(JOGOS.iter().all(|j| j.faixa_fps.is_none()));
+    }
+
+    #[test]
+    fn ajustes_so_existem_em_jogo_da_lista_curada() {
+        assert!(JOGOS.iter().all(|j| j.ajustes.is_none() || j.faixa_fps.is_some()));
+    }
+
+    #[test]
+    fn jogos_com_anticheat_ficam_com_o_teste_desligado() {
+        let com: Vec<&str> = JOGOS.iter().filter(|j| j.anticheat.is_some()).map(|j| j.id).collect();
+        assert_eq!(com, ["elden-ring", "gta-v", "helldivers-2"]);
+        assert_eq!(jogo_por_id("elden-ring").unwrap().anticheat, Some("Easy Anti-Cheat"));
+        assert!(jogo_por_id("cyberpunk-2077").unwrap().anticheat.is_none());
     }
 
     #[test]
