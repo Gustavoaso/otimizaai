@@ -338,3 +338,9 @@
 **Decisão:** o endereço oficial aparece como texto selecionável com o domínio e botão "Copiar endereço", sem abrir o navegador; `tauri-plugin-opener` (dependência nova) fica para o dono decidir. Leitura pelo WMI `Win32_PnPSignedDriver` (categorias DISPLAY, NET, MEDIA, a conferir no Windows); lista com vídeo, rede, áudio e qualquer driver não assinado, teto de 200 linhas; assinatura não informada aparece como "Não informado", não "Não assinado".
 **Descartado:** `<a target="_blank">`; ampliar `get_avancado` com drivers.
 **Afeta:** 7841a65, 9dbb05e · src-tauri/src/drivers/, src/screens/Otimizacoes/SecaoDrivers.tsx
+
+## D-056 · 2026-12-16 · agente N2 · premissa
+**Contexto:** etapa 2 da RN24c, DNS com "Manter ou voltar" em 60 s (D-053, D-054).
+**Decisão:** módulo `src-tauri/src/dns/`; só IPv4 (1 a 4 endereços), adaptador com DNS manual fora disso fica sem botão e com o motivo; Google 8.8.8.8 e 8.8.4.4, Cloudflare 1.1.1.1 e 1.0.0.1; adaptador elegível = físico, conectado, Ethernet ou Wi-Fi; app e processo elevado conversam por arquivos na pasta temporária (sem crate nova), "Voltar" vence "Manter"; sessão única própria em vez da trava global; `trocar_dns` devolve na hora e a tela relê `get_dns` a cada 1 s durante a contagem; "Manter" só vale se a releitura confirmar. Tudo a conferir em VM Windows (`// PREMISSA:` no código).
+**Descartado:** pipe nomeado (exigiria crate); trava global das otimizações; command bloqueante por 60 s; ping para testar a rede (RN08).
+**Afeta:** dff14bf · src-tauri/src/dns/, src/screens/Otimizacoes/SecaoDns.tsx, docs/arquitetura.md
