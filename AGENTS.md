@@ -46,6 +46,7 @@ Nenhuma dependência fora desta lista e do `docs/arquitetura.md` sem aprovação
 ## Forma de trabalhar
 
 - Código Rust: `src-tauri/src/` organizado por módulo (coleta, histórico, ipc, plataforma).
+- Command Tauri async que checa estado e faz `await` antes de gravá-lo verifica e grava sob o mesmo lock (sem `await` entre os dois).
 - Código UI: `src/` em `components/`, `screens/`, `hooks/`, `tokens/` (ver `docs/arquitetura.md`).
 - Telas seguem `docs/visual.md` + tokens em `src/tokens/theme.ts`.
 - Um commit por tarefa no `dev`.

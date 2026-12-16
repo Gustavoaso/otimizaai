@@ -95,7 +95,7 @@ export function Benchmark({ onNavegar }: Props) {
 
         {b.presentmon && b.presentmon.situacao !== 'ok' && tela.tipo === 'lista' && <ErroPresentMon situacao={b.presentmon.situacao} onVerificar={() => void b.recarregar()} />}
 
-        {tela.tipo === 'guia' && <Preparar jogo={tela.jogo} momento={tela.momento} erro={tela.erro} onIniciar={() => void b.iniciar(tela.jogo, tela.momento)} onCancelar={b.voltar} />}
+        {tela.tipo === 'guia' && <Preparar jogo={tela.jogo} momento={tela.momento} erro={tela.erro} iniciando={b.iniciando} onIniciar={() => void b.iniciar(tela.jogo, tela.momento)} onCancelar={b.voltar} />}
         {tela.tipo === 'medindo' && <Medindo tela={tela} onParar={() => void b.cancelar()} />}
         {tela.tipo === 'salvo' && <AntesSalvo medicao={tela.medicao} onOtimizacoes={() => onNavegar?.('otimizacoes')} onMedirDepois={() => b.abrirGuia(tela.jogo, 'depois')} />}
         {tela.tipo === 'interrompida' && (

@@ -150,6 +150,24 @@ describe('Benchmark de FPS: medição guiada', () => {
     expect(await screen.findByRole('progressbar', { name: 'Progresso da medição' })).toBeInTheDocument()
   })
 
+  it('enquanto o pedido de início está pendente o botão fica desligado e o clique duplo manda um só', async () => {
+    simular()
+    const base = invokeMock.getMockImplementation()!
+    let liberar: () => void = () => {}
+    invokeMock.mockImplementation(async (cmd: string, a?: Record<string, unknown>) => {
+      if (cmd === 'iniciar_medicao') await new Promise<void>(r => { liberar = r })
+      return base(cmd, a)
+    })
+    render(<Benchmark onNavegar={navegar} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Medir Orbital Frontier' }))
+    const botao = screen.getByRole('button', { name: 'Iniciar medição' })
+    await userEvent.click(botao)
+    expect(botao).toBeDisabled()
+    await userEvent.click(botao)
+    expect(invokeMock.mock.calls.filter(([c]) => c === 'iniciar_medicao')).toHaveLength(1)
+    await act(async () => liberar())
+  })
+
   it('recusa do backend (jogo fechado) aparece no guia sem sair dele', async () => {
     await abrirGuia({ iniciar: 'Não achei o jogo aberto. Abra o jogo e volte.' })
     await userEvent.click(screen.getByRole('button', { name: 'Iniciar medição' }))

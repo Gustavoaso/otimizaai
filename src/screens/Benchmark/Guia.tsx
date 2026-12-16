@@ -38,7 +38,7 @@ const TITULO_MOMENTO: Record<Momento, string> = {
 }
 
 /** Estado 2: instruções e o botão que dá o consentimento */
-export function Preparar({ jogo, momento, erro, onIniciar, onCancelar }: { jogo: JogoBenchmark; momento: Momento; erro: string | null; onIniciar: () => void; onCancelar: () => void }) {
+export function Preparar({ jogo, momento, erro, iniciando, onIniciar, onCancelar }: { jogo: JogoBenchmark; momento: Momento; erro: string | null; iniciando: boolean; onIniciar: () => void; onCancelar: () => void }) {
   return (
     <section className={base.card} aria-label="Medição guiada">
       <Passos atual="preparar" />
@@ -80,7 +80,7 @@ export function Preparar({ jogo, momento, erro, onIniciar, onCancelar }: { jogo:
       )}
       <p className={base.muted}>Ao iniciar, você autoriza o app a ler só os tempos de cada quadro do jogo (PresentMon) por 60 s. Nada é enviado.</p>
       <div className={base.acoes}>
-        <button type="button" className={`${base.botao} ${styles.botaoPrimario}`} onClick={onIniciar}>
+        <button type="button" className={`${base.botao} ${styles.botaoPrimario}`} disabled={iniciando} onClick={onIniciar}>
           Iniciar medição
         </button>
         <button type="button" className={base.botao} onClick={onCancelar}>

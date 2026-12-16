@@ -25,6 +25,8 @@ const TOLERANCIA_S: f64 = 2.0;
 /// Se o PresentMon sai antes disto, ele nem chegou a medir (ex.: sem permissão)
 const FALHA_NA_PARTIDA_S: f64 = 5.0;
 
+const JA_EM_ANDAMENTO: &str = "Já há uma medição em andamento.";
+
 fn exigir_windows() -> Result<(), String> {
     if cfg!(windows) { Ok(()) } else { Err(INDISPONIVEL.into()) }
 }
@@ -179,6 +181,17 @@ pub struct EstadoBenchmark {
     interno: Mutex<Interno>,
 }
 
+/// Guarda a sessão nova só se não houver outra. Se houver, devolve a nova para quem chamou encerrá-la:
+/// um `Child` descartado sem `kill` deixaria um PresentMon órfão gravando no mesmo CSV
+fn instalar_sessao(interno: &mut Interno, nova: Sessao) -> Result<(), Sessao> {
+    if interno.sessao.is_some() {
+        return Err(nova);
+    }
+    interno.fim = None;
+    interno.sessao = Some(nova);
+    Ok(())
+}
+
 fn agora() -> i64 {
     crate::limpeza::comandos::agora()
 }
@@ -189,22 +202,26 @@ fn avancar(interno: &mut Interno, db: &Mutex<crate::historico::db::Db>) -> Progr
     };
     let status = s.filho.try_wait().unwrap_or(None);
     let decorrido = s.inicio.elapsed().as_secs_f64();
-    let csv = std::fs::read_to_string(&s.csv).unwrap_or_default();
     match classificar(status.is_some(), decorrido, presentmon::DURACAO_S) {
-        Fim::Medindo => Progresso::Medindo {
+        Fim::Medindo => {
+            let csv = std::fs::read_to_string(&s.csv).unwrap_or_default();
+            Progresso::Medindo {
             jogo_id: s.jogo.id.into(),
             momento: s.momento,
             decorrido_s: decorrido as u32,
             duracao_s: presentmon::DURACAO_S,
             quadros: medicao::tempos_de_quadro(&csv).map_or(0, |t| t.len() as u32),
             fps_agora: medicao::fps_agora(&csv),
-        },
+            }
+        }
         fim => {
             let mut s = interno.sessao.take().expect("sessão presente");
             if status.is_none() {
                 let _ = s.filho.kill();
                 let _ = s.filho.wait();
             }
+            // Lê o CSV só depois de o PresentMon parar de escrever
+            let csv = std::fs::read_to_string(&s.csv).unwrap_or_default();
             let _ = std::fs::remove_file(&s.csv);
             let resultado = match fim {
                 Fim::Concluida => concluir(travar(db).conexao(), s.jogo, s.momento, &csv, agora())
@@ -259,15 +276,11 @@ pub async fn iniciar_medicao(
 ) -> Result<(), String> {
     exigir_windows()?;
     let (jogo, momento) = validar_inicio(&jogo_id, &momento, consentimento)?;
+    // Falha rápida; a checagem que vale é a de baixo, feita sob o mesmo lock da gravação
     if travar(&estado.interno).sessao.is_some() {
-        return Err("Já há uma medição em andamento.".into());
+        return Err(JA_EM_ANDAMENTO.into());
     }
     let pasta = app.path().resource_dir().map_err(|_| "Não foi possível achar a pasta do app.".to_string())?;
-    let exe = match presentmon::localizar(&pasta) {
-        (presentmon::Situacao::Ok, Some(exe)) => exe,
-        (presentmon::Situacao::Ausente, _) => return Err("PresentMon não encontrado na pasta do app.".into()),
-        _ => return Err("O PresentMon da pasta do app não é o esperado (checksum diferente). Reinstale o app.".into()),
-    };
     let (inst, procs) = tauri::async_runtime::spawn_blocking(|| (detectar_instalados(), caminhos_dos_processos()))
         .await
         .map_err(|_| "A leitura dos processos parou de forma inesperada.".to_string())?;
@@ -277,6 +290,17 @@ pub async fn iniciar_medicao(
         return Err("Não achei o jogo aberto. Abra o jogo e volte para iniciar a medição.".into());
     }
     let csv = std::env::temp_dir().join(format!("otimizaai-presentmon-{}.csv", std::process::id()));
+    // Daqui até gravar a sessão não há `await`: verificar, conferir o hash, iniciar e guardar sob o mesmo lock
+    let mut interno = travar(&estado.interno);
+    if interno.sessao.is_some() {
+        return Err(JA_EM_ANDAMENTO.into());
+    }
+    // Hash conferido logo antes de executar, depois da varredura (que pode demorar)
+    let exe = match presentmon::localizar(&pasta) {
+        (presentmon::Situacao::Ok, Some(exe)) => exe,
+        (presentmon::Situacao::Ausente, _) => return Err("PresentMon não encontrado na pasta do app.".into()),
+        _ => return Err("O PresentMon da pasta do app não é o esperado (checksum diferente). Reinstale o app.".into()),
+    };
     let _ = std::fs::remove_file(&csv);
     let mut cmd = Command::new(&exe);
     cmd.args(presentmon::argumentos(&executaveis, &csv, presentmon::DURACAO_S)).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
@@ -287,9 +311,11 @@ pub async fn iniciar_medicao(
         cmd.creation_flags(0x0800_0000);
     }
     let filho = cmd.spawn().map_err(|e| format!("Não foi possível iniciar o PresentMon: {e}"))?;
-    let mut interno = travar(&estado.interno);
-    interno.fim = None;
-    interno.sessao = Some(Sessao { filho, jogo, momento, inicio: Instant::now(), csv });
+    if let Err(mut sobra) = instalar_sessao(&mut interno, Sessao { filho, jogo, momento, inicio: Instant::now(), csv }) {
+        let _ = sobra.filho.kill();
+        let _ = sobra.filho.wait();
+        return Err(JA_EM_ANDAMENTO.into());
+    }
     Ok(())
 }
 
@@ -425,6 +451,29 @@ mod tests {
     fn medicao_ficticia(media: f64) -> Medicao {
         let e = medicao::Estatisticas { quadros: 100, media_fps: media, low1_fps: 30.0, frame_time_ms: 20.0, p95_ms: 25.0, p99_ms: 30.0, serie_ms: vec![20.0] };
         Medicao::nova("cyberpunk-2077", Momento::Antes, 5, 60, &e, None)
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn segunda_sessao_nao_sobrescreve_a_primeira_e_e_devolvida_para_encerrar() {
+        let sessao = |id: &str| Sessao {
+            filho: Command::new("sleep").arg("30").spawn().unwrap(),
+            jogo: catalogo::jogo_por_id(id).unwrap(),
+            momento: Momento::Antes,
+            inicio: Instant::now(),
+            csv: PathBuf::from("/tmp/nao-usado.csv"),
+        };
+        let mut interno = Interno::default();
+        assert!(instalar_sessao(&mut interno, sessao("cyberpunk-2077")).is_ok());
+        let mut sobra = instalar_sessao(&mut interno, sessao("baldurs-gate-3")).err().expect("recusada");
+        // A primeira segue guardada; a segunda volta inteira, para o chamador matar o processo
+        assert_eq!(interno.sessao.as_ref().unwrap().jogo.id, "cyberpunk-2077");
+        assert_eq!(sobra.jogo.id, "baldurs-gate-3");
+        assert!(sobra.filho.kill().is_ok());
+        let _ = sobra.filho.wait();
+        let mut primeira = interno.sessao.take().unwrap();
+        let _ = primeira.filho.kill();
+        let _ = primeira.filho.wait();
     }
 
     #[test]

@@ -43,6 +43,7 @@ export function useBenchmark(ativo: boolean) {
   const [jogos, setJogos] = useState<JogoBenchmark[]>([])
   const [presentmon, setPresentmon] = useState<StatusPresentMon | null>(null)
   const [precisao, setPrecisao] = useState<Precisao | null>(null)
+  const [iniciando, setIniciando] = useState(false)
   const [erroLista, setErroLista] = useState<string | null>(null)
   const jogosRef = useRef<JogoBenchmark[]>([])
 
@@ -146,11 +147,15 @@ export function useBenchmark(ativo: boolean) {
 
   // Clicar em "Iniciar medição" é o consentimento explícito (RN08): o texto ao lado diz o que é lido
   const iniciar = useCallback(async (jogo: JogoBenchmark, momento: Momento) => {
+    // Clique duplo não pode mandar dois pedidos: o botão fica desligado até o command responder
+    setIniciando(true)
     try {
       await invoke('iniciar_medicao', { jogoId: jogo.id, momento, consentimento: true })
       setTela({ tipo: 'medindo', jogo, momento, progresso: null })
     } catch (erro) {
       setTela({ tipo: 'guia', jogo, momento, erro: texto(erro, 'Não foi possível iniciar a medição.') })
+    } finally {
+      setIniciando(false)
     }
   }, [])
 
@@ -164,5 +169,5 @@ export function useBenchmark(ativo: boolean) {
 
   const voltar = useCallback(() => setTela({ tipo: 'lista' }), [])
 
-  return { tela, jogos, presentmon, precisao, erroLista, recarregar, abrirGuia, verResultado, iniciar, cancelar, voltar }
+  return { tela, iniciando, jogos, presentmon, precisao, erroLista, recarregar, abrirGuia, verResultado, iniciar, cancelar, voltar }
 }
