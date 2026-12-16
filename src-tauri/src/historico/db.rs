@@ -12,6 +12,30 @@ pub struct PontoHistorico {
     pub valor: f64,
 }
 
+/// Resumo de uma hora cheia (fuso local) do histórico
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct HoraHistorico {
+    pub hora: i64, // Unix timestamp (segundos) do início da hora
+    pub media: f64,
+    pub maximo: f64,
+    pub amostras: i64,
+    pub incompleta: bool,
+}
+
+/// Tipos que a gravação escreve em `metricas` (lista fechada para o command de horas)
+pub const TIPOS_HISTORICO: [&str; 8] = [
+    "cpu_uso",
+    "cpu_temp",
+    "gpu_uso",
+    "gpu_temp",
+    "ram_uso",
+    "disco_uso",
+    "rede_down_mbps",
+    "rede_up_mbps",
+];
+
+const JANELA_HORAS_SEGUNDOS: i64 = 24 * 3600;
+
 impl Db {
     pub fn abrir(caminho: &Path) -> Result<Self> {
         // O SQLite cria o arquivo, mas não a pasta; na primeira abertura ela não existe
@@ -105,6 +129,40 @@ impl Db {
             })?
             .collect::<Result<Vec<_>>>()?;
         Ok(pontos)
+    }
+
+    /// Últimas 24 h de um tipo resumidas por hora cheia local (RN28.8), agregadas no SQLite.
+    /// `agora` entra como parâmetro para o teste fixar o relógio.
+    pub fn consultar_horas(&self, tipo: &str, agora: i64) -> Result<Vec<HoraHistorico>> {
+        if !TIPOS_HISTORICO.contains(&tipo) {
+            return Err(rusqlite::Error::InvalidParameterName(format!("tipo de histórico desconhecido: {tipo}")));
+        }
+        let desde = agora - JANELA_HORAS_SEGUNDOS;
+        // `deslocamento` = diferença entre o relógio local e o UTC naquele instante; a hora cheia
+        // local começa em ts - ((ts + deslocamento) % 3600). PREMISSA: hora local do sistema.
+        let mut stmt = self.conn.prepare(
+            "SELECT hora, AVG(valor), MAX(valor), COUNT(*) FROM (
+                 SELECT valor,
+                        timestamp - ((timestamp + (CAST(strftime('%s', timestamp, 'unixepoch', 'localtime') AS INTEGER) - timestamp)) % 3600) AS hora
+                 FROM metricas
+                 WHERE tipo = ?1 AND timestamp >= ?2 AND timestamp <= ?3
+             )
+             GROUP BY hora ORDER BY hora ASC",
+        )?;
+        stmt.query_map(params![tipo, desde, agora], |row| {
+            let hora: i64 = row.get(0)?;
+            let amostras: i64 = row.get(3)?;
+            // 1 amostra por segundo; só conta o trecho da hora que cai dentro da janela
+            let esperadas = ((hora + 3600).min(agora) - hora.max(desde)).max(1);
+            Ok(HoraHistorico {
+                hora,
+                media: row.get(1)?,
+                maximo: row.get(2)?,
+                amostras,
+                incompleta: amostras * 2 < esperadas,
+            })
+        })?
+        .collect()
     }
 
     pub fn purgar_antigos(&self, reter_segundos: i64) -> Result<usize> {
@@ -201,6 +259,87 @@ mod tests {
             )
             .unwrap();
         assert!(db.consultar("cpu_uso", 60).is_err());
+    }
+
+    // Fuso do teste: as horas esperadas valem para deslocamento múltiplo de 1 h (UTC no CI)
+    const AGORA: i64 = 1_800_000_000 - (1_800_000_000 % 86_400) + 12 * 3600 + 1800; // 12:30
+    fn inserir_hora(db: &Db, tipo: &str, inicio: i64, quantas: i64, valor: impl Fn(i64) -> f64) {
+        for i in 0..quantas {
+            db.inserir(tipo, inicio + i, valor(i)).unwrap();
+        }
+    }
+
+    #[test]
+    fn horas_agrega_media_maximo_e_amostras_por_hora() {
+        let db = db_temp();
+        let h10 = AGORA - 2 * 3600 - 1800; // 10:00
+        inserir_hora(&db, "cpu_uso", h10, 3600, |i| if i == 5 { 100.0 } else { 20.0 });
+        inserir_hora(&db, "cpu_uso", h10 + 3600, 3600, |_| 40.0);
+        inserir_hora(&db, "ram_uso", h10, 3600, |_| 90.0); // outro tipo não entra
+        let horas = db.consultar_horas("cpu_uso", AGORA).unwrap();
+        assert_eq!(horas.len(), 2);
+        assert_eq!(horas[0].hora, h10);
+        assert_eq!(horas[0].amostras, 3600);
+        assert_eq!(horas[0].maximo, 100.0);
+        assert!((horas[0].media - (3599.0 * 20.0 + 100.0) / 3600.0).abs() < 1e-9);
+        assert!(!horas[0].incompleta);
+        assert_eq!(horas[1].hora, h10 + 3600);
+        assert_eq!(horas[1].media, 40.0);
+    }
+
+    #[test]
+    fn horas_marca_incompleta_abaixo_de_50_por_cento() {
+        let db = db_temp();
+        let h9 = AGORA - 3 * 3600 - 1800; // 09:00
+        inserir_hora(&db, "cpu_uso", h9, 1799, |_| 10.0); // 49,97%
+        inserir_hora(&db, "cpu_uso", h9 + 3600, 1800, |_| 10.0); // exatamente 50%
+        let horas = db.consultar_horas("cpu_uso", AGORA).unwrap();
+        assert!(horas[0].incompleta);
+        assert!(!horas[1].incompleta);
+    }
+
+    #[test]
+    fn horas_parcial_da_hora_atual_conta_so_o_trecho_decorrido() {
+        let db = db_temp();
+        let h12 = AGORA - 1800; // 12:00; agora é 12:30, esperadas 1800
+        inserir_hora(&db, "cpu_uso", h12, 900, |_| 10.0);
+        let horas = db.consultar_horas("cpu_uso", AGORA).unwrap();
+        assert!(!horas[0].incompleta);
+    }
+
+    #[test]
+    fn horas_deixa_de_fora_o_que_e_mais_velho_que_24_h() {
+        let db = db_temp();
+        db.inserir("cpu_uso", AGORA - 24 * 3600 - 1, 99.0).unwrap();
+        db.inserir("cpu_uso", AGORA - 24 * 3600, 50.0).unwrap();
+        let horas = db.consultar_horas("cpu_uso", AGORA).unwrap();
+        assert_eq!(horas.len(), 1);
+        assert_eq!(horas[0].maximo, 50.0);
+    }
+
+    #[test]
+    fn horas_banco_vazio_devolve_vazio() {
+        assert!(db_temp().consultar_horas("cpu_uso", AGORA).unwrap().is_empty());
+    }
+
+    #[test]
+    fn horas_recusa_tipo_fora_da_lista() {
+        let db = db_temp();
+        let erro = db.consultar_horas("cpu_uso' OR '1'='1", AGORA).unwrap_err();
+        assert!(erro.to_string().contains("desconhecido"));
+        assert!(db.consultar_horas("", AGORA).is_err());
+    }
+
+    #[test]
+    fn horas_tem_no_maximo_25_linhas_por_tipo() {
+        let db = db_temp();
+        // uma amostra por minuto nas 30 h anteriores
+        for i in 0..(30 * 60) {
+            db.inserir("cpu_uso", AGORA - i * 60, 1.0).unwrap();
+        }
+        let horas = db.consultar_horas("cpu_uso", AGORA).unwrap();
+        assert_eq!(horas.len(), 25);
+        assert!(horas.windows(2).all(|p| p[0].hora < p[1].hora));
     }
 
     #[test]

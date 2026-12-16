@@ -20,7 +20,7 @@ use coleta::disco::MetricaDisco;
 use coleta::gpu::MetricaGpu;
 use coleta::ram::MetricaRam;
 use coleta::rede::MetricaRede;
-use historico::db::{Db, PontoHistorico};
+use historico::db::{Db, HoraHistorico, PontoHistorico};
 use historico::gravacao;
 use limiares::Limiares;
 use explorar::comandos::EstadoExplorar;
@@ -137,6 +137,17 @@ fn ler_historico(db: &Db, tipo: &str, ultimos_segundos: i64) -> Result<Vec<Ponto
     db.consultar(tipo, ultimos_segundos).map_err(|e| e.to_string())
 }
 
+/// Últimas 24 h de um tipo resumidas por hora cheia (RN28.8); só leitura, agregada no SQLite
+#[tauri::command]
+fn get_historico_horas(estado: State<EstadoColeta>, tipo: String) -> Result<Vec<HoraHistorico>, String> {
+    let agora = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs() as i64;
+    let db = estado.db.lock().unwrap_or_else(|e| e.into_inner());
+    db.consultar_horas(&tipo, agora).map_err(|e| e.to_string())
+}
+
 /// Aviso de que o histórico não está sendo gravado no disco (RN16); None = tudo certo
 struct AvisoHistorico(Option<String>);
 
@@ -225,6 +236,7 @@ pub fn run() {
             get_metricas_disco,
             get_metricas_rede,
             get_historico,
+            get_historico_horas,
             get_aviso_historico,
             get_limiares,
             salvar_limiares,

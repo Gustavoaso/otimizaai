@@ -97,7 +97,8 @@ Deu certo quando: o painel mostra CPU, GPU, RAM, disco, rede e temperatura com a
   5. **Coleta parada (RN15):** vira um achado Crítico e **pausa os demais**: sem amostras novas, qualquer conclusão seria sobre dado velho, e a tela não mostra achados antigos.
   6. **"Tudo certo":** sem achados, a tela diz o que foi verificado e os maiores valores da janela.
   7. **Limiares são premissas** (marcadas `// PREMISSA:` no código, num só arquivo) e a tela avisa isso, com atalho para os limiares de Configurações (RN18). Os limiares de temperatura e os limites Críticos são os da RN18, não valores novos.
-  8. **Fora desta etapa:** gráficos e tendências de 24 h (etapas 2 e 3); processo que mais usa CPU; gargalo de disco ou GPU (exigem coleta nova).
+  8. **Agregação de 24 h (etapa 2 do D-063):** só leitura, feita no próprio banco (o app não traz as ~86 mil linhas por tipo à memória). O histórico das últimas 24 h de um tipo já gravado (`cpu_uso`, `cpu_temp`, `gpu_uso`, `gpu_temp`, `ram_uso`, `disco_uso`, `rede_down_mbps`, `rede_up_mbps`; outro tipo é recusado) é resumido por **hora cheia**, com início da hora, média, máximo e quantidade de amostras; no máximo 25 linhas por tipo (a hora de 24 h atrás e a atual vêm parciais). **PREMISSA:** a hora cheia é a do fuso local do sistema. Uma hora é **incompleta** quando tem menos de 50% das amostras esperadas (1 por segundo, contando só o trecho da hora que cai dentro da janela; **PREMISSA** revisável); hora incompleta não entra em tendência (etapa 3). Hora sem amostra não gera linha.
+  9. **Fora desta etapa:** gráficos e achados de tendência de 24 h (etapa 3); processo que mais usa CPU; gargalo de disco ou GPU (exigem coleta nova).
 
 ## Telas
 
