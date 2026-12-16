@@ -344,3 +344,9 @@
 **Decisão:** módulo `src-tauri/src/dns/`; só IPv4 (1 a 4 endereços), adaptador com DNS manual fora disso fica sem botão e com o motivo; Google 8.8.8.8 e 8.8.4.4, Cloudflare 1.1.1.1 e 1.0.0.1; adaptador elegível = físico, conectado, Ethernet ou Wi-Fi; app e processo elevado conversam por arquivos na pasta temporária (sem crate nova), "Voltar" vence "Manter"; sessão única própria em vez da trava global; `trocar_dns` devolve na hora e a tela relê `get_dns` a cada 1 s durante a contagem; "Manter" só vale se a releitura confirmar. Tudo a conferir em VM Windows (`// PREMISSA:` no código).
 **Descartado:** pipe nomeado (exigiria crate); trava global das otimizações; command bloqueante por 60 s; ping para testar a rede (RN08).
 **Afeta:** dff14bf · src-tauri/src/dns/, src/screens/Otimizacoes/SecaoDns.tsx, docs/arquitetura.md
+
+## D-057 · 2026-12-16 · agente N2 · premissa
+**Contexto:** etapa 3 da RN24c, pagefile só diagnóstico (D-053, D-054 item 4).
+**Decisão:** leitura pelo WMI (`Win32_PageFileUsage`, `Win32_ComputerSystem`) com o crate `wmi` já existente; vários arquivos de paginação somam tamanho e pico; sem arquivo, a tela diz que o Windows não informou nenhum; `AutomaticManagedPagefile` ausente aparece como "Não informado"; erro de leitura com termo técnico e prazo de 10 s, como nos drivers. A conferir no Windows 10 e 11.
+**Descartado:** PowerShell ou contador `\Paging File(_Total)\% Usage`; qualquer alteração do pagefile.
+**Afeta:** 0295111 · src-tauri/src/pagefile/, src/screens/Otimizacoes/SecaoPagefile.tsx, docs/arquitetura.md
