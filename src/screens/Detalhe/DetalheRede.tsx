@@ -4,6 +4,7 @@ import { useMetricas } from '../../hooks/metricas'
 import { paraMbps } from '../../hooks/useMetricaRede'
 import { formatarTotal } from '../../components/Detalhe/regras-detalhe'
 import { formatarMs, formatarPerda } from '../../hooks/redeAtiva'
+import { useDownload } from '../../hooks/useDownload'
 import { usePing } from '../../hooks/usePing'
 import { TestePing } from './TestePing'
 import styles from './DetalheRede.module.css'
@@ -13,6 +14,7 @@ const emMbps = (bytesPorSegundo: number) => `${paraMbps(bytesPorSegundo).toFixed
 export function DetalheRede() {
   const { interfaces, principal, carregado, erro } = useMetricas().rede
   const ping = usePing()
+  const velocidade = useDownload()
   const resumo = ping.fase.tipo === 'resultado' ? ping.fase.resumo : null
 
   return (
@@ -31,7 +33,7 @@ export function DetalheRede() {
               { rotulo: 'Wi-Fi', valor: null },
             ]}
           />
-          <TestePing ping={ping} />
+          <TestePing ping={ping} velocidade={velocidade} />
           <div className={styles.graficos}>
             <GraficoHistorico titulo="↓ Download" tipo="rede_down_mbps" unidade="Mbps" cor="var(--info)" />
             <GraficoHistorico titulo="↑ Upload" tipo="rede_up_mbps" unidade="Mbps" cor="var(--ok)" />

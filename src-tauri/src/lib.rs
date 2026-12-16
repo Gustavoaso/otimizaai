@@ -284,6 +284,8 @@ pub fn run() {
             pagefile::comandos::get_pagefile,
             rede_ativa::comandos::testar_ping,
             rede_ativa::comandos::cancelar_ping,
+            rede_ativa::comandos::testar_download,
+            rede_ativa::comandos::cancelar_download,
             dns::comandos::get_dns,
             dns::comandos::trocar_dns,
             dns::comandos::manter_dns,
