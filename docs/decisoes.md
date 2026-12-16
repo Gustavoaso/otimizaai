@@ -404,3 +404,9 @@
 **Decisão:** swap acima de 25% já gera "RAM pressionada" (Atenção; Crítico se a RAM média chegar ao limite Crítico ou RAM e swap altas juntas). Temperatura dispara com média da janela >= limite de Atenção da RN18 (70 °C); sensor ausente é Info e não impede "Tudo certo". Erro de leitura de CPU, RAM ou disco vira achado Crítico "coleta parada" e pausa os demais.
 **Descartado:** —
 **Afeta:** 86633f8 · RN28
+
+## D-067 · 2026-12-16 · agente N2 · premissa
+**Contexto:** Diagnóstico etapa 2, agregação de 24 h (RN28.8).
+**Decisão:** command `get_historico_horas(tipo)` só leitura, agrega no SQLite por hora cheia local (sem `chrono`), lista fechada de 8 tipos, no máximo 25 linhas por tipo. Esperado de 1 amostra por segundo; hora com menos de 50% é incompleta; a hora atual e a de 24 h atrás contam só o trecho dentro da janela.
+**Descartado:** agrupar em UTC; dependência nova; validar também `get_historico`.
+**Afeta:** 025845f · src-tauri/src/historico/db.rs, src-tauri/src/lib.rs, src/hooks/useHistoricoHoras.ts
