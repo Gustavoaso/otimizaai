@@ -368,3 +368,9 @@
 **Decisão:** nome resolvido uma vez fora da medição; jitter = média da diferença entre amostras consecutivas que responderam (sem 2 respostas, "—"); prazo de 3 s por amostra; cancelar responde na hora e ignora resposta tardia; foco inicial do diálogo em "Cancelar"; texto "10 conexões TCP" (o mockup dizia 20, corrigido).
 **Descartado:** DNS dentro de cada amostra; jitter 0 para amostra única; reaproveitar o diálogo da Limpeza.
 **Afeta:** ac13a99 · src-tauri/src/rede_ativa/ · src/screens/Detalhe/TestePing.tsx
+
+## D-061 · 2026-12-16 · dono · aprovada
+**Contexto:** etapa 3 da Fase 2, speed test de download (D-059). `reqwest` já vem pelo Tauri, mas sem TLS, então não faz HTTPS.
+**Decisão:** `reqwest` declarado e fixado com `native-tls` (TLS do sistema), sem outra feature de TLS; risco dos Termos da Cloudflare aceito (nenhuma cláusula permite nem proíbe o endpoint para app de terceiros; um teste por clique, no máximo 15 s; se a Cloudflare limitar ou exigir token, o app mostra "teste indisponível"); teto de 100 MB ou 15 s, o que vier primeiro; em conexão muito rápida a tela mostra "acima de X Mbps".
+**Descartado:** `rustls` (mais crates); download pelo navegador embutido (foge da D-059); adiar o speed test.
+**Afeta:** AGENTS.md, src-tauri/Cargo.toml, Cargo.lock, RN08a
