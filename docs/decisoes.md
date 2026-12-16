@@ -314,3 +314,9 @@
 **Decisão:** catálogo de 8 jogos, códigos do Steam e níveis de CPU/GPU curados de memória, a conferir na loja (`// PREMISSA:` em `catalogo.rs` e `niveis.rs`); notebook e placa nova fora da tabela dão "não sei avaliar"; VRAM do WMI limitada a 4 GB, então vale a da tabela; Apple Silicon conta metade da RAM como VRAM e o SO dá "não sei avaliar" fora do Windows; disco avaliado é o interno com mais espaço livre; critério abaixo do mínimo dá "provavelmente não roda" e critério não lido tem prioridade; CSP segue `null` (se endurecer, liberar só `img-src https://cdn.cloudflare.steamstatic.com`).
 **Descartado:** chute para notebook e placa nova; ler hardware dentro da comparação.
 **Afeta:** 7156af4 · src-tauri/src/jogos/, src/screens/VaiRodar/
+
+## D-052 · 2026-12-16 · agente N2 · premissa
+**Contexto:** etapa 4b, Benchmark de FPS com PresentMon (RN25, RN26, D-050).
+**Decisão:** PresentMon 2.6.1 empacotado, hash SHA-256 fixo nos scripts de download e conferido pelo app antes de executar (SHA-256 escrito à mão, sem crate); só o clique em "Iniciar medição" é o consentimento; medição de 60 s, variação de até 2% conta como sem mudança; só a Steam é detectada; anticheats do catálogo marcados de memória (Elden Ring, GTA V, Helldivers 2), na dúvida o teste fica desligado; o app não pede administrador ao PresentMon; uma medição por vez, com verificar e gravar a sessão sob o mesmo lock (regra no AGENTS.md); erro da estimativa vale a última medição "antes".
+**Descartado:** crate `sha2`; caixa de marcar extra para consentimento; baixar o PresentMon na primeira medição.
+**Afeta:** 83e2f34, 29cd64e, 7c979bd · src-tauri/src/jogos/, src/screens/Benchmark/, scripts/baixar-presentmon.*

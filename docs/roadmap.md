@@ -3,9 +3,9 @@
 > O que cada fase entrega está em `regras-de-negocio.md` (seção Fases). Aqui ficam a situação e as tarefas de cada fase.
 
 ## Onde parei
-- **Último:** 2026-12-15 · tela Vai rodar? (4a, 7156af4); falta conferir no Windows real e os requisitos dos jogos na loja (D-051).
+- **Último:** 2026-12-16 · Benchmark de FPS (4b, 7c979bd); falta conferir no Windows real e as premissas D-051 e D-052.
 - **Bloqueado:** —
-- **Próximo:** etapa 4 parte B (Benchmark de FPS com PresentMon); a parte A, "Vai rodar?", está feita (falta conferir no Windows real e os requisitos do catálogo na loja); depois a rede do Avançado (parte seguinte, D-046).
+- **Próximo:** rede do Avançado (D-046) e a Onda 3; antes, o dono confere a etapa 4 no Windows.
 
 ## Fases
 | Fase | Situação | Entrega |
@@ -18,7 +18,7 @@
 | Futuro | a fazer | overlay estilo RTSS, auto-update |
 
 ## Agora
-- [fase 3] Onda 1, código pela Variação A (D-037), uma tela por etapa: 1) ~~Explorar disco~~ (feito), 2) ~~Limpeza~~ (feita), 3) ~~Otimizações com perfis~~ (feita; Avançado fica de fora), 4) Benchmark de FPS e "Vai rodar?": 4a ~~Vai rodar?~~ (feita, 7156af4, testador APROVADO; falta conferir no Windows real a leitura de GPU e disco e o visual), 4b Benchmark de FPS.
+- [fase 3] Onda 1, código pela Variação A (D-037), uma tela por etapa: 1) ~~Explorar disco~~ (feito), 2) ~~Limpeza~~ (feita), 3) ~~Otimizações com perfis~~ (feita; Avançado fica de fora), 4) Benchmark de FPS e "Vai rodar?": 4a ~~Vai rodar?~~ (feita, 7156af4, testador APROVADO; falta conferir no Windows real a leitura de GPU e disco e o visual), 4b ~~Benchmark de FPS~~ (feito, 7c979bd, revisor e testador APROVADOS; falta conferir no Windows real a execução do PresentMon, o instalador e a Steam; faltam faixas de FPS curadas, gráfico ao vivo, Epic e teste de integração em src-tauri/tests).
 
 ## Fase 1 · feita
 Pendências de teste:
