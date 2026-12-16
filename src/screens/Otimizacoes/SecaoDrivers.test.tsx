@@ -62,24 +62,50 @@ describe('SecaoDrivers (RN24c.1)', () => {
     expect(screen.getByText('Só leitura')).toBeInTheDocument()
   })
 
-  it('link oficial mostra o domínio ao lado do texto, abre em outra janela e só existe onde o Rust mandou', async () => {
+  it('endereço oficial aparece como texto com domínio, sem link externo, e só onde o Rust mandou', async () => {
     responder({ estado: 'lido', drivers: [NVIDIA, SENSORES] })
     render(<SecaoDrivers />)
-    const link = await screen.findByRole('link', { name: /Página oficial da NVIDIA/ })
-    expect(link).toHaveTextContent('Página oficial da NVIDIA · nvidia.com')
-    expect(link).toHaveAttribute('href', 'https://www.nvidia.com/drivers')
-    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
-    expect(link).toHaveAttribute('target', '_blank')
-    expect(screen.getAllByRole('link')).toHaveLength(1)
+    expect(await screen.findByText(/Página oficial da NVIDIA/)).toHaveTextContent('Página oficial da NVIDIA · nvidia.com')
+    expect(screen.getByText('https://www.nvidia.com/drivers')).toBeInTheDocument()
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Copiar endereço' })).toHaveLength(1)
+    expect(screen.getByText(/Copie o endereço e abra no navegador/)).toBeInTheDocument()
     // Sem botão de baixar ou instalar
     expect(screen.queryByRole('button', { name: /baixar|instalar|atualizar/i })).not.toBeInTheDocument()
+  })
+
+  it('copiar endereço usa a área de transferência e avisa "Copiado"', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    responder({ estado: 'lido', drivers: [NVIDIA] })
+    render(<SecaoDrivers />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Copiar endereço' }))
+    expect(writeText).toHaveBeenCalledWith('https://www.nvidia.com/drivers')
+    expect(await screen.findByText('Copiado')).toBeInTheDocument()
+  })
+
+  it('se copiar falhar, avisa e o endereço continua visível para selecionar', async () => {
+    const writeText = vi.fn().mockRejectedValue(new Error('negado'))
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    responder({ estado: 'lido', drivers: [NVIDIA] })
+    render(<SecaoDrivers />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Copiar endereço' }))
+    expect(await screen.findByText(/Não foi possível copiar/)).toBeInTheDocument()
+    expect(screen.getByText('https://www.nvidia.com/drivers')).toBeInTheDocument()
+  })
+
+  it('driver com campo fora do formato vira erro de leitura', async () => {
+    responder({ estado: 'lido', drivers: [{ ...NVIDIA, versao: 560 }] })
+    render(<SecaoDrivers />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('formato inesperado')
   })
 
   it('não mostra link cujo endereço não é HTTPS', async () => {
     responder({ estado: 'lido', drivers: [{ ...NVIDIA, link: { ...NVIDIA.link!, url: 'http://www.nvidia.com/drivers' } }] })
     render(<SecaoDrivers />)
     await screen.findByText('NVIDIA GeForce RTX 4070')
-    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Copiar endereço' })).not.toBeInTheDocument()
+    expect(screen.queryByText('http://www.nvidia.com/drivers')).not.toBeInTheDocument()
   })
 
   it('assinatura não informada aparece com texto próprio', async () => {

@@ -33,14 +33,41 @@ export function formatarDataDriver(iso: string): string {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : iso
 }
 
-/** O link só abre se for HTTPS; o endereço vem de uma lista fixa do Rust, mas a tela confere de novo */
+/** O endereço só é mostrado se for HTTPS; o endereço vem de uma lista fixa do Rust, mas a tela confere de novo */
 export function linkSeguro(link: LinkOficial | null): LinkOficial | null {
   return link && link.url.startsWith('https://') ? link : null
+}
+
+const CATEGORIAS: readonly unknown[] = ['video', 'rede', 'audio', 'outro']
+
+function textoOuNulo(v: unknown): boolean {
+  return v === null || typeof v === 'string'
+}
+
+function linkValido(v: unknown): boolean {
+  if (v === null) return true
+  if (typeof v !== 'object' || v === undefined) return false
+  const l = v as Record<string, unknown>
+  return typeof l.rotulo === 'string' && typeof l.dominio === 'string' && typeof l.url === 'string'
+}
+
+function driverValido(valor: unknown): boolean {
+  if (typeof valor !== 'object' || valor === null) return false
+  const d = valor as Record<string, unknown>
+  return (
+    typeof d.nome === 'string' &&
+    textoOuNulo(d.fabricante) &&
+    typeof d.versao === 'string' &&
+    typeof d.data === 'string' &&
+    (d.assinado === null || typeof d.assinado === 'boolean') &&
+    CATEGORIAS.includes(d.categoria) &&
+    linkValido(d.link)
+  )
 }
 
 export function resultadoValido(valor: unknown): valor is ResultadoDrivers {
   if (typeof valor !== 'object' || valor === null) return false
   const v = valor as { estado?: unknown; drivers?: unknown }
-  if (v.estado === 'lido') return Array.isArray(v.drivers)
+  if (v.estado === 'lido') return Array.isArray(v.drivers) && v.drivers.every(driverValido)
   return v.estado === 'so_windows' || v.estado === 'erro'
 }

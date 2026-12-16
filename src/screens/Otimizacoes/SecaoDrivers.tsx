@@ -1,5 +1,6 @@
-import { AlertTriangle, Check, Cpu, ExternalLink, Eye, Monitor, RefreshCw, ShieldAlert, ShieldCheck, ShieldQuestionMark } from 'lucide-react'
-import { formatarDataDriver, linkSeguro, type DriverVisivel } from '../../hooks/drivers'
+import { AlertTriangle, Check, Copy, Cpu, Eye, Monitor, RefreshCw, ShieldAlert, ShieldCheck, ShieldQuestionMark } from 'lucide-react'
+import { useState } from 'react'
+import { formatarDataDriver, linkSeguro, type DriverVisivel, type LinkOficial } from '../../hooks/drivers'
 import { useDrivers } from '../../hooks/useDrivers'
 import { Chip } from './Chips'
 import styles from './Otimizacoes.module.css'
@@ -12,6 +13,33 @@ function Assinatura({ assinado }: { assinado: boolean | null }) {
   return <Chip tom="neutro" icone={<ShieldQuestionMark size={12} aria-hidden="true" />}>Não informado</Chip>
 }
 
+/** Sem plugin para abrir endereço externo: mostra o endereço como texto e deixa copiar */
+function EnderecoOficial({ link }: { link: LinkOficial }) {
+  const [copiado, setCopiado] = useState<'nao' | 'sim' | 'falhou'>('nao')
+  async function copiar() {
+    try {
+      await navigator.clipboard.writeText(link.url)
+      setCopiado('sim')
+    } catch {
+      setCopiado('falhou')
+    }
+  }
+  return (
+    <div className={styles.enderecoOficial}>
+      <span>{link.rotulo}<span className={styles.mono}> · {link.dominio}</span></span>
+      <span className={`${styles.mono} ${styles.enderecoTexto}`}>{link.url}</span>
+      <button type="button" className={styles.botao} onClick={copiar}>
+        <Copy size={12} aria-hidden="true" />
+        Copiar endereço
+      </button>
+      <span role="status" className={styles.muted}>
+        {copiado === 'sim' && 'Copiado'}
+        {copiado === 'falhou' && 'Não foi possível copiar. Selecione o endereço acima.'}
+      </span>
+    </div>
+  )
+}
+
 function Linha({ driver }: { driver: DriverVisivel }) {
   const link = linkSeguro(driver.link)
   return (
@@ -19,13 +47,7 @@ function Linha({ driver }: { driver: DriverVisivel }) {
       <td>
         <div className={styles.nomeProcesso}>{driver.nome}</div>
         <div className={styles.muted}>{driver.fabricante ?? 'Fabricante não informado'}</div>
-        {link && (
-          <a className={styles.linkOficial} href={link.url} target="_blank" rel="noopener noreferrer">
-            <ExternalLink size={12} aria-hidden="true" />
-            {link.rotulo}
-            <span className={styles.mono}> · {link.dominio}</span>
-          </a>
-        )}
+        {link && <EnderecoOficial link={link} />}
       </td>
       <td className={styles.mono}>{driver.versao}</td>
       <td className={styles.mono}>{formatarDataDriver(driver.data)}</td>
@@ -102,7 +124,7 @@ export function SecaoDrivers() {
           </tbody>
         </table>
         <p className={styles.muted} style={{ padding: '10px 16px 14px' }}>
-          Os links abrem a página do fabricante no navegador. Confira versão e data lá antes de instalar por conta própria. Leitura sem administrador.
+          Copie o endereço e abra no navegador. Confira versão e data lá antes de instalar por conta própria. Leitura sem administrador.
         </p>
       </>
     )
