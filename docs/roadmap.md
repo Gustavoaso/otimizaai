@@ -5,7 +5,7 @@
 ## Onde parei
 - **Último:** 2026-12-16 · Benchmark de FPS (4b, 7c979bd); falta conferir no Windows real e as premissas D-051 e D-052.
 - **Bloqueado:** —
-- **Próximo:** rede do Avançado (D-046) e a Onda 3; antes, o dono confere a etapa 4 no Windows.
+- **Próximo:** Avançado parte 2 (RN24c, D-053): quadro do designer, depois drivers, DNS e pagefile em três etapas.
 
 ## Fases
 | Fase | Situação | Entrega |

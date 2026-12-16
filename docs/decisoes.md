@@ -320,3 +320,9 @@
 **Decisão:** PresentMon 2.6.1 empacotado, hash SHA-256 fixo nos scripts de download e conferido pelo app antes de executar (SHA-256 escrito à mão, sem crate); só o clique em "Iniciar medição" é o consentimento; medição de 60 s, variação de até 2% conta como sem mudança; só a Steam é detectada; anticheats do catálogo marcados de memória (Elden Ring, GTA V, Helldivers 2), na dúvida o teste fica desligado; o app não pede administrador ao PresentMon; uma medição por vez, com verificar e gravar a sessão sob o mesmo lock (regra no AGENTS.md); erro da estimativa vale a última medição "antes".
 **Descartado:** crate `sha2`; caixa de marcar extra para consentimento; baixar o PresentMon na primeira medição.
 **Afeta:** 83e2f34, 29cd64e, 7c979bd · src-tauri/src/jogos/, src/screens/Benchmark/, scripts/baixar-presentmon.*
+
+## D-053 · 2026-12-16 · dono · aprovada
+**Contexto:** parte seguinte do Avançado (D-046.3): drivers, pagefile e rede com rollback de 60 s.
+**Decisão:** etapas 1 a 3: drivers só leitura com link oficial; DNS (Automático, Cloudflare, Google) com "Manter ou voltar" em 60 s sem testar a rede, processo elevado vivo e Desfazer se o app fechar; pagefile só diagnóstico. RN07 reescrita (volta por contagem e clique, não por teste de rede, por causa da RN08), RN10 só leitura, RN24c nova. Quadro do designer antes do código.
+**Descartado:** sondar a rede (ping); instalar driver por download próprio; trocar pagefile, MTU e Nagle nesta rodada.
+**Afeta:** docs/regras-de-negocio.md (RN07, RN10, RN24c)
