@@ -392,3 +392,15 @@
 **Decisão:** Variação A (feed de achados, gráficos de 24 h numa coluna à direita), `docs/mockups/diagnostico-a-2026-12-16.html`.
 **Descartado:** B (lista e detalhe com faixa de calor); mistura A+B.
 **Afeta:** docs/mockups/diagnostico-a-2026-12-16.html
+
+## D-065 · 2026-12-16 · agente N2 · premissa
+**Contexto:** Diagnóstico etapa 1, janela e cobertura.
+**Decisão:** a janela só vale com 90% dela coberta por amostras; buracos de mais de 15 s não contam (`BURACO_SEGUNDOS`). Abaixo disso, "Coletando dados" com progresso. Disco usa a leitura atual. Temperatura reutiliza os limites da RN18; CPU 75%, RAM 85%, swap 25% e disco 90% são constantes novas em `diagnostico-limiares.ts`.
+**Descartado:** limiares próprios para temperatura.
+**Afeta:** 86633f8 · src/hooks/diagnostico*.ts
+
+## D-066 · 2026-12-16 · agente N2 · premissa
+**Contexto:** Diagnóstico etapa 1, regras dos achados.
+**Decisão:** swap acima de 25% já gera "RAM pressionada" (Atenção; Crítico se a RAM média chegar ao limite Crítico ou RAM e swap altas juntas). Temperatura dispara com média da janela >= limite de Atenção da RN18 (70 °C); sensor ausente é Info e não impede "Tudo certo". Erro de leitura de CPU, RAM ou disco vira achado Crítico "coleta parada" e pausa os demais.
+**Descartado:** —
+**Afeta:** 86633f8 · RN28

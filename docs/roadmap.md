@@ -3,9 +3,9 @@
 > O que cada fase entrega está em `regras-de-negocio.md` (seção Fases). Aqui ficam a situação e as tarefas de cada fase.
 
 ## Onde parei
-- **Último:** 2026-12-16 · Speed test de download com consentimento (21f8138, 5f13eb9, D-061, D-062); revisor e testador APROVADOS (cargo 482, UI 456, tipos e lint ok); antes: ping/jitter (ac13a99, D-060).
+- **Último:** 2026-12-16 · Diagnóstico etapa 1: tela com achados ao vivo (86633f8, D-065, D-066); revisor e testador APROVADOS (cargo 482, UI 491); antes: Speed test de download com consentimento (21f8138, 5f13eb9, D-061, D-062); revisor e testador APROVADOS (cargo 482, UI 456, tipos e lint ok); antes: ping/jitter (ac13a99, D-060).
 - **Bloqueado:** —
-- **Próximo:** Fase 2: diagnóstico inteligente (D-063, escopo médio; etapa 0: mockup) e benchmarks. Pendente: conferir o speed test contra a Cloudflare e no Windows/macOS (o app não foi aberto); RN24c: VM Windows 10/11 (drivers, DNS, pagefile, abertura do link).
+- **Próximo:** Fase 2: diagnóstico inteligente (D-063; etapa 2: agregação de 24 h no banco) e benchmarks. Pendente: conferir o speed test contra a Cloudflare e no Windows/macOS (o app não foi aberto); RN24c: VM Windows 10/11 (drivers, DNS, pagefile, abertura do link).
 
 ## Fases
 | Fase | Situação | Entrega |
@@ -20,7 +20,9 @@
 ## Agora
 - [fase 3] Onda 1, código pela Variação A (D-037), uma tela por etapa: 1) ~~Explorar disco~~ (feito), 2) ~~Limpeza~~ (feita), 3) ~~Otimizações com perfis~~ (feita; Avançado fica de fora), 4) Benchmark de FPS e "Vai rodar?": 4a ~~Vai rodar?~~ (feita, 7156af4, testador APROVADO; falta conferir no Windows real a leitura de GPU e disco e o visual), 4b ~~Benchmark de FPS~~ (feito, 7c979bd, revisor e testador APROVADOS; falta conferir no Windows real a execução do PresentMon, o instalador e a Steam; faltam faixas de FPS curadas, gráfico ao vivo, Epic e teste de integração em src-tauri/tests).
 
-- [fase 2] Diagnóstico inteligente (D-063): 0) mockup da tela, 1) achados ao vivo e 5 a 60 min (RAM, CPU, temperatura, disco, sem dados), 2) agregação de 24 h no banco, 3) tendências e causas prováveis.
+- [fase 2] Diagnóstico inteligente (D-063, D-064 variação A): 0) ~~mockup~~ (feito), 1) ~~achados ao vivo e 5 a 60 min (RAM, CPU, temperatura, disco, sem dados)~~ (feita, 86633f8, RN28, revisor e testador APROVADOS; tela não aberta no app), 2) agregação de 24 h no banco, 3) tendências e causas prováveis.
+
+- [diagnóstico] Sugestões do revisor: `useDiagnostico` reanalisa a cada 1 s (deveria ser a cada 60 s); `get_lista_ram` grava estado (não é só leitura); "Tudo certo" cita temperatura mesmo com sensor ausente; `textoDuracao` arredonda para baixo; gatilhos fixos ignoram Crítico configurado abaixo deles. Conferir a tela aberta (escuro/claro, 800x600).
 
 ## Fase 1 · feita
 Pendências de teste:
