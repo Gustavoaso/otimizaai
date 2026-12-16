@@ -10,6 +10,7 @@ mod limiares;
 mod limpeza;
 mod otimizacoes;
 mod pagefile;
+mod rede_ativa;
 mod tema;
 
 use health::{EntradaHealth, ResultadoHealth};
@@ -206,6 +207,7 @@ pub fn run() {
             app.manage(EstadoAvancado::default());
             app.manage(dns::servico::EstadoDns::default());
             app.manage(jogos::benchmark::EstadoBenchmark::default());
+            app.manage(rede_ativa::comandos::EstadoRedeAtiva::default());
             app.manage(EstadoColeta::new(Coletor::new(), db));
             // Coleta e gravação rodam aqui, não na UI: o WebView atrasa timers sem foco
             gravacao::iniciar(app.handle().clone());
@@ -280,6 +282,8 @@ pub fn run() {
             otimizacoes::avancado::comandos::get_fase_avancado,
             drivers::comandos::get_drivers,
             pagefile::comandos::get_pagefile,
+            rede_ativa::comandos::testar_ping,
+            rede_ativa::comandos::cancelar_ping,
             dns::comandos::get_dns,
             dns::comandos::trocar_dns,
             dns::comandos::manter_dns,
