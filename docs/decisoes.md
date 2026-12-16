@@ -374,3 +374,9 @@
 **Decisão:** `reqwest` declarado e fixado com `native-tls` (TLS do sistema), sem outra feature de TLS; risco dos Termos da Cloudflare aceito (nenhuma cláusula permite nem proíbe o endpoint para app de terceiros; um teste por clique, no máximo 15 s; se a Cloudflare limitar ou exigir token, o app mostra "teste indisponível"); teto de 100 MB ou 15 s, o que vier primeiro; em conexão muito rápida a tela mostra "acima de X Mbps".
 **Descartado:** `rustls` (mais crates); download pelo navegador embutido (foge da D-059); adiar o speed test.
 **Afeta:** AGENTS.md, src-tauri/Cargo.toml, Cargo.lock, RN08a
+
+## D-062 · 2026-12-16 · agente N2 · premissa
+**Contexto:** speed test de download (D-059, D-061), etapa 3.
+**Decisão:** URL `__down?bytes=99999999` e teto de 99.999.999 bytes (a Cloudflare devolve 403 com 100.000.000, conferido por curl em 2026-12-16); 10 s para a resposta começar e 15 s de leitura contados depois dos cabeçalhos; sem contagem ao vivo (a tela mostra "Medindo download… (até 15 s ou 100 MB)"); redirecionamento não é seguido e qualquer 3xx, erro HTTP ou corte no meio vira "indisponível"; o resultado fica só no card, sem sobrescrever o "↓ Download" da faixa; botões de ping e velocidade juntos, um teste por vez. TLS: OpenSSL no Linux, schannel no Windows, Security.framework no macOS (14 crates novas no Cargo.lock, sem rustls). A conferir contra a Cloudflare e no Windows/macOS.
+**Descartado:** evento Tauri de progresso; resultado parcial em conexão cortada; seguir redirecionamentos.
+**Afeta:** 21f8138, 5f13eb9 · src-tauri/src/rede_ativa/download.rs, src/screens/Detalhe/TesteVelocidade.tsx, AGENTS.md, docs/arquitetura.md, RN08a

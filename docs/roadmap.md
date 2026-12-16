@@ -3,15 +3,15 @@
 > O que cada fase entrega está em `regras-de-negocio.md` (seção Fases). Aqui ficam a situação e as tarefas de cada fase.
 
 ## Onde parei
-- **Último:** 2026-12-16 · Ping por TCP com consentimento a cada teste (ac13a99, D-060); antes: botão "Abrir no navegador" nos drivers com `tauri-plugin-opener` (0544ac3, D-058); RN24c etapas 1 a 3 feitas; drivers, DNS e pagefile no Windows ainda não conferidos (D-055 a D-057).
+- **Último:** 2026-12-16 · Speed test de download com consentimento (21f8138, 5f13eb9, D-061, D-062); revisor e testador APROVADOS (cargo 482, UI 456, tipos e lint ok); antes: ping/jitter (ac13a99, D-060).
 - **Bloqueado:** —
-- **Próximo:** Fase 2, etapa 3: speed test de download (`reqwest` fixado, aceite da Cloudflare a conferir). Pendente: Avançado parte 2 (RN24c, D-053, D-054): quadro aprovado; etapas 1 a 3 feitas; sobra só a conferência numa VM Windows 10/11 (drivers, DNS, pagefile e a abertura real do link).
+- **Próximo:** Fase 2: diagnóstico inteligente e benchmarks. Pendente: conferir o speed test contra a Cloudflare e no Windows/macOS (o app não foi aberto); RN24c: VM Windows 10/11 (drivers, DNS, pagefile, abertura do link).
 
 ## Fases
 | Fase | Situação | Entrega |
 |---|---|---|
 | 1 | feita | monitoramento, histórico, Health Score, alertas |
-| 2 | em andamento | limiares e tema claro feitos; faltam diagnóstico inteligente, benchmarks, speed test, ping/jitter |
+| 2 | em andamento | limiares e tema claro feitos; faltam diagnóstico inteligente e benchmarks (speed test e ping/jitter feitos) |
 | 3 | **próxima** | otimizações de software e de rede |
 | 4 | a fazer | drivers, GPU e S.M.A.R.T. reais, temperaturas sem drivers |
 | 5 | a fazer | overclock/undervolt |
