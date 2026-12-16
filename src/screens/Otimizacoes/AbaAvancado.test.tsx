@@ -273,6 +273,13 @@ describe('Otimizações: Avançado (RN24b)', () => {
     expect(screen.queryByRole('button', { name: 'Aplicar VBS / HVCI' })).not.toBeInTheDocument()
   })
 
+  it('mostra a seção Drivers dentro do Avançado, lendo uma vez', async () => {
+    await abrirAvancado(lista(), { get_drivers: { estado: 'lido', drivers: [] } })
+    expect(await screen.findByRole('heading', { name: 'Drivers' })).toBeInTheDocument()
+    expect(await screen.findByText('Nenhum driver listado')).toBeInTheDocument()
+    expect(chamadas('get_drivers')).toHaveLength(1)
+  })
+
   it('fora do Windows mostra que o Avançado está indisponível, com o motivo', async () => {
     await abrirAvancado({ disponivel: false, motivo: 'Só Windows.', itens: [], mitos: [], fase: { tipo: 'ocioso' } })
     expect(await screen.findByRole('heading', { name: 'Avançado indisponível neste sistema' })).toBeInTheDocument()

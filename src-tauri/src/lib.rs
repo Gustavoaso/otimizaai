@@ -1,5 +1,6 @@
 mod alertas;
 mod coleta;
+mod drivers;
 mod explorar;
 mod historico;
 mod health;
@@ -266,7 +267,8 @@ pub fn run() {
             otimizacoes::avancado::comandos::planejar_avancado,
             otimizacoes::avancado::comandos::confirmar_plano_avancado,
             otimizacoes::avancado::comandos::executar_plano_avancado,
-            otimizacoes::avancado::comandos::get_fase_avancado
+            otimizacoes::avancado::comandos::get_fase_avancado,
+            drivers::comandos::get_drivers
         ])
         .run(tauri::generate_context!())
         .unwrap_or_else(|e| {

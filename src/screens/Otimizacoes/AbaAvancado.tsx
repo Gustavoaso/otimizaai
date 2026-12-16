@@ -5,6 +5,7 @@ import type { Carga } from '../../hooks/useOtimizacoes'
 import { Centro } from './Centro'
 import { Chip } from './Chips'
 import { Confirmacao } from './Confirmacao'
+import { SecaoDrivers } from './SecaoDrivers'
 import styles from './Otimizacoes.module.css'
 
 const ICONE_ITEM: Record<ItemAvancado, ReactNode> = {
@@ -183,7 +184,10 @@ export function AbaAvancado({ carga, plano, esperando, resultados, erro, ocupado
   const lista = carga.dados
   if (!lista.disponivel) {
     return (
-      <Centro icone={<Lock size={24} strokeWidth={1.5} aria-hidden="true" />} titulo="Avançado indisponível neste sistema" texto={lista.motivo ?? 'Disponível só no Windows.'} />
+      <div className={styles.rolagem}>
+        <Centro icone={<Lock size={24} strokeWidth={1.5} aria-hidden="true" />} titulo="Avançado indisponível neste sistema" texto={lista.motivo ?? 'Disponível só no Windows.'} />
+        <SecaoDrivers />
+      </div>
     )
   }
 
@@ -245,6 +249,8 @@ export function AbaAvancado({ carga, plano, esperando, resultados, erro, ocupado
           ))}
         </div>
       </section>
+
+      <SecaoDrivers />
 
       {plano && (
         <Confirmacao

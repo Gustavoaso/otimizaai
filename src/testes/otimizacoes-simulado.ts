@@ -164,6 +164,7 @@ export function responderOtimizacoes(trocas: Respostas = {}, erros: Record<strin
     get_fase_ram: { fase: 'ocioso' },
     reabrir_programa: null,
     get_diagnostico_memoria: DIAGNOSTICO,
+    get_drivers: { estado: 'lido', drivers: [] },
   }
   const respostas = { ...base, ...trocas }
   return async (comando: string): Promise<unknown> => {

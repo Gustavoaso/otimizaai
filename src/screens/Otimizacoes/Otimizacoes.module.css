@@ -804,3 +804,49 @@
   align-items: center;
   gap: 8px;
 }
+
+/* Drivers (RN24c.1): tabela de leitura e estados da seção */
+.tabelaDrivers {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.tabelaDrivers th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  padding: 8px 16px;
+  border-top: 1px solid var(--divider);
+}
+
+.tabelaDrivers td {
+  padding: 11px 16px;
+  vertical-align: top;
+  border-top: 1px solid var(--divider);
+}
+
+.linkOficial {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--info);
+  text-decoration: underline;
+}
+
+.linkOficial:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+.driversEstado {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 14px 16px 18px;
+  border-top: 1px solid var(--divider);
+}
