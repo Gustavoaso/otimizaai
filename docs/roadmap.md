@@ -3,9 +3,9 @@
 > O que cada fase entrega está em `regras-de-negocio.md` (seção Fases). Aqui ficam a situação e as tarefas de cada fase.
 
 ## Onde parei
-- **Último:** 2026-12-16 · Benchmark de FPS (4b, 7c979bd); falta conferir no Windows real e as premissas D-051 e D-052.
+- **Último:** 2026-12-16 · Drivers só leitura (RN24c.1, 9dbb05e); falta conferir no Windows real (WMI, premissas D-055).
 - **Bloqueado:** —
-- **Próximo:** Avançado parte 2 (RN24c, D-053, D-054): quadro aprovado; etapa 1 drivers (em andamento), 2 DNS, 3 pagefile.
+- **Próximo:** Avançado parte 2 (RN24c, D-053, D-054): quadro aprovado; etapa 1 drivers feita; faltam 2 DNS e 3 pagefile.
 
 ## Fases
 | Fase | Situação | Entrega |
@@ -56,6 +56,7 @@ Feito:
 - 2026-12-12 · limiar Crítico editável em Configurações, guardado no banco (bd6f2b0) · revisor e testador rápido APROVADOS: cargo 82, UI 117, tipos e lint ok. Tela não aberta no app.
 
 ## Feito (Fase 3)
+- 2026-12-16 · Drivers só leitura, etapa 1 da RN24c (7841a65, 9dbb05e) · revisor APROVADO na 2ª tentativa (link sem plugin), testador rápido APROVADO: cargo 404, UI 405, tipos e lint ok. Leitura WMI não compilada nem testada no Windows; falta decidir `tauri-plugin-opener` para abrir o link e testar `useDrivers`.
 - 2026-12-14 · Avançado com administrador, RN24b/D-046 (0095adf Rust, 6bbb6e8 e f6a17c3 tela) · revisor APROVADO (tela na 2ª tentativa: Desfazer após aplicação parcial), testador rápido APROVADO: cargo 304, UI 349. Rede do Avançado fica para a parte seguinte.
 - 2026-12-14 · Otimizações e Liberar RAM, etapa 3 da Onda 1 (Rust b89c6c9 e a900047; tela b98942a e 7e20480, D-045) · revisor e testador rápido APROVADOS na 2ª tentativa em cada parte: cargo 256, UI 331, tipos e lint ok. Código de Windows/Mac não compilado e tela não aberta no app.
 - 2026-12-13 · Explorar disco, etapa 1 da Onda 1 (2a41583, D-040) · revisor e testador rápido APROVADOS na 2ª tentativa: cargo 115, UI 213, tipos e lint ok. Tela não aberta no app.

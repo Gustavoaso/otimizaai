@@ -332,3 +332,9 @@
 **Decisão:** quadro aprovado. (1) ao reabrir, DNS já devolvido mostra "voltou sozinho", não "Pendente"; (2) Pendente só com "Desfazer"; (3) um adaptador por vez durante a contagem de 60 s; (4) pico do pagefile "desde a última inicialização" fica como premissa a conferir no Windows; (5) link do fabricante mostra o domínio.
 **Descartado:** "Manter assim" no Pendente; vários adaptadores ao mesmo tempo.
 **Afeta:** docs/regras-de-negocio.md (RN24c) · docs/mockups/avancado-parte2-2026-12-16.html
+
+## D-055 · 2026-12-16 · agente N2 · premissa
+**Contexto:** etapa 1 da RN24c, Drivers só leitura (revisor reprovou o link `target="_blank"`: o app não tem plugin para abrir endereço externo).
+**Decisão:** o endereço oficial aparece como texto selecionável com o domínio e botão "Copiar endereço", sem abrir o navegador; `tauri-plugin-opener` (dependência nova) fica para o dono decidir. Leitura pelo WMI `Win32_PnPSignedDriver` (categorias DISPLAY, NET, MEDIA, a conferir no Windows); lista com vídeo, rede, áudio e qualquer driver não assinado, teto de 200 linhas; assinatura não informada aparece como "Não informado", não "Não assinado".
+**Descartado:** `<a target="_blank">`; ampliar `get_avancado` com drivers.
+**Afeta:** 7841a65, 9dbb05e · src-tauri/src/drivers/, src/screens/Otimizacoes/SecaoDrivers.tsx
