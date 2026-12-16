@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { invoke } from '@tauri-apps/api/core'
+import { invoke, type InvokeArgs } from '@tauri-apps/api/core'
 import { Benchmark } from './Benchmark'
 import { textoVariacao, variacaoPct, veredictoDaMedicao, type JogoBenchmark, type Medicao, type Precisao, type Progresso } from '../../hooks/benchmark'
 
@@ -154,7 +154,7 @@ describe('Benchmark de FPS: medição guiada', () => {
     simular()
     const base = invokeMock.getMockImplementation()!
     let liberar: () => void = () => {}
-    invokeMock.mockImplementation(async (cmd: string, a?: Record<string, unknown>) => {
+    invokeMock.mockImplementation(async (cmd: string, a?: InvokeArgs) => {
       if (cmd === 'iniciar_medicao') await new Promise<void>(r => { liberar = r })
       return base(cmd, a)
     })
