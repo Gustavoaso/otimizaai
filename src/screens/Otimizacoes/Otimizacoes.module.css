@@ -850,3 +850,45 @@
   padding: 14px 16px 18px;
   border-top: 1px solid var(--divider);
 }
+
+/* DNS (RN24c.2): escolha por adaptador e contagem de 60 s */
+.segmentoDns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.opcaoMarcada {
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.contagemDns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.contagemNumero {
+  font-size: 13px;
+}
+
+.contagemNumero .mono {
+  font-size: 28px;
+}
+
+.barraDns {
+  height: 8px;
+  max-width: 420px;
+  border-radius: 4px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.barraDns > i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}

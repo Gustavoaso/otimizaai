@@ -68,6 +68,8 @@ pub enum TipoRegistro {
     Inicializacao,
     /// Item do Avançado (RN24b): valor anterior da máquina, desfeito só com administrador
     Avancado,
+    /// DNS de um adaptador (RN24c.2): `alvo` é o GUID do adaptador, desfeito só com administrador
+    Dns,
 }
 
 impl TipoRegistro {
@@ -76,6 +78,7 @@ impl TipoRegistro {
             TipoRegistro::Ajuste => "ajuste",
             TipoRegistro::Inicializacao => "inicializacao",
             TipoRegistro::Avancado => "avancado",
+            TipoRegistro::Dns => "dns",
         }
     }
     fn de_texto(t: &str) -> Option<Self> {
@@ -83,6 +86,7 @@ impl TipoRegistro {
             "ajuste" => Some(TipoRegistro::Ajuste),
             "inicializacao" => Some(TipoRegistro::Inicializacao),
             "avancado" => Some(TipoRegistro::Avancado),
+            "dns" => Some(TipoRegistro::Dns),
             _ => None,
         }
     }

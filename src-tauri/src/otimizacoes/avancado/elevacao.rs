@@ -25,7 +25,7 @@ pub struct PedidoElevado {
     pub id: String,
 }
 
-fn id_valido(id: &str) -> bool {
+pub(crate) fn id_valido(id: &str) -> bool {
     id.len() == 32 && id.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
@@ -195,14 +195,19 @@ fn escapar_aspas_simples(texto: &str) -> String {
 /// outra falha ao iniciar e com 0 quando o processo elevado rodou até o fim
 // PREMISSA: Start-Process -Verb RunAs cancelado lança exceção com NativeErrorCode 1223 (conferir na VM)
 pub fn montar_script(exe: &str, argumentos: &[String]) -> Result<String, String> {
+    montar_script_de(MARCA_ELEVADO, exe, argumentos, argumento_seguro)
+}
+
+/// Igual, para qualquer marca de processo elevado (o DNS tem a sua) e a sua lista de caracteres seguros
+pub fn montar_script_de(marca: &str, exe: &str, argumentos: &[String], seguro: fn(&str) -> bool) -> Result<String, String> {
     if exe.is_empty() || exe.contains('\0') || exe.contains('\n') || exe.contains('\r') {
         return Err("Caminho do programa inválido.".into());
     }
-    if argumentos.first().map(String::as_str) != Some(MARCA_ELEVADO) {
+    if argumentos.first().map(String::as_str) != Some(marca) {
         return Err("Argumentos fora do formato.".into());
     }
     // A marca começa com "--"; o resto precisa ser da lista de caracteres seguros
-    if !argumentos[1..].iter().all(|a| argumento_seguro(a) || id_valido(a)) {
+    if !argumentos[1..].iter().all(|a| seguro(a) || id_valido(a)) {
         return Err("Argumento com caracteres não permitidos.".into());
     }
     let lista = argumentos.join(" ");

@@ -5,6 +5,7 @@ import type { Carga } from '../../hooks/useOtimizacoes'
 import { Centro } from './Centro'
 import { Chip } from './Chips'
 import { Confirmacao } from './Confirmacao'
+import { SecaoDns } from './SecaoDns'
 import { SecaoDrivers } from './SecaoDrivers'
 import styles from './Otimizacoes.module.css'
 
@@ -187,6 +188,7 @@ export function AbaAvancado({ carga, plano, esperando, resultados, erro, ocupado
       <div className={styles.rolagem}>
         <Centro icone={<Lock size={24} strokeWidth={1.5} aria-hidden="true" />} titulo="Avançado indisponível neste sistema" texto={lista.motivo ?? 'Disponível só no Windows.'} />
         <SecaoDrivers />
+        <SecaoDns />
       </div>
     )
   }
@@ -251,6 +253,8 @@ export function AbaAvancado({ carga, plano, esperando, resultados, erro, ocupado
       </section>
 
       <SecaoDrivers />
+
+      <SecaoDns />
 
       {plano && (
         <Confirmacao

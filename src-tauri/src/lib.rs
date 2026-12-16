@@ -1,5 +1,6 @@
 mod alertas;
 mod coleta;
+mod dns;
 mod drivers;
 mod explorar;
 mod historico;
@@ -180,6 +181,11 @@ pub fn run() {
     if let Some(codigo) = otimizacoes::avancado::elevacao::tratar_se_elevado(&argumentos, otimizacoes::avancado::registro_da_maquina().as_ref()) {
         std::process::exit(codigo);
     }
+    // Aberto como processo elevado do DNS (RN24c.2): troca, conta 60 s e sai, sem abrir janela
+    let canal_dns = dns::elevado::Canal::do_sistema();
+    if let Some(codigo) = dns::elevado::tratar_se_elevado(&argumentos, dns::leitor_do_sistema().as_ref(), dns::aplicador_do_sistema().as_ref(), &canal_dns, &dns::interfaces::TempoReal) {
+        std::process::exit(codigo);
+    }
     tauri::Builder::default()
         .setup(|app| {
             let caminho = historico::abertura::resolver_caminho(app.path().app_data_dir().ok());
@@ -197,6 +203,7 @@ pub fn run() {
             app.manage(EstadoLimpeza::default());
             app.manage(EstadoOtimizacoes::default());
             app.manage(EstadoAvancado::default());
+            app.manage(dns::servico::EstadoDns::default());
             app.manage(jogos::benchmark::EstadoBenchmark::default());
             app.manage(EstadoColeta::new(Coletor::new(), db));
             // Coleta e gravação rodam aqui, não na UI: o WebView atrasa timers sem foco
@@ -268,7 +275,13 @@ pub fn run() {
             otimizacoes::avancado::comandos::confirmar_plano_avancado,
             otimizacoes::avancado::comandos::executar_plano_avancado,
             otimizacoes::avancado::comandos::get_fase_avancado,
-            drivers::comandos::get_drivers
+            drivers::comandos::get_drivers,
+            dns::comandos::get_dns,
+            dns::comandos::trocar_dns,
+            dns::comandos::manter_dns,
+            dns::comandos::voltar_dns,
+            dns::comandos::desfazer_dns,
+            dns::comandos::dispensar_dns
         ])
         .run(tauri::generate_context!())
         .unwrap_or_else(|e| {

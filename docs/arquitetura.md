@@ -21,6 +21,7 @@ src-tauri/src/
   jogos/             Vai rodar? (RN26): niveis (tabela CPU/GPU), catalogo (jogos), comparar (semáforo, puro), hardware (leitura: sysinfo, WMI no Windows), comandos
   jogos/ (RN25)      benchmark (commands e medição), presentmon (checksum SHA-256 e argumentos fixos), medicao (CSV, média, 1% low), armazenamento (tabela medicoes_fps, precisão real), instalados (Steam), sha256; PresentMon vem de scripts/baixar-presentmon.sh/.ps1 e entra no instalador só no Windows (tauri.windows.conf.json)
   drivers/           Drivers só leitura (RN24c.1): regras (categoria, link oficial de lista fechada, data, seleção; puro), leitura (WMI `Win32_PnPSignedDriver`, só Windows), comandos (`get_drivers`)
+  dns/               Rede, só DNS (RN24c.2, RN07): regras (lista fechada, leitura do PowerShell, pedido e linha de comando; puro), interfaces (LeitorDns, AplicadorDns, Tempo e versões falsas), elevado (processo elevado `--dns-elevado`: troca, conta 60 s, devolve sozinho; arquivos de estado e sinal na pasta temporária), servico (listar, sessão única, Manter, Voltar agora, Desfazer, decisão pela releitura), comandos (`get_dns`, `trocar_dns`, `manter_dns`, `voltar_dns`, `desfazer_dns`, `dispensar_dns`), windows (PowerShell; só Windows)
   tema.rs            escolha de tema (RN19): Escuro, Claro ou Sistema, guardada na tabela `configuracao`
   lib.rs             estado compartilhado e commands Tauri
 scripts/instancia-teste.sh   sobe/derruba instância de teste com fixtures
