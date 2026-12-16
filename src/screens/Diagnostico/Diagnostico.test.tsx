@@ -5,8 +5,13 @@ import { ProvedorMetricas } from '../../hooks/ProvedorMetricas'
 import { ProvedorLimiares } from '../../hooks/ProvedorLimiares'
 import { RESPOSTAS } from '../../testes/respostas-tauri'
 import { Diagnostico } from './Diagnostico'
+import { analisar } from '../../hooks/diagnostico'
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }))
+vi.mock('../../hooks/diagnostico', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../hooks/diagnostico')>()
+  return { ...real, analisar: vi.fn(real.analisar) }
+})
 
 const invokeMock = vi.mocked(invoke)
 
@@ -77,6 +82,25 @@ describe('Diagnóstico', () => {
     expect(screen.getByText(/Maiores valores da janela: CPU 30%, RAM 50%, disco 60%, CPU a 55 °C/)).toBeInTheDocument()
     const resumo = screen.getByRole('list', { name: 'Resumo dos achados' })
     expect(within(resumo).getAllByText('0')).toHaveLength(3)
+  })
+
+  it('sem sensor de temperatura: "Tudo certo" não diz que a temperatura foi verificada', async () => {
+    preparar({ historico: { cpu_temp: [] } })
+    await abrir()
+    expect(screen.getByRole('heading', { name: 'Tudo certo' })).toBeInTheDocument()
+    expect(screen.getByText(/Verificados: RAM, CPU, disco e a coleta\./)).toBeInTheDocument()
+    expect(screen.queryByText(/Verificados:.*temperatura/)).not.toBeInTheDocument()
+  })
+
+  it('a análise roda só no tick de 60 s, não a cada segundo', async () => {
+    preparar()
+    await abrir()
+    const antes = vi.mocked(analisar).mock.calls.length
+    await act(() => vi.advanceTimersByTimeAsync(30_000))
+    expect(vi.mocked(analisar).mock.calls.length).toBe(antes)
+    await act(() => vi.advanceTimersByTimeAsync(31_000))
+    expect(vi.mocked(analisar).mock.calls.length).toBeGreaterThan(antes)
+    expect(vi.mocked(analisar).mock.calls.length).toBeLessThanOrEqual(antes + 2)
   })
 
   it('com achados: conta por gravidade, abre só o mais grave e expande os outros ao clicar', async () => {

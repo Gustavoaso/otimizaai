@@ -92,11 +92,13 @@ function Coletando({ resultado, janela, onEscolher }: { resultado: ResultadoDiag
 }
 
 function TudoCerto({ resultado, janela }: { resultado: ResultadoDiagnostico; janela: number }) {
+  // Sem sensor, a temperatura não foi verificada
+  const semSensor = resultado.achados.some((a) => a.id === 'sem-sensor-temperatura')
   return (
     <Painel icone={<CircleCheck size={36} strokeWidth={1.75} className={styles.corOk} aria-hidden="true" />} titulo="Tudo certo">
       <p className={styles.mono}>Nenhum achado Crítico ou de Atenção nos últimos {textoJanela(janela)}</p>
       {resultado.maiores.length > 0 && (
-        <p className={styles.muted}>Verificados: RAM, CPU, temperatura, disco e a coleta. Maiores valores da janela: {resultado.maiores.join(', ')}.</p>
+        <p className={styles.muted}>Verificados: {semSensor ? 'RAM, CPU, disco e a coleta' : 'RAM, CPU, temperatura, disco e a coleta'}. Maiores valores da janela: {resultado.maiores.join(', ')}.</p>
       )}
     </Painel>
   )
