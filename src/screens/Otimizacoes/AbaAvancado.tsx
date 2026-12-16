@@ -7,6 +7,7 @@ import { Chip } from './Chips'
 import { Confirmacao } from './Confirmacao'
 import { SecaoDns } from './SecaoDns'
 import { SecaoDrivers } from './SecaoDrivers'
+import { SecaoPagefile } from './SecaoPagefile'
 import styles from './Otimizacoes.module.css'
 
 const ICONE_ITEM: Record<ItemAvancado, ReactNode> = {
@@ -189,6 +190,7 @@ export function AbaAvancado({ carga, plano, esperando, resultados, erro, ocupado
         <Centro icone={<Lock size={24} strokeWidth={1.5} aria-hidden="true" />} titulo="Avançado indisponível neste sistema" texto={lista.motivo ?? 'Disponível só no Windows.'} />
         <SecaoDrivers />
         <SecaoDns />
+        <SecaoPagefile />
       </div>
     )
   }
@@ -255,6 +257,8 @@ export function AbaAvancado({ carga, plano, esperando, resultados, erro, ocupado
       <SecaoDrivers />
 
       <SecaoDns />
+
+      <SecaoPagefile />
 
       {plano && (
         <Confirmacao

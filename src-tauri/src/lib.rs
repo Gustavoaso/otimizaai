@@ -9,6 +9,7 @@ mod jogos;
 mod limiares;
 mod limpeza;
 mod otimizacoes;
+mod pagefile;
 mod tema;
 
 use health::{EntradaHealth, ResultadoHealth};
@@ -276,6 +277,7 @@ pub fn run() {
             otimizacoes::avancado::comandos::executar_plano_avancado,
             otimizacoes::avancado::comandos::get_fase_avancado,
             drivers::comandos::get_drivers,
+            pagefile::comandos::get_pagefile,
             dns::comandos::get_dns,
             dns::comandos::trocar_dns,
             dns::comandos::manter_dns,

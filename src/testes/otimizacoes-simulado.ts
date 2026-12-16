@@ -165,6 +165,7 @@ export function responderOtimizacoes(trocas: Respostas = {}, erros: Record<strin
     reabrir_programa: null,
     get_diagnostico_memoria: DIAGNOSTICO,
     get_drivers: { estado: 'lido', drivers: [] },
+    get_pagefile: { estado: 'lido', pagefile: { tamanho_mb: 8192, pico_mb: 3482, gerenciado: true, percentual_pico: 42 } },
     get_dns: { disponivel: true, motivo: null, erro: null, servidores: [], adaptadores: [], pendentes: 0, em_andamento: null, segundos_contagem: 60 },
   }
   const respostas = { ...base, ...trocas }

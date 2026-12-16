@@ -280,6 +280,13 @@ describe('Otimizações: Avançado (RN24b)', () => {
     expect(chamadas('get_drivers')).toHaveLength(1)
   })
 
+  it('mostra a seção Pagefile dentro do Avançado, lendo uma vez', async () => {
+    await abrirAvancado()
+    expect(await screen.findByRole('heading', { name: 'Arquivo de paginação (pagefile)' })).toBeInTheDocument()
+    expect(await screen.findByText('Sim, pelo sistema')).toBeInTheDocument()
+    expect(chamadas('get_pagefile')).toHaveLength(1)
+  })
+
   it('fora do Windows mostra que o Avançado está indisponível, com o motivo', async () => {
     await abrirAvancado({ disponivel: false, motivo: 'Só Windows.', itens: [], mitos: [], fase: { tipo: 'ocioso' } })
     expect(await screen.findByRole('heading', { name: 'Avançado indisponível neste sistema' })).toBeInTheDocument()
