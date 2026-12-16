@@ -89,10 +89,19 @@ Deu certo quando: o painel mostra CPU, GPU, RAM, disco, rede e temperatura com a
 - **RN25:** benchmark de FPS com o usuário jogando: o app mede média, 1% low e frame time (PresentMon) antes e depois das otimizações e mostra o resultado. Jogos com anticheat ficam com o teste desligado até serem testados.
 - **RN26:** jogo não instalado: o app compara o computador com os requisitos oficiais do jogo e mostra um semáforo ("roda", "roda com ajustes", "provavelmente não roda") com o critério à vista (CPU, GPU, VRAM, RAM, disco, SO). Nunca mostra FPS exato; uma faixa de FPS com nível de confiança só aparece para jogos de uma lista curada com medições próprias, rotulada "estimativa, não medição". O catálogo de jogos e a tabela de níveis de CPU e GPU ficam dentro do app, sem rede (D-036). Exceção (D-050): a capa do jogo vem da CDN pública da loja do Steam, pedida pela tela só pelo código do jogo consultado, sem outro dado; sem rede ou sem capa, a tela mostra a letra inicial. O PresentMon vai empacotado no instalador. Quando o usuário mede um jogo (RN25), o app guarda o erro da estimativa e mostra a precisão real. Teste sem jogar: usa o benchmark do próprio jogo, guiado, medido pelo PresentMon; sem benchmark sintético próprio. Medição de FPS só no Windows na primeira versão; jogo com anticheat fica com o teste desligado. Sem GPU detectada, o usuário pode escolher a placa numa lista do catálogo; o veredito usa a escolhida e diz que é informada por ele. Fora do Windows, a entrada do Benchmark de FPS fica desativada na barra lateral, com o texto "só no Windows".
 - **RN27:** ações que exigem administrador pedem a permissão ao sistema e só executam ações de uma lista fechada; alvos (processos, chaves, caminhos) passam por lista de permissão; nunca comando livre vindo da tela.
+- **RN28:** (D-063, D-064) diagnóstico inteligente: tela "Diagnóstico", seção DIAGNÓSTICO da sidebar. Só leitura: sem rede, sem IA externa, sem ação automática; usa o que o app já coleta (histórico e leituras atuais).
+  1. **Achado:** cada um tem gravidade (Crítico, Atenção ou Info, sempre com símbolo e texto, RN13), título, evidência com números, causa provável marcada como **hipótese** (nunca afirmada) e, no máximo, uma recomendação que só abre uma tela já existente do app (nunca aplica nada, RN05). Quando há achado de RAM, mostra até 3 maiores consumidores de memória (os mesmos de "Liberar RAM", só leitura).
+  2. **Janelas:** 5 min (padrão), 60 min e 24 h. A de 24 h (tendências, agregação no banco) fica desabilitada, com aviso, até a etapa 3 do D-063.
+  3. **Achados da etapa 1:** RAM pressionada (uso médio da janela acima de 85% e/ou swap acima de 25% agora; Crítico se o uso médio chegar ao limite Crítico da RN18 ou se os dois ocorrerem juntos); CPU alta sustentada (uso médio acima de 75%; Crítico a partir do limite Crítico da RN18; **não aponta processo**, porque o app não mede CPU por processo); temperatura alta (CPU ou GPU, média da janela a partir do limite de Atenção, Crítico a partir do limite Crítico da RN18/RN03, informando a carga da CPU no mesmo período); disco quase cheio (maior volume acima de 90%; Crítico a partir do limite Crítico da RN18); sensor de temperatura indisponível (Info).
+  4. **Dados insuficientes:** a análise da janela só vale com pelo menos 90% dela coberta por amostras (buracos de mais de 15 s não contam); senão a tela diz quanto falta e não palpita sobre RAM, CPU e temperatura. O disco usa a leitura atual e não espera a janela.
+  5. **Coleta parada (RN15):** vira um achado Crítico e **pausa os demais**: sem amostras novas, qualquer conclusão seria sobre dado velho, e a tela não mostra achados antigos.
+  6. **"Tudo certo":** sem achados, a tela diz o que foi verificado e os maiores valores da janela.
+  7. **Limiares são premissas** (marcadas `// PREMISSA:` no código, num só arquivo) e a tela avisa isso, com atalho para os limiares de Configurações (RN18). Os limiares de temperatura e os limites Críticos são os da RN18, não valores novos.
+  8. **Fora desta etapa:** gráficos e tendências de 24 h (etapas 2 e 3); processo que mais usa CPU; gargalo de disco ou GPU (exigem coleta nova).
 
 ## Telas
 
-Navegação por sidebar recolhível (MONITORAMENTO, DIAGNÓSTICO, OTIMIZAÇÕES, DRIVERS, HARDWARE; só a primeira existe na Fase 1). Rodapé fixo com temperatura e carga de CPU/GPU.
+Navegação por sidebar recolhível (MONITORAMENTO, DIAGNÓSTICO, OTIMIZAÇÕES, DRIVERS, HARDWARE; só a primeira existia na Fase 1). Rodapé fixo com temperatura e carga de CPU/GPU.
 
 | Tela | O que mostra |
 |---|---|
@@ -102,6 +111,7 @@ Navegação por sidebar recolhível (MONITORAMENTO, DIAGNÓSTICO, OTIMIZAÇÕES,
 | RAM | Uso, cache, swap, pressão, frequência/timings |
 | Disco | Uso, IOPS, latência, throughput, S.M.A.R.T., temperatura |
 | Rede | Banda por interface/processo, ping, jitter, Wi-Fi (básico na Fase 1) |
+| Diagnóstico | Achados explicáveis com gravidade, evidência, causa provável e recomendação (RN28) |
 | Configurações | Intervalo de coleta, limites de alerta, tema |
 
 ## Fases

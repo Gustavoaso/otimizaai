@@ -12,6 +12,7 @@ import {
   Settings,
   Gamepad2,
   Gauge,
+  Stethoscope,
 } from 'lucide-react'
 import { useMetricas } from '../../hooks/metricas'
 import { usePlataforma } from '../../hooks/usePlataforma'
@@ -34,6 +35,10 @@ const SECAO_MONITORAMENTO: NavItem[] = [
   { id: 'ram', label: 'RAM', icon: <MemoryStick size={16} strokeWidth={1.5} /> },
   { id: 'disco', label: 'Disco', icon: <HardDrive size={16} strokeWidth={1.5} /> },
   { id: 'rede', label: 'Rede', icon: <Network size={16} strokeWidth={1.5} /> },
+]
+
+const SECAO_DIAGNOSTICO: NavItem[] = [
+  { id: 'diagnostico', label: 'Diagnóstico', icon: <Stethoscope size={16} strokeWidth={1.5} /> },
 ]
 
 const SECAO_OTIMIZACOES: NavItem[] = [
@@ -137,6 +142,16 @@ export function Sidebar({ activeItem, onNavigate }: SidebarProps) {
 
         <span className={styles.secaoLabel}>Monitoramento</span>
         {SECAO_MONITORAMENTO.map(item => (
+          <NavItemButton
+            key={item.id}
+            item={item}
+            active={activeItem === item.id}
+            onNavigate={onNavigate}
+          />
+        ))}
+
+        <span className={styles.secaoLabel}>Diagnóstico</span>
+        {SECAO_DIAGNOSTICO.map(item => (
           <NavItemButton
             key={item.id}
             item={item}

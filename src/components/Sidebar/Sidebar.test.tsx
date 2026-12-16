@@ -47,6 +47,14 @@ describe('Sidebar', () => {
     expect(onNavigate).toHaveBeenCalledWith('explorar-disco')
   })
 
+  it('a seção Diagnóstico leva à tela Diagnóstico', async () => {
+    const onNavigate = vi.fn()
+    render(<Sidebar activeItem="visao-geral" onNavigate={onNavigate} />)
+    expect(screen.getAllByText('Diagnóstico')).toHaveLength(2) // título da seção e item
+    await userEvent.click(screen.getByRole('button', { name: 'Diagnóstico' }))
+    expect(onNavigate).toHaveBeenCalledWith('diagnostico')
+  })
+
   it('clicar em CPU chama onNavigate com "cpu"', async () => {
     const usuario = userEvent.setup()
     const onNavigate = vi.fn()

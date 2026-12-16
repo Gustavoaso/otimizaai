@@ -11,8 +11,8 @@ Tauri 2 + React 19 + TypeScript strict + Vite · Rust (stable) com `sysinfo` 0.3
 ```
 src/                 UI
   components/        Sidebar, Header, MetricCard, Detalhe (e regras), AreaSvg, GraficoHistorico
-  screens/           Dashboard, Configuracoes, Detalhe (CPU, GPU, RAM, Disco, Rede), Otimizacoes (Otimizações e Liberar RAM, RN24a)
-  hooks/             useMetrica{Cpu,Gpu,Ram,Disco,Rede}, ProvedorMetricas, leitura (carregando/indisponível), useHistorico, useSerieHistorica, useHealthScore
+  screens/           Dashboard, Configuracoes, Detalhe (CPU, GPU, RAM, Disco, Rede), Otimizacoes (Otimizações e Liberar RAM, RN24a), Diagnostico (RN28)
+  hooks/             useMetrica{Cpu,Gpu,Ram,Disco,Rede}, ProvedorMetricas, leitura (carregando/indisponível), useHistorico, useSerieHistorica, useHealthScore, diagnostico (regras puras de achados, RN28) + diagnostico-limiares (premissas) + useDiagnostico
   tokens/theme.ts    tokens visuais (ver visual.md)
 src-tauri/src/
   coleta/            cpu, gpu, ram, disco, rede (uma coleta por módulo); coletor = leitor único e última amostra; gpu_macos = leitura pelo IOKit
@@ -44,6 +44,7 @@ src-tauri/tests/fixtures/    dados fictícios (1440 pontos, 1/min, 24 h)
 - Banco em WAL com `synchronous = NORMAL`: queda de energia pode perder os últimos pontos.
 - Histórico: tabela `metricas` (id, timestamp, tipo, valor) em `app_data_dir()/otimizaai_historico.db`. Sem a pasta de dados, o banco fica na pasta temporária do sistema; se não abrir, fica só em memória e a tela avisa (RN16). `purgar_antigos(86_400)` roda ao iniciar o app e a cada 10 min com ele aberto (RN02).
 - Tema (RN19): commands `get_tema`/`salvar_tema`; a UI lê ao abrir (`ProvedorTema`) e liga `data-tema` no `<html>`. "Sistema" é resolvido na UI por `prefers-color-scheme`. As cores são variáveis CSS em `styles/globals.css`, espelhadas em `tokens/theme.ts` (um teste confere).
+- Diagnóstico (RN28): `useDiagnostico` relê `get_historico` (cpu_uso, cpu_temp, gpu_uso, gpu_temp, ram_uso) a cada 60 s, junta com a leitura atual (swap, maior volume, coleta) e chama `analisar` (puro, `hooks/diagnostico.ts`). Sem command novo; os maiores consumidores de RAM vêm de `get_lista_ram`, só quando há achado de RAM.
 - Health Score: `health.rs`, command `calcular_health_score`; o hook recalcula quando CPU/GPU/RAM/Disco mudam. Sem as leituras de CPU, RAM e disco, ou se o cálculo falhar, não há score: a tela diz "Carregando…" ou "Indisponível". Estado exibido por cor e texto (RN13).
 - Alertas (RN17): a decisão e o texto ficam em `alertas.rs` (puro, com os limites "Crit" repetidos de `regras-detalhe.ts`; um teste acusa divergência). A thread de coleta envia pelo `tauri-plugin-notification`, então funciona com a janela oculta; a UI não envia notificação.
 

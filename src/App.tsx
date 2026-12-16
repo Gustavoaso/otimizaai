@@ -12,6 +12,7 @@ import { ExplorarDisco } from './screens/ExplorarDisco/ExplorarDisco'
 import { Limpeza } from './screens/Limpeza/Limpeza'
 import { VaiRodar } from './screens/VaiRodar/VaiRodar'
 import { Benchmark } from './screens/Benchmark/Benchmark'
+import { Diagnostico } from './screens/Diagnostico/Diagnostico'
 import { Otimizacoes } from './screens/Otimizacoes/Otimizacoes'
 import { LiberarRam } from './screens/Otimizacoes/LiberarRam'
 import { AvisoHistorico } from './components/AvisoHistorico/AvisoHistorico'
@@ -30,6 +31,7 @@ const TITULOS_TELA: Record<string, string> = {
   ram: 'RAM',
   disco: 'Disco',
   rede: 'Rede',
+  diagnostico: 'Diagnóstico',
   otimizacoes: 'Otimizações',
   'liberar-ram': 'Liberar RAM',
   limpeza: 'Limpeza de disco',
@@ -39,7 +41,7 @@ const TITULOS_TELA: Record<string, string> = {
   configuracoes: 'Configurações',
 }
 
-// Só o Benchmark precisa trocar de tela (links para Otimizações e Vai rodar?)
+// Benchmark e Diagnóstico precisam trocar de tela (links para outras telas)
 const TELAS: Record<string, (props: { onNavegar: (id: string) => void }) => React.JSX.Element> = {
   'visao-geral': Dashboard,
   cpu: DetalheCpu,
@@ -47,6 +49,7 @@ const TELAS: Record<string, (props: { onNavegar: (id: string) => void }) => Reac
   ram: DetalheRam,
   disco: DetalheDisco,
   rede: DetalheRede,
+  diagnostico: Diagnostico,
   otimizacoes: Otimizacoes,
   'liberar-ram': LiberarRam,
   limpeza: Limpeza,
