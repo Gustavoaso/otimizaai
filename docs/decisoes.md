@@ -350,3 +350,9 @@
 **Decisão:** leitura pelo WMI (`Win32_PageFileUsage`, `Win32_ComputerSystem`) com o crate `wmi` já existente; vários arquivos de paginação somam tamanho e pico; sem arquivo, a tela diz que o Windows não informou nenhum; `AutomaticManagedPagefile` ausente aparece como "Não informado"; erro de leitura com termo técnico e prazo de 10 s, como nos drivers. A conferir no Windows 10 e 11.
 **Descartado:** PowerShell ou contador `\Paging File(_Total)\% Usage`; qualquer alteração do pagefile.
 **Afeta:** 0295111 · src-tauri/src/pagefile/, src/screens/Otimizacoes/SecaoPagefile.tsx, docs/arquitetura.md
+
+## D-058 · 2026-12-16 · dono · aprovada
+**Contexto:** a D-055 deixou para o dono decidir o `tauri-plugin-opener` (o app não abria endereço externo).
+**Decisão:** aprovada a dependência `tauri-plugin-opener` 2.7.3 (fixada), só com `opener:allow-open-url` e escopo `https://www.nvidia.com/*`, `www.amd.com`, `www.intel.com` e `www.realtek.com` (host exato, sem curinga de subdomínio). Botão "Abrir no navegador" ao lado de "Copiar endereço"; o front só abre URL do backend com host na lista; falha ou host fora da lista cai no Copiar com aviso. O app continua sem baixar nem instalar driver (RN10). Custo: crates `open`, `is-wsl`, `is-docker` e o app passa a poder abrir esses 4 endereços no navegador.
+**Descartado:** `opener:default`, abrir caminho local, curinga `*.dominio`, fonte única da lista de hosts (pediria comando novo).
+**Afeta:** 0544ac3 · AGENTS.md, src-tauri/capabilities/default.json, src/screens/Otimizacoes/SecaoDrivers.tsx, docs/arquitetura.md, RN10, RN24c.1

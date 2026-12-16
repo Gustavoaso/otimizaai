@@ -3,9 +3,9 @@
 > O que cada fase entrega está em `regras-de-negocio.md` (seção Fases). Aqui ficam a situação e as tarefas de cada fase.
 
 ## Onde parei
-- **Último:** 2026-12-16 · Pagefile só diagnóstico (RN24c.3, 0295111); RN24c etapas 1 a 3 feitas; leitura WMI e DNS no Windows ainda não conferidos (D-055, D-056, D-057).
+- **Último:** 2026-12-16 · Botão "Abrir no navegador" nos drivers com `tauri-plugin-opener` (0544ac3, D-058); RN24c etapas 1 a 3 feitas; drivers, DNS e pagefile no Windows ainda não conferidos (D-055 a D-057).
 - **Bloqueado:** —
-- **Próximo:** Avançado parte 2 (RN24c, D-053, D-054): quadro aprovado; etapas 1 a 3 feitas; sobram só a conferência numa VM Windows e a decisão sobre `tauri-plugin-opener` (botão Abrir dos drivers).
+- **Próximo:** Avançado parte 2 (RN24c, D-053, D-054): quadro aprovado; etapas 1 a 3 feitas; sobra só a conferência numa VM Windows 10/11 (drivers, DNS, pagefile e a abertura real do link).
 
 ## Fases
 | Fase | Situação | Entrega |
@@ -56,6 +56,7 @@ Feito:
 - 2026-12-12 · limiar Crítico editável em Configurações, guardado no banco (bd6f2b0) · revisor e testador rápido APROVADOS: cargo 82, UI 117, tipos e lint ok. Tela não aberta no app.
 
 ## Feito (Fase 3)
+- 2026-12-16 · `tauri-plugin-opener` nos Drivers (0544ac3, D-058) · revisor e testador rápido APROVADOS: cargo 454, UI 438, tipos e lint ok. Abertura real no navegador e o escopo em execução não testados (sem Windows nem navegador); falta conferir as 4 URLs dos fabricantes no navegador e testar `useDrivers` (sem teste próprio). A lista de hosts está em três lugares (`LINKS`, `HOSTS_OFICIAIS`, capability), com dois testes que acusam divergência.
 - 2026-12-16 · Pagefile só diagnóstico, etapa 3 da RN24c (0295111, D-057) · testador rápido APROVADO (sem revisor: só leitura, sem administrador): cargo 453, UI 432, tipos e lint ok. Leitura WMI (`Win32_PageFileUsage`, `AutomaticManagedPagefile`) não compilada nem testada no Windows; pico "desde a última inicialização" a conferir; tela não aberta no app. Sem teste próprio do hook `usePagefile`. Fora do Windows aparecem três avisos (Drivers, DNS, Pagefile) em vez do aviso único do mockup: unificar com o designer.
 - 2026-12-16 · DNS com Manter ou voltar, etapa 2 da RN24c (dff14bf, D-056) · revisor e testador rápido APROVADOS: cargo 442, UI 422, tipos e lint ok. `dns/windows.rs` (PowerShell, UAC) não compilado nem rodado (sem Windows; `cargo check --target x86_64-pc-windows-msvc` pendente de liberação); tela não aberta no app. A conferir em VM Windows 10/11: cmdlets, JSON com um só adaptador, UAC cancelado (223), processo elevado sobrevive ao fechar o app, `%TEMP%` com outro administrador. Sugestões do revisor ficam para depois: IPv6 manual perdido ao desfazer, relógio monotônico na contagem, `get_dns` a cada 1 s sem trava de chamada em voo.
 - 2026-12-16 · Drivers só leitura, etapa 1 da RN24c (7841a65, 9dbb05e) · revisor APROVADO na 2ª tentativa (link sem plugin), testador rápido APROVADO: cargo 404, UI 405, tipos e lint ok. Leitura WMI não compilada nem testada no Windows; falta decidir `tauri-plugin-opener` para abrir o link e testar `useDrivers`.
