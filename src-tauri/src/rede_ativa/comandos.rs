@@ -204,9 +204,20 @@ mod testes {
     #[tokio::test]
     async fn download_sem_aval_recusa_e_nao_toca_a_rede() {
         let estado = EstadoRedeAtiva::default();
-        let url = servidor_http(ok(100), vec![0; 100], false).await;
+        // Servidor que conta conexões: sem aval, nenhuma pode chegar
+        let ouvinte = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/", ouvinte.local_addr().unwrap());
+        let conexoes = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let contador = conexoes.clone();
+        tokio::spawn(async move {
+            while ouvinte.accept().await.is_ok() {
+                contador.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            }
+        });
         let r = executar_download(&estado, false, &url, 1000, PRAZO, PRAZO).await;
         assert!(r.is_err());
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert_eq!(conexoes.load(std::sync::atomic::Ordering::SeqCst), 0);
         assert!(estado.em_andamento.lock().unwrap().is_none());
     }
 

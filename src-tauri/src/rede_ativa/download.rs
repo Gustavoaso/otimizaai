@@ -40,6 +40,8 @@ async fn baixar(url: &str, teto_bytes: u64, prazo_conexao: Duration, prazo_leitu
         return Medicao::Indisponivel;
     }
 
+    // PREMISSA: o relógio começa após os cabeçalhos; com respostas minúsculas o Mbps sai
+    // inflado, o que é irrelevante com o teto de 100 MB.
     let inicio = Instant::now();
     let limite = tokio::time::Instant::now() + prazo_leitura;
     let mut bytes: u64 = 0;
@@ -181,7 +183,10 @@ pub(crate) mod testes {
             assert_eq!(rodar(&url, 1_000_000, DOIS_S).await, Medicao::Indisponivel, "{linha}");
         }
         // Redirecionamento não é seguido: o destino não muda
-        let url = servidor("HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:1/\r\nContent-Length: 0\r\n\r\n".into(), vec![], false).await;
+        // O destino do 302 é um servidor vivo que daria 200 com corpo: seguindo o redirecionamento
+        // o resultado seria Concluida, então só `Policy::none()` faz esta asserção passar.
+        let destino = servidor(ok(4000), vec![0; 4000], false).await;
+        let url = servidor(format!("HTTP/1.1 302 Found\r\nLocation: {destino}\r\nContent-Length: 0\r\n\r\n"), vec![], false).await;
         assert_eq!(rodar(&url, 1_000_000, DOIS_S).await, Medicao::Indisponivel);
     }
 
