@@ -386,3 +386,9 @@
 **Decisão:** escopo médio, em etapas, com mockup antes: achados explicáveis (evidência, causa provável, recomendação que abre tela existente) sobre o presente, os últimos 5 a 60 min e a tendência de 24 h (agregação no banco). Seção DIAGNÓSTICO na sidebar, uma tela. Só leitura, sem rede, sem IA externa, sem dependência nova. Limiares são premissas revisáveis (marcadas `// PREMISSA:`).
 **Descartado:** só o mínimo; processo de CPU e gargalo de disco/GPU (exige coleta nova, fica para depois).
 **Afeta:** docs/roadmap.md
+
+## D-064 · 2026-12-16 · dono · aprovada
+**Contexto:** Diagnóstico inteligente: escolha do mockup.
+**Decisão:** Variação A (feed de achados, gráficos de 24 h numa coluna à direita), `docs/mockups/diagnostico-a-2026-12-16.html`.
+**Descartado:** B (lista e detalhe com faixa de calor); mistura A+B.
+**Afeta:** docs/mockups/diagnostico-a-2026-12-16.html
