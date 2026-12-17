@@ -95,6 +95,13 @@ describe('analisar: gatilho com Crítico configurado (D-072)', () => {
     expect(ids(entrada({ series: s }))).not.toContain('cpu')
     expect(analisar(entrada({ series: s, limiares: criticos({ cpuUso: 70 }) })).achados[0]).toMatchObject({ id: 'cpu', gravidade: 'critico' })
   })
+  it('a carga alta da causa de temperatura usa o gatilho de CPU: 72% com Crítico em 70% conta, com o padrão não', () => {
+    const s = series({ cpuTemp: serie(80), cpuUso: serie(72) })
+    const causa = (limiares?: EntradaDiagnostico['limiares']) =>
+      analisar(entrada({ series: s, ...(limiares && { limiares }) })).achados.find((a) => a.id === 'temp-cpu')?.causa
+    expect(causa(criticos({ cpuUso: 70 }))).toMatch(/carga alta e contínua/)
+    expect(causa()).toMatch(/sem carga alta/)
+  })
   it('vale para RAM e disco, mas só acima do limite', () => {
     expect(analisar(entrada({ series: series({ ramUso: serie(71) }), limiares: criticos({ ramUso: 70 }) })).achados[0]).toMatchObject({ id: 'ram', gravidade: 'critico' })
     expect(ids(entrada({ series: series({ ramUso: serie(70) }), limiares: criticos({ ramUso: 70 }) }))).not.toContain('ram')

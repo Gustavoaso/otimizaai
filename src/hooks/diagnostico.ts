@@ -175,13 +175,14 @@ function achadoTemperatura(
   temp: PontoHistorico[],
   carga: PontoHistorico[],
   janela: string,
+  limiteCarga: number,
 ): Achado | null {
   const chave = componente === 'CPU' ? 'cpuTemperatura' : 'gpuTemperatura'
   const mediaTemp = media(temp)
   if (mediaTemp === null || !bom(temp, e.janelaSegundos) || mediaTemp < e.limiares[chave].warn) return null
 
   const mediaCarga = media(carga)
-  const comCarga = mediaCarga !== null && mediaCarga > CPU_ALTA_PCT
+  const comCarga = mediaCarga !== null && mediaCarga > limiteCarga
   const evidencia = [
     `Temperatura média da ${componente}: ${graus(mediaTemp)} nos últimos ${janela} (máximo ${graus(maximo(temp) ?? mediaTemp)})`,
     mediaCarga === null ? `Uso da ${componente} no período: sem leitura` : `Uso médio da ${componente} no período: ${pct(mediaCarga)}`,
@@ -306,8 +307,8 @@ export function analisar(e: EntradaDiagnostico): ResultadoDiagnostico {
     achados.push(
       achadoRam(e, media(e.series.ramUso), janela),
       achadoCpu(e, media(e.series.cpuUso), janela),
-      achadoTemperatura(e, 'CPU', e.series.cpuTemp, e.series.cpuUso, janela),
-      achadoTemperatura(e, 'GPU', e.series.gpuTemp, e.series.gpuUso, janela),
+      achadoTemperatura(e, 'CPU', e.series.cpuTemp, e.series.cpuUso, janela, gatilho(CPU_ALTA_PCT, e.limiares.cpuUso)),
+      achadoTemperatura(e, 'GPU', e.series.gpuTemp, e.series.gpuUso, janela, CPU_ALTA_PCT),
     )
     if (e.series.cpuTemp.length === 0 && e.series.gpuTemp.length === 0) achados.push(achadoSemSensor())
   }

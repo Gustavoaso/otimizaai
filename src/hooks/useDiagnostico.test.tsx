@@ -106,6 +106,33 @@ describe('useDiagnostico', () => {
     expect(result.current.estado).toBe('indisponivel')
   })
 
+  it('resposta das horas que chega depois do timeout não altera o estado', async () => {
+    let responder: (v: unknown) => void = () => {}
+    preparar({}, () => new Promise((r) => (responder = r)))
+    const { result } = await montar(86_400)
+    await act(() => vi.advanceTimersByTimeAsync(TIMEOUT_HORAS_MS))
+    expect(result.current.estado).toBe('indisponivel')
+    await act(async () => {
+      responder([])
+      await vi.advanceTimersByTimeAsync(1000)
+    })
+    expect(result.current.estado).toBe('indisponivel')
+  })
+
+  it('depois do timeout a 2ª consulta de horas (ram_uso) não é iniciada', async () => {
+    let responder: (v: unknown) => void = () => {}
+    preparar({}, () => new Promise((r) => (responder = r)))
+    await montar(86_400)
+    await act(() => vi.advanceTimersByTimeAsync(TIMEOUT_HORAS_MS))
+    await act(async () => {
+      responder([])
+      await vi.advanceTimersByTimeAsync(1000)
+    })
+    const tipos = invokeMock.mock.calls.filter(([c]) => c === 'get_historico_horas').map(([, a]) => (a as { tipo: string }).tipo)
+    expect(tipos).toContain('cpu_uso')
+    expect(tipos).not.toContain('ram_uso')
+  })
+
   it('horas que falham: janela de 5 min segue pronta, sem as horas', async () => {
     preparar({}, async () => {
       throw new Error('banco')

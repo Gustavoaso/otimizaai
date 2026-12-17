@@ -39,12 +39,18 @@ export const TIMEOUT_HORAS_MS = 10_000
 
 async function lerHoras(): Promise<HorasDiagnostico | null> {
   let timer: ReturnType<typeof setTimeout> | undefined
+  // Depois do timeout a 2ª consulta não começa: consultas atrasadas não se acumulam a cada minuto
+  let expirou = false
   const limite = new Promise<null>((resolve) => {
-    timer = setTimeout(() => resolve(null), TIMEOUT_HORAS_MS)
+    timer = setTimeout(() => {
+      expirou = true
+      resolve(null)
+    }, TIMEOUT_HORAS_MS)
   })
   const leitura = (async () => {
     try {
       const cpuUso = await consultarHistoricoHoras('cpu_uso')
+      if (expirou) return null
       const ramUso = await consultarHistoricoHoras('ram_uso')
       return Array.isArray(cpuUso) && Array.isArray(ramUso) ? { cpuUso, ramUso } : null
     } catch {
