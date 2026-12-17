@@ -261,8 +261,21 @@ mod tests {
         assert!(db.consultar("cpu_uso", 60).is_err());
     }
 
-    // Fuso do teste: as horas esperadas valem para deslocamento múltiplo de 1 h (UTC no CI)
+    // Fuso do teste: fixo em UTC, para as horas esperadas não dependerem da máquina. O SQLite lê
+    // o fuso do ambiente na primeira conversão do processo, por isso o ajuste é feito uma vez só,
+    // antes de qualquer consulta de horas.
+    fn fixar_fuso_utc() {
+        static UMA_VEZ: std::sync::Once = std::sync::Once::new();
+        // SAFETY: roda antes das conversões de hora dos testes, e só os testes de horas leem o fuso
+        UMA_VEZ.call_once(|| unsafe { std::env::set_var("TZ", "UTC") });
+    }
+
     const AGORA: i64 = 1_800_000_000 - (1_800_000_000 % 86_400) + 12 * 3600 + 1800; // 12:30
+    fn db_horas() -> Db {
+        fixar_fuso_utc();
+        db_temp()
+    }
+
     fn inserir_hora(db: &Db, tipo: &str, inicio: i64, quantas: i64, valor: impl Fn(i64) -> f64) {
         for i in 0..quantas {
             db.inserir(tipo, inicio + i, valor(i)).unwrap();
@@ -271,7 +284,7 @@ mod tests {
 
     #[test]
     fn horas_agrega_media_maximo_e_amostras_por_hora() {
-        let db = db_temp();
+        let db = db_horas();
         let h10 = AGORA - 2 * 3600 - 1800; // 10:00
         inserir_hora(&db, "cpu_uso", h10, 3600, |i| if i == 5 { 100.0 } else { 20.0 });
         inserir_hora(&db, "cpu_uso", h10 + 3600, 3600, |_| 40.0);
@@ -289,7 +302,7 @@ mod tests {
 
     #[test]
     fn horas_marca_incompleta_abaixo_de_50_por_cento() {
-        let db = db_temp();
+        let db = db_horas();
         let h9 = AGORA - 3 * 3600 - 1800; // 09:00
         inserir_hora(&db, "cpu_uso", h9, 1799, |_| 10.0); // 49,97%
         inserir_hora(&db, "cpu_uso", h9 + 3600, 1800, |_| 10.0); // exatamente 50%
@@ -300,7 +313,7 @@ mod tests {
 
     #[test]
     fn horas_parcial_da_hora_atual_conta_so_o_trecho_decorrido() {
-        let db = db_temp();
+        let db = db_horas();
         let h12 = AGORA - 1800; // 12:00; agora é 12:30, esperadas 1800
         inserir_hora(&db, "cpu_uso", h12, 900, |_| 10.0);
         let horas = db.consultar_horas("cpu_uso", AGORA).unwrap();
@@ -309,7 +322,7 @@ mod tests {
 
     #[test]
     fn horas_deixa_de_fora_o_que_e_mais_velho_que_24_h() {
-        let db = db_temp();
+        let db = db_horas();
         db.inserir("cpu_uso", AGORA - 24 * 3600 - 1, 99.0).unwrap();
         db.inserir("cpu_uso", AGORA - 24 * 3600, 50.0).unwrap();
         let horas = db.consultar_horas("cpu_uso", AGORA).unwrap();
@@ -319,12 +332,12 @@ mod tests {
 
     #[test]
     fn horas_banco_vazio_devolve_vazio() {
-        assert!(db_temp().consultar_horas("cpu_uso", AGORA).unwrap().is_empty());
+        assert!(db_horas().consultar_horas("cpu_uso", AGORA).unwrap().is_empty());
     }
 
     #[test]
     fn horas_recusa_tipo_fora_da_lista() {
-        let db = db_temp();
+        let db = db_horas();
         let erro = db.consultar_horas("cpu_uso' OR '1'='1", AGORA).unwrap_err();
         assert!(erro.to_string().contains("desconhecido"));
         assert!(db.consultar_horas("", AGORA).is_err());
@@ -332,7 +345,7 @@ mod tests {
 
     #[test]
     fn horas_tem_no_maximo_25_linhas_por_tipo() {
-        let db = db_temp();
+        let db = db_horas();
         // uma amostra por minuto nas 30 h anteriores
         for i in 0..(30 * 60) {
             db.inserir("cpu_uso", AGORA - i * 60, 1.0).unwrap();

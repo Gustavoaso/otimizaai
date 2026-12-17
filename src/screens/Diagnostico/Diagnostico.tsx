@@ -9,11 +9,23 @@ import {
   type Gravidade,
   type ResultadoDiagnostico,
 } from '../../hooks/diagnostico'
-import { CPU_ALTA_PCT, DISCO_CHEIO_PCT, JANELA_PADRAO_SEGUNDOS, RAM_ALTA_PCT, SWAP_ALTA_PCT } from '../../hooks/diagnostico-limiares'
+import {
+  CPU_ALTA_PCT,
+  DISCO_CHEIO_PCT,
+  JANELA_24H_SEGUNDOS,
+  JANELA_PADRAO_SEGUNDOS,
+  PICO_CPU_DIFERENCA_PCT,
+  PICO_CPU_MEDIA_MINIMA_PCT,
+  RAM_ALTA_PCT,
+  RAM_SUBINDO_GANHO_PCT,
+  RAM_SUBINDO_HORAS_MINIMAS,
+  SWAP_ALTA_PCT,
+} from '../../hooks/diagnostico-limiares'
 import { CartaoAchado, CLASSE } from './CartaoAchado'
+import { GraficoHoras } from './GraficoHoras'
 import styles from './Diagnostico.module.css'
 
-const JANELAS = [JANELA_PADRAO_SEGUNDOS, 3600]
+const JANELAS = [JANELA_PADRAO_SEGUNDOS, 3600, JANELA_24H_SEGUNDOS]
 const ICONE: Record<Gravidade, React.ReactNode> = {
   critico: <OctagonAlert size={16} strokeWidth={2} aria-hidden="true" />,
   atencao: <TriangleAlert size={16} strokeWidth={2} aria-hidden="true" />,
@@ -46,14 +58,7 @@ function SeletorJanela({ janela, onEscolher }: { janela: number; onEscolher: (s:
             {textoJanela(s)}
           </button>
         ))}
-        {/* PREMISSA: 24 h depende da agregação no banco (etapa 3 do D-063); até lá fica desabilitada */}
-        <button type="button" className={styles.opcao} disabled aria-describedby="nota-24h">
-          24 h
-        </button>
       </div>
-      <span id="nota-24h" className={styles.muted}>
-        24 h: as tendências chegam na próxima etapa.
-      </span>
     </div>
   )
 }
@@ -69,14 +74,21 @@ function Painel({ icone, titulo, children }: { icone: React.ReactNode; titulo: s
 }
 
 function Coletando({ resultado, janela, onEscolher }: { resultado: ResultadoDiagnostico; janela: number; onEscolher: (s: number) => void }) {
-  const { cobertoSegundos, necessarioSegundos } = resultado.insuficiente!
+  const { cobertoSegundos, necessarioSegundos, horas } = resultado.insuficiente!
   const pct = Math.min(100, Math.round((cobertoSegundos / necessarioSegundos) * 100))
   return (
     <Painel icone={<Hourglass size={36} strokeWidth={1.75} aria-hidden="true" />} titulo="Coletando dados">
-      <p className={styles.muted}>
-        Para analisar {textoJanela(janela)}, o app precisa de amostras cobrindo pelo menos {textoDuracao(necessarioSegundos)}. Há {textoDuracao(cobertoSegundos)}; faltam{' '}
-        {textoDuracao(necessarioSegundos - cobertoSegundos)}. Sem isso o app prefere não palpitar sobre RAM, CPU e temperatura.
-      </p>
+      {horas ? (
+        <p className={styles.muted}>
+          Para analisar {textoJanela(janela)}, o app precisa de pelo menos {horas.necessarias} horas completas de dados. Há {horas.completas}; faltam {horas.necessarias - horas.completas}.
+          Hora incompleta não conta. Sem isso o app prefere não palpitar sobre tendências de CPU e RAM.
+        </p>
+      ) : (
+        <p className={styles.muted}>
+          Para analisar {textoJanela(janela)}, o app precisa de amostras cobrindo pelo menos {textoDuracao(necessarioSegundos)}. Há {textoDuracao(cobertoSegundos)}; faltam{' '}
+          {textoDuracao(necessarioSegundos - cobertoSegundos)}. Sem isso o app prefere não palpitar sobre RAM, CPU e temperatura.
+        </p>
+      )}
       <div className={styles.progresso} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Amostras coletadas para a janela de ${textoJanela(janela)}`}>
         <div className={styles.progressoPreenchido} style={{ width: `${pct}%` }} />
       </div>
@@ -94,11 +106,17 @@ function Coletando({ resultado, janela, onEscolher }: { resultado: ResultadoDiag
 function TudoCerto({ resultado, janela }: { resultado: ResultadoDiagnostico; janela: number }) {
   // Sem sensor, a temperatura não foi verificada
   const semSensor = resultado.achados.some((a) => a.id === 'sem-sensor-temperatura')
+  const verificados =
+    janela === JANELA_24H_SEGUNDOS
+      ? 'tendência de CPU por hora do dia, tendência de RAM, disco e a coleta'
+      : semSensor
+        ? 'RAM, CPU, disco e a coleta'
+        : 'RAM, CPU, temperatura, disco e a coleta'
   return (
     <Painel icone={<CircleCheck size={36} strokeWidth={1.75} className={styles.corOk} aria-hidden="true" />} titulo="Tudo certo">
       <p className={styles.mono}>Nenhum achado Crítico ou de Atenção nos últimos {textoJanela(janela)}</p>
       {resultado.maiores.length > 0 && (
-        <p className={styles.muted}>Verificados: {semSensor ? 'RAM, CPU, disco e a coleta' : 'RAM, CPU, temperatura, disco e a coleta'}. Maiores valores da janela: {resultado.maiores.join(', ')}.</p>
+        <p className={styles.muted}>Verificados: {verificados}. Maiores valores da janela: {resultado.maiores.join(', ')}.</p>
       )}
     </Painel>
   )
@@ -112,6 +130,7 @@ export function Diagnostico({ onNavegar }: { onNavegar: (id: string) => void }) 
 
   const resultado = diagnostico.estado === 'pronto' ? diagnostico.resultado : null
   const achados = resultado?.achados ?? []
+  const horas = diagnostico.estado === 'pronto' ? diagnostico.horas : null
   const semAlerta = resultado !== null && !resultado.coletaParada && !resultado.insuficiente && !achados.some((a) => a.gravidade !== 'info')
 
   return (
@@ -127,44 +146,54 @@ export function Diagnostico({ onNavegar }: { onNavegar: (id: string) => void }) 
           <SeletorJanela janela={janela} onEscolher={setJanela} />
         </section>
 
-        {diagnostico.estado === 'carregando' && (
-          <p role="status" className={styles.muted}>
-            Carregando…
-          </p>
-        )}
-        {diagnostico.estado === 'indisponivel' && (
-          <Painel icone={<TriangleAlert size={36} strokeWidth={1.75} aria-hidden="true" />} titulo="Diagnóstico indisponível">
-            <p className={styles.muted}>Não foi possível ler o histórico agora. Tente de novo em instantes; se persistir, feche e abra o OtimizaAí.</p>
-          </Painel>
-        )}
+        <div className={styles.conteudo}>
+          <div className={styles.principal}>
+            {diagnostico.estado === 'carregando' && (
+              <p role="status" className={styles.muted}>
+                Carregando…
+              </p>
+            )}
+            {diagnostico.estado === 'indisponivel' && (
+              <Painel icone={<TriangleAlert size={36} strokeWidth={1.75} aria-hidden="true" />} titulo="Diagnóstico indisponível">
+                <p className={styles.muted}>Não foi possível ler o histórico agora. Tente de novo em instantes; se persistir, feche e abra o OtimizaAí.</p>
+              </Painel>
+            )}
 
-        {resultado?.insuficiente && <Coletando resultado={resultado} janela={janela} onEscolher={setJanela} />}
-        {semAlerta && resultado && <TudoCerto resultado={resultado} janela={janela} />}
+            {resultado?.insuficiente && <Coletando resultado={resultado} janela={janela} onEscolher={setJanela} />}
+            {semAlerta && resultado && <TudoCerto resultado={resultado} janela={janela} />}
 
-        {achados.length > 0 && (
-          <ul className={styles.feed} aria-label="Achados">
-            {achados.map((achado, i) => (
-              <CartaoAchado
-                key={achado.id}
-                achado={achado}
-                aberto={alternados[achado.id] ?? i === 0}
-                onAlternar={() => setAlternados((a) => ({ ...a, [achado.id]: !(a[achado.id] ?? i === 0) }))}
-                onNavegar={onNavegar}
-              />
-            ))}
-          </ul>
-        )}
+            {achados.length > 0 && (
+              <ul className={styles.feed} aria-label="Achados">
+                {achados.map((achado, i) => (
+                  <CartaoAchado
+                    key={achado.id}
+                    achado={achado}
+                    aberto={alternados[achado.id] ?? i === 0}
+                    onAlternar={() => setAlternados((a) => ({ ...a, [achado.id]: !(a[achado.id] ?? i === 0) }))}
+                    onNavegar={onNavegar}
+                  />
+                ))}
+              </ul>
+            )}
 
-        {resultado?.coletaParada && (
-          <Painel icone={<PauseCircle size={36} strokeWidth={1.75} aria-hidden="true" />} titulo="Demais achados pausados">
-            <p className={styles.muted}>Sem amostras novas, qualquer conclusão seria sobre dado velho. Os achados anteriores não são mostrados.</p>
-          </Painel>
-        )}
+            {resultado?.coletaParada && (
+              <Painel icone={<PauseCircle size={36} strokeWidth={1.75} aria-hidden="true" />} titulo="Demais achados pausados">
+                <p className={styles.muted}>Sem amostras novas, qualquer conclusão seria sobre dado velho. Os achados anteriores não são mostrados.</p>
+              </Painel>
+            )}
+          </div>
+          {diagnostico.estado === 'pronto' && !resultado?.coletaParada && (
+            <aside className={styles.lateral} aria-label="Últimas 24 horas">
+              <GraficoHoras titulo="CPU" horas={horas?.cpuUso ?? null} />
+              <GraficoHoras titulo="RAM" horas={horas?.ramUso ?? null} />
+            </aside>
+          )}
+        </div>
 
         <p className={styles.premissa}>
           <Info size={16} aria-hidden="true" />
           <span>
-            Os limiares são <strong>premissas</strong> (CPU {CPU_ALTA_PCT}%, RAM {RAM_ALTA_PCT}%, swap {SWAP_ALTA_PCT}%, disco {DISCO_CHEIO_PCT}%; temperatura e limites Críticos seguem os de
+            Os limiares são <strong>premissas</strong> (CPU {CPU_ALTA_PCT}%, RAM {RAM_ALTA_PCT}%, swap {SWAP_ALTA_PCT}%, disco {DISCO_CHEIO_PCT}%; em 24 h, pico de CPU de {PICO_CPU_MEDIA_MINIMA_PCT}% ou mais e {PICO_CPU_DIFERENCA_PCT} pontos acima das outras horas, RAM subindo {RAM_SUBINDO_HORAS_MINIMAS} horas seguidas com ganho de {RAM_SUBINDO_GANHO_PCT} pontos; temperatura e limites Críticos seguem os de
             Configurações) e podem não servir para o seu equipamento.{' '}
             <button type="button" className={styles.link} onClick={() => onNavegar('configuracoes')}>
               Ajustar em Configurações · Limiares de alerta

@@ -26,3 +26,23 @@ export const REANALISE_MS = 60_000
 
 // PREMISSA: mostrar até 3 maiores consumidores de memória no achado de RAM
 export const MAX_CONSUMIDORES = 3
+
+// Tendências de 24 h (RN28.9). Só entram horas completas (RN28.8).
+
+// PREMISSA: janela de 24 h, em segundos (a hora cheia é do fuso local do sistema)
+export const JANELA_24H_SEGUNDOS = 86_400
+
+// PREMISSA: abaixo de 6 horas completas (CPU e RAM) a tela diz quanto falta e não palpita
+export const HORAS_COMPLETAS_MINIMAS = 6
+
+// PREMISSA: a hora de maior CPU vira achado se a média for de 60% ou mais...
+export const PICO_CPU_MEDIA_MINIMA_PCT = 60
+
+// PREMISSA: ...e estiver pelo menos 20 pontos percentuais acima da média das outras horas completas
+export const PICO_CPU_DIFERENCA_PCT = 20
+
+// PREMISSA: RAM "subindo" = pelo menos 4 horas completas seguidas com média crescente (mais de 3 h)...
+export const RAM_SUBINDO_HORAS_MINIMAS = 4
+
+// PREMISSA: ...com ganho total de pelo menos 10 pontos percentuais entre a primeira e a última hora
+export const RAM_SUBINDO_GANHO_PCT = 10

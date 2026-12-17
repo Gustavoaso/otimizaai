@@ -137,15 +137,39 @@ fn ler_historico(db: &Db, tipo: &str, ultimos_segundos: i64) -> Result<Vec<Ponto
     db.consultar(tipo, ultimos_segundos).map_err(|e| e.to_string())
 }
 
-/// Últimas 24 h de um tipo resumidas por hora cheia (RN28.8); só leitura, agregada no SQLite
+/// Últimas 24 h de um tipo resumidas por hora cheia (RN28.8); só leitura, agregada no SQLite.
+/// Assíncrono: a agregação varre até ~86 mil linhas e roda fora da thread da interface.
 #[tauri::command]
-fn get_historico_horas(estado: State<EstadoColeta>, tipo: String) -> Result<Vec<HoraHistorico>, String> {
-    let agora = std::time::SystemTime::now()
+async fn get_historico_horas(app: tauri::AppHandle, tipo: String) -> Result<Vec<HoraHistorico>, String> {
+    em_segundo_plano(move || {
+        let estado = app.state::<EstadoColeta>();
+        ler_horas(&estado, &tipo, agora_unix())
+    })
+    .await?
+}
+
+fn agora_unix() -> i64 {
+    std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default()
-        .as_secs() as i64;
+        .as_secs() as i64
+}
+
+/// Segura o lock do banco só dentro desta função síncrona: sem `await` entre ler e soltar
+fn ler_horas(estado: &EstadoColeta, tipo: &str, agora: i64) -> Result<Vec<HoraHistorico>, String> {
     let db = estado.db.lock().unwrap_or_else(|e| e.into_inner());
-    db.consultar_horas(&tipo, agora).map_err(|e| e.to_string())
+    db.consultar_horas(tipo, agora).map_err(|e| e.to_string())
+}
+
+/// Roda a tarefa bloqueante fora da thread que atende a tela
+async fn em_segundo_plano<T, F>(tarefa: F) -> Result<T, String>
+where
+    F: FnOnce() -> T + Send + 'static,
+    T: Send + 'static,
+{
+    tauri::async_runtime::spawn_blocking(tarefa)
+        .await
+        .map_err(|e| format!("A leitura do histórico parou de forma inesperada: {e}"))
 }
 
 /// Aviso de que o histórico não está sendo gravado no disco (RN16); None = tudo certo
@@ -334,6 +358,51 @@ mod tests_historico {
 
         assert!(vazio.unwrap().is_empty());
         assert!(falha.unwrap_err().contains("metricas"));
+    }
+}
+
+#[cfg(test)]
+mod tests_historico_horas {
+    use super::*;
+    use std::path::Path;
+
+    fn estado() -> Arc<EstadoColeta> {
+        Arc::new(EstadoColeta::new(Coletor::new(), Db::abrir(Path::new(":memory:")).unwrap()))
+    }
+
+    #[test]
+    fn ler_horas_so_le_e_recusa_tipo_fora_da_lista() {
+        let estado = estado();
+        assert!(ler_horas(&estado, "cpu_uso", 1_800_000_000).unwrap().is_empty());
+        let erro = ler_horas(&estado, "cpu_uso' OR '1'='1", 1_800_000_000).unwrap_err();
+        assert!(erro.contains("desconhecido"));
+    }
+
+    #[tokio::test]
+    async fn leitura_roda_fora_da_thread_que_chamou_e_devolve_o_resultado() {
+        let estado = estado();
+        let chamadora = std::thread::current().id();
+        let dentro = estado.clone();
+        let (thread, horas) = em_segundo_plano(move || {
+            (std::thread::current().id(), ler_horas(&dentro, "cpu_uso", 1_800_000_000))
+        })
+        .await
+        .unwrap();
+        assert_ne!(thread, chamadora);
+        assert!(horas.unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn erro_da_leitura_chega_ao_chamador() {
+        let estado = estado();
+        let r = em_segundo_plano(move || ler_horas(&estado, "tipo_invalido", 1_800_000_000)).await.unwrap();
+        assert!(r.is_err());
+    }
+
+    #[tokio::test]
+    async fn tarefa_que_entra_em_panico_vira_erro_em_vez_de_derrubar_o_command() {
+        let r = em_segundo_plano(|| -> i32 { panic!("falha simulada") }).await;
+        assert!(r.unwrap_err().contains("parou de forma inesperada"));
     }
 }
 

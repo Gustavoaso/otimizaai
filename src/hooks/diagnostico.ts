@@ -6,9 +6,12 @@ import {
   CPU_ALTA_PCT,
   DISCO_CHEIO_PCT,
   MAX_CONSUMIDORES,
+  HORAS_COMPLETAS_MINIMAS,
+  JANELA_24H_SEGUNDOS,
   RAM_ALTA_PCT,
   SWAP_ALTA_PCT,
 } from './diagnostico-limiares'
+import { achadoPicoCpu, achadoRamSubindo, contarHorasCompletas, type HorasDiagnostico } from './diagnostico-tendencias'
 
 // Regras do diagnóstico (RN28): funções puras sobre o que o app já coleta. Sem React, sem rede.
 
@@ -56,13 +59,20 @@ export interface EntradaDiagnostico {
   coletaParada: boolean
   limiares: Record<ChaveLimiar, Limiar>
   consumidoresRam: ConsumidorRam[]
+  /** Horas agregadas de CPU e RAM; só a janela de 24 h analisa por elas (RN28.9) */
+  horas?: HorasDiagnostico | null
 }
 
 export interface ResultadoDiagnostico {
   achados: Achado[]
   coletaParada: boolean
   /** Janela sem amostras suficientes: quanto há e quanto precisa (segundos) */
-  insuficiente: { cobertoSegundos: number; necessarioSegundos: number } | null
+  insuficiente: {
+    cobertoSegundos: number
+    necessarioSegundos: number
+    /** Só na janela de 24 h, que conta horas completas em vez de segundos */
+    horas?: { completas: number; necessarias: number }
+  } | null
   /** Maiores valores da janela, para o estado "tudo certo" */
   maiores: string[]
 }
@@ -236,11 +246,49 @@ function resumoMaiores(e: EntradaDiagnostico): string[] {
   return itens
 }
 
+function maiorHora(horas: { maximo: number }[]): number | null {
+  return horas.length === 0 ? null : Math.max(...horas.map((h) => h.maximo))
+}
+
+// Janela de 24 h (RN28.9): tendências por hora, só com horas completas
+function analisar24h(e: EntradaDiagnostico): ResultadoDiagnostico {
+  const horas = e.horas ?? { cpuUso: [], ramUso: [] }
+  const completas = contarHorasCompletas(horas)
+  const completa = completas >= HORAS_COMPLETAS_MINIMAS
+
+  const ramSubindo = completa ? achadoRamSubindo(horas.ramUso, e.limiares.ramUso.crit) : null
+  if (ramSubindo) ramSubindo.consumidores = e.consumidoresRam.slice(0, MAX_CONSUMIDORES)
+  const lista = [achadoDisco(e), completa ? achadoPicoCpu(horas.cpuUso) : null, ramSubindo]
+    .filter((a): a is Achado => a !== null)
+    .sort((a, b) => ORDEM[a.gravidade] - ORDEM[b.gravidade])
+
+  const cpu = maiorHora(horas.cpuUso.filter((h) => !h.incompleta))
+  const ram = maiorHora(horas.ramUso.filter((h) => !h.incompleta))
+  const maiores: string[] = []
+  if (cpu !== null) maiores.push(`CPU ${pct(cpu)}`)
+  if (ram !== null) maiores.push(`RAM ${pct(ram)}`)
+  if (e.disco) maiores.push(`disco ${pct(e.disco.uso_pct)}`)
+
+  return {
+    achados: lista,
+    coletaParada: false,
+    insuficiente: completa
+      ? null
+      : {
+          cobertoSegundos: completas * 3600,
+          necessarioSegundos: HORAS_COMPLETAS_MINIMAS * 3600,
+          horas: { completas, necessarias: HORAS_COMPLETAS_MINIMAS },
+        },
+    maiores,
+  }
+}
+
 export function analisar(e: EntradaDiagnostico): ResultadoDiagnostico {
   // Sem amostras novas, qualquer conclusão seria sobre dado velho (RN28.5)
   if (e.coletaParada) {
     return { achados: [achadoColetaParada()], coletaParada: true, insuficiente: null, maiores: [] }
   }
+  if (e.janelaSegundos === JANELA_24H_SEGUNDOS) return analisar24h(e)
 
   const janela = textoJanela(e.janelaSegundos)
   const necessario = e.janelaSegundos * COBERTURA_MINIMA

@@ -4,13 +4,15 @@ import { useMetricas } from './metricas'
 import { useLimiares } from './limiares'
 import { consultarHistorico, type PontoHistorico } from './useHistorico'
 import { analisar, type ConsumidorRam, type EntradaDiagnostico, type ResultadoDiagnostico, type SeriesDiagnostico } from './diagnostico'
-import { MAX_CONSUMIDORES, REANALISE_MS } from './diagnostico-limiares'
+import { JANELA_24H_SEGUNDOS, MAX_CONSUMIDORES, REANALISE_MS } from './diagnostico-limiares'
+import type { HorasDiagnostico } from './diagnostico-tendencias'
+import { consultarHistoricoHoras } from './useHistoricoHoras'
 import type { ListaRam } from './otimizacoes'
 
 export type Diagnostico =
   | { estado: 'carregando' }
   | { estado: 'indisponivel' }
-  | { estado: 'pronto'; resultado: ResultadoDiagnostico; analisadoEm: Date }
+  | { estado: 'pronto'; resultado: ResultadoDiagnostico; analisadoEm: Date; horas: HorasDiagnostico | null }
 
 const TIPOS: Record<keyof SeriesDiagnostico, string> = {
   cpuUso: 'cpu_uso',
@@ -20,10 +22,26 @@ const TIPOS: Record<keyof SeriesDiagnostico, string> = {
   ramUso: 'ram_uso',
 }
 
+const SERIES_VAZIAS: SeriesDiagnostico = { cpuUso: [], cpuTemp: [], gpuUso: [], gpuTemp: [], ramUso: [] }
+
 async function lerSeries(janelaSegundos: number): Promise<SeriesDiagnostico> {
+  // A janela de 24 h analisa pelas horas agregadas: não traz ~86 mil linhas por tipo
+  if (janelaSegundos === JANELA_24H_SEGUNDOS) return SERIES_VAZIAS
   const chaves = Object.keys(TIPOS) as (keyof SeriesDiagnostico)[]
   const listas = await Promise.all(chaves.map((chave) => consultarHistorico(TIPOS[chave], janelaSegundos)))
   return Object.fromEntries(chaves.map((chave, i) => [chave, listas[i]])) as unknown as SeriesDiagnostico
+}
+
+// Só os dois tipos que a análise e os gráficos usam, um depois do outro: o banco é lido por uma
+// consulta de cada vez. Falha vira null (a tela distingue "indisponível" de "sem histórico").
+async function lerHoras(): Promise<HorasDiagnostico | null> {
+  try {
+    const cpuUso = await consultarHistoricoHoras('cpu_uso')
+    const ramUso = await consultarHistoricoHoras('ram_uso')
+    return Array.isArray(cpuUso) && Array.isArray(ramUso) ? { cpuUso, ramUso } : null
+  } catch {
+    return null
+  }
 }
 
 // Reaproveita a lista da tela Liberar RAM (só leitura); falha vira lista vazia
@@ -50,6 +68,7 @@ export function useDiagnostico(janelaSegundos: number): Diagnostico {
   const [leitura, setLeitura] = useState<{
     janela: number
     series: SeriesDiagnostico | null
+    horas: HorasDiagnostico | null
     swap: EntradaDiagnostico['swap']
     disco: EntradaDiagnostico['disco']
     em: Date
@@ -83,24 +102,34 @@ export function useDiagnostico(janelaSegundos: number): Diagnostico {
             coletaParada,
             limiares,
             consumidoresRam: consumidores,
+            horas: leitura.horas,
           }
         : null,
     [leitura, janelaSegundos, coletaParada, limiares, consumidores],
   )
   const resultado = useMemo(() => (entrada ? analisar(entrada) : null), [entrada])
   const resultadoParada = useMemo(() => (coletaParada ? analisar(entradaParada(limiares, janelaSegundos)) : null), [coletaParada, limiares, janelaSegundos])
-  const temAchadoRam = resultado?.achados.some((a) => a.id === 'ram') ?? false
+  const temAchadoRam = resultado?.achados.some((a) => a.id === 'ram' || a.id === 'ram-subindo') ?? false
 
   useEffect(() => {
     let ativo = true
+    // Uma leitura por vez: se a anterior ainda não terminou, o tick espera o próximo
+    let lendo = false
     const ler = async () => {
-      let series: SeriesDiagnostico | null = null
+      if (lendo) return
+      lendo = true
       try {
-        series = await lerSeries(janelaSegundos)
-      } catch {
-        series = null
+        let series: SeriesDiagnostico | null = null
+        try {
+          series = await lerSeries(janelaSegundos)
+        } catch {
+          series = null
+        }
+        const horas = await lerHoras()
+        if (ativo) setLeitura({ janela: janelaSegundos, series, horas, ...aoVivo.current, em: new Date() })
+      } finally {
+        lendo = false
       }
-      if (ativo) setLeitura({ janela: janelaSegundos, series, ...aoVivo.current, em: new Date() })
     }
     void ler()
     const timer = setInterval(ler, REANALISE_MS)
@@ -122,10 +151,12 @@ export function useDiagnostico(janelaSegundos: number): Diagnostico {
   }, [temAchadoRam, lidoEm])
 
   if (!respondeu && !coletaParada) return { estado: 'carregando' }
-  if (coletaParada && resultadoParada) return { estado: 'pronto', resultado: resultadoParada, analisadoEm: leitura?.em ?? new Date() }
+  if (coletaParada && resultadoParada) return { estado: 'pronto', resultado: resultadoParada, analisadoEm: leitura?.em ?? new Date(), horas: null }
   if (!leitura || leitura.janela !== janelaSegundos) return { estado: 'carregando' }
   if (!resultado || !leitura.series) return { estado: 'indisponivel' }
-  return { estado: 'pronto', resultado, analisadoEm: leitura.em }
+  // Na janela de 24 h, sem as horas não há o que analisar
+  if (janelaSegundos === JANELA_24H_SEGUNDOS && !leitura.horas) return { estado: 'indisponivel' }
+  return { estado: 'pronto', resultado, analisadoEm: leitura.em, horas: leitura.horas }
 }
 
 // Coleta parada pausa os demais achados: não usa séries nem leitura atual

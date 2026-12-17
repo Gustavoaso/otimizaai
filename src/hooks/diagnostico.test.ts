@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { LIMIARES } from '../components/Detalhe/regras-detalhe'
 import { analisar, contarPorGravidade, segundosCobertos, textoJanela, type EntradaDiagnostico, type SeriesDiagnostico } from './diagnostico'
 import type { PontoHistorico } from './useHistorico'
+import type { HoraHistorico } from './useHistoricoHoras'
 
 const JANELA = 300
 
@@ -183,5 +184,60 @@ describe('textoJanela', () => {
     expect(textoJanela(300)).toBe('5 min')
     expect(textoJanela(3600)).toBe('60 min')
     expect(textoJanela(86_400)).toBe('24 h')
+  })
+})
+
+describe('analisar · janela de 24 h (RN28.9)', () => {
+  const INICIO = new Date(2026, 0, 1, 0, 0, 0).getTime() / 1000
+  const hora = (n: number, media: number, incompleta = false): HoraHistorico => ({
+    hora: INICIO + n * 3600,
+    media,
+    maximo: media + 5,
+    amostras: 3600,
+    incompleta,
+  })
+  const horas = (cpu: number[], ram: number[]) => ({ cpuUso: cpu.map((m, i) => hora(i, m)), ramUso: ram.map((m, i) => hora(i, m)) })
+  const em24h = (h: ReturnType<typeof horas>, parcial: Partial<EntradaDiagnostico> = {}) =>
+    entrada({ janelaSegundos: 86_400, series: series({ cpuUso: [], cpuTemp: [], ramUso: [] }), horas: h, ...parcial })
+
+  it('menos de 6 horas completas: diz quantas há e quantas faltam, sem achados de tendência', () => {
+    const r = analisar(em24h(horas([10, 10, 10, 10, 95], [50, 55, 60, 70, 80])))
+    expect(r.insuficiente?.horas).toEqual({ completas: 5, necessarias: 6 })
+    expect(r.achados).toEqual([])
+  })
+  it('o disco quase cheio continua valendo com dados insuficientes', () => {
+    const r = analisar(em24h(horas([], []), { disco: { nome: 'disco-exemplo', uso_pct: 95, usado_gb: 475, total_gb: 500 } }))
+    expect(r.achados.map((a) => a.id)).toEqual(['disco'])
+    expect(r.insuficiente).not.toBeNull()
+  })
+  it('hora incompleta não conta para as 6 horas', () => {
+    const h = horas([10, 10, 10, 10, 10, 10], [10, 10, 10, 10, 10, 10])
+    h.cpuUso[5] = hora(5, 10, true)
+    expect(analisar(em24h(h)).insuficiente?.horas?.completas).toBe(5)
+  })
+  it('dados bons e sem tendência: sem achados e com os maiores valores por hora', () => {
+    const r = analisar(em24h(horas([30, 32, 31, 30, 29, 31], [50, 49, 50, 51, 50, 49])))
+    expect(r.insuficiente).toBeNull()
+    expect(r.achados).toEqual([])
+    expect(r.maiores).toEqual(['CPU 37%', 'RAM 56%', 'disco 60%'])
+  })
+  it('pico de CPU e RAM subindo viram achados, o Crítico primeiro, e a RAM leva os consumidores', () => {
+    const consumidoresRam = [{ nome: 'Navegador exemplo', bytes: 3_200_000_000 }]
+    const r = analisar(em24h(horas([20, 20, 20, 85, 20, 20], [60, 65, 72, 80, 90, 95]), { consumidoresRam }))
+    expect(r.achados.map((a) => [a.id, a.gravidade])).toEqual([
+      ['ram-subindo', 'critico'],
+      ['cpu-pico-hora', 'atencao'],
+    ])
+    expect(r.achados[0]?.consumidores).toEqual(consumidoresRam)
+  })
+  it('coleta parada pausa as tendências', () => {
+    const r = analisar(em24h(horas([20, 20, 20, 85, 20, 20], [60, 65, 72, 80, 90, 95]), { coletaParada: true }))
+    expect(r.achados.map((a) => a.id)).toEqual(['coleta-parada'])
+  })
+  it('sem as horas (null) trata como sem dados', () => {
+    expect(analisar(em24h(horas([], []), { horas: null })).insuficiente?.horas?.completas).toBe(0)
+  })
+  it('as janelas de 5 min e 60 min continuam sem olhar as horas', () => {
+    expect(ids(entrada({ horas: horas([20, 20, 20, 85, 20, 20], [60, 65, 72, 80, 90, 95]) }))).toEqual([])
   })
 })

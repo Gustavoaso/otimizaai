@@ -26,13 +26,19 @@ const GRUPOS = [
   ['Utilitário exemplo', 100_000_000],
 ].map(([nome, bytes]) => ({ nome, nome_exibicao: nome, exe: null, pids: [1], processos: 1, bytes, protegido: null }))
 
+const INICIO_DIA = new Date(2026, 0, 1, 0, 0, 0).getTime() / 1000
+// Uma hora por média, a partir de 00:00 local; `incompleta` marca índices
+const horasDe = (medias: number[], incompletas: number[] = []) =>
+  medias.map((media, i) => ({ hora: INICIO_DIA + i * 3600, media, maximo: media + 5, amostras: 3600, incompleta: incompletas.includes(i) }))
+
 interface Cenario {
   historico?: Record<string, ReturnType<typeof serie>>
   comandos?: Record<string, unknown>
+  horas?: Record<string, ReturnType<typeof horasDe>>
 }
 
 // Respostas padrão: tudo calmo; cada teste troca só o que importa
-function preparar({ historico = {}, comandos = {} }: Cenario = {}) {
+function preparar({ historico = {}, comandos = {}, horas = {} }: Cenario = {}) {
   const padrao = {
     ...RESPOSTAS,
     get_metricas_disco: DISCO_FOLGADO,
@@ -48,6 +54,7 @@ function preparar({ historico = {}, comandos = {} }: Cenario = {}) {
   }
   invokeMock.mockImplementation((async (comando: string, args?: Record<string, unknown>) => {
     if (comando === 'get_historico') return series[String(args?.tipo)] ?? []
+    if (comando === 'get_historico_horas') return horas[String(args?.tipo)] ?? []
     const resposta = padrao[comando]
     if (resposta instanceof Error) throw resposta
     return resposta
@@ -174,12 +181,9 @@ describe('Diagnóstico', () => {
     expect(screen.queryByRole('heading', { name: 'Tudo certo' })).not.toBeInTheDocument()
   })
 
-  it('janela: 60 min refaz a consulta com 3600 s; 24 h fica desabilitada com aviso', async () => {
+  it('janela: 60 min refaz a consulta com 3600 s', async () => {
     preparar()
     await abrir()
-    const vinte4 = screen.getByRole('button', { name: '24 h' })
-    expect(vinte4).toBeDisabled()
-    expect(vinte4).toHaveAccessibleDescription(/tendências chegam na próxima etapa/)
     expect(screen.getByRole('button', { name: '5 min' })).toHaveAttribute('aria-pressed', 'true')
 
     invokeMock.mockClear()
@@ -187,6 +191,129 @@ describe('Diagnóstico', () => {
     await act(() => vi.advanceTimersByTimeAsync(100))
     expect(screen.getByRole('button', { name: '60 min' })).toHaveAttribute('aria-pressed', 'true')
     expect(invokeMock).toHaveBeenCalledWith('get_historico', { tipo: 'ram_uso', ultimosSegundos: 3600 })
+  })
+
+  describe('janela de 24 h', () => {
+    const COMPLETO = [20, 20, 20, 85, 20, 20]
+
+    async function abrir24h(cenario: Cenario) {
+      preparar(cenario)
+      const onNavegar = await abrir()
+      invokeMock.mockClear()
+      fireEvent.click(screen.getByRole('button', { name: '24 h' }))
+      await act(() => vi.advanceTimersByTimeAsync(200))
+      return onNavegar
+    }
+
+    it('fica habilitada, sem aviso de etapa futura, e lê só cpu_uso e ram_uso por hora, uma de cada vez', async () => {
+      preparar()
+      await abrir()
+      const botao = screen.getByRole('button', { name: '24 h' })
+      expect(botao).toBeEnabled()
+      expect(screen.queryByText(/próxima etapa/)).not.toBeInTheDocument()
+
+      invokeMock.mockClear()
+      fireEvent.click(botao)
+      await act(() => vi.advanceTimersByTimeAsync(200))
+      expect(botao).toHaveAttribute('aria-pressed', 'true')
+      const horasChamadas = invokeMock.mock.calls.filter(([c]) => c === 'get_historico_horas')
+      expect(horasChamadas.map(([, a]) => a)).toEqual([{ tipo: 'cpu_uso' }, { tipo: 'ram_uso' }])
+      // não traz as ~86 mil linhas por tipo da leitura simples
+      expect(invokeMock.mock.calls.some(([c, a]) => c === 'get_historico' && (a as { ultimosSegundos: number }).ultimosSegundos === 86_400)).toBe(false)
+    })
+
+    it('a leitura seguinte não começa antes de a anterior terminar (sem sobrepor)', async () => {
+      preparar()
+      await abrir()
+      let emAndamento = 0
+      let maximoSimultaneo = 0
+      invokeMock.mockImplementation((async (comando: string) => {
+        if (comando !== 'get_historico_horas') return comando === 'get_historico' ? [] : (RESPOSTAS as Record<string, unknown>)[comando]
+        emAndamento += 1
+        maximoSimultaneo = Math.max(maximoSimultaneo, emAndamento)
+        await new Promise((r) => setTimeout(r, 50))
+        emAndamento -= 1
+        return []
+      }) as typeof invoke)
+      fireEvent.click(screen.getByRole('button', { name: '24 h' }))
+      await act(() => vi.advanceTimersByTimeAsync(500))
+      expect(maximoSimultaneo).toBe(1)
+    })
+
+    it('pico de CPU e RAM subindo viram achados com hora, números e hipótese', async () => {
+      const onNavegar = await abrir24h({ horas: { cpu_uso: horasDe(COMPLETO), ram_uso: horasDe([60, 65, 72, 80, 82, 84]) } })
+      // o primeiro da lista (Pico de CPU, mesma gravidade) já vem aberto
+      expect(screen.getByRole('button', { name: /Pico de CPU por volta das 03:00/ })).toHaveAttribute('aria-expanded', 'true')
+      fireEvent.click(screen.getByRole('button', { name: /RAM subindo há 6 horas/ }))
+      expect(screen.getByText(/Hora de maior uso: 03:00 \(horário local\), média de 85%/)).toBeInTheDocument()
+      expect(screen.getAllByText('hipótese').length).toBeGreaterThan(0)
+      fireEvent.click(screen.getByRole('button', { name: /Abrir Liberar RAM/ }))
+      expect(onNavegar).toHaveBeenCalledWith('liberar-ram')
+    })
+
+    it('menos de 6 horas completas: diz quantas há e quantas faltam e não palpita', async () => {
+      await abrir24h({ horas: { cpu_uso: horasDe([20, 20, 20, 90], [3]), ram_uso: horasDe([50, 55, 60, 70]) } })
+      expect(screen.getByRole('heading', { name: 'Coletando dados' })).toBeInTheDocument()
+      expect(screen.getByText(/pelo menos 6 horas completas.*Há 3; faltam 3/)).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /Pico de CPU/ })).not.toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'Tudo certo' })).not.toBeInTheDocument()
+    })
+
+    it('"Tudo certo" diz o que foi verificado na janela de 24 h', async () => {
+      await abrir24h({ horas: { cpu_uso: horasDe([30, 31, 30, 29, 30, 31]), ram_uso: horasDe([50, 50, 49, 51, 50, 50]) } })
+      expect(screen.getByRole('heading', { name: 'Tudo certo' })).toBeInTheDocument()
+      expect(screen.getByText(/Verificados: tendência de CPU por hora do dia, tendência de RAM, disco e a coleta/)).toBeInTheDocument()
+    })
+
+    it('falha ao ler as horas: avisa que está indisponível em vez de dizer que está tudo certo', async () => {
+      preparar()
+      await abrir()
+      invokeMock.mockImplementation((async (comando: string) => {
+        if (comando === 'get_historico_horas') throw new Error('banco')
+        if (comando === 'get_historico') return []
+        return ({ ...RESPOSTAS, get_metricas_disco: DISCO_FOLGADO } as Record<string, unknown>)[comando]
+      }) as typeof invoke)
+      fireEvent.click(screen.getByRole('button', { name: '24 h' }))
+      await act(() => vi.advanceTimersByTimeAsync(200))
+      expect(screen.getByRole('heading', { name: 'Diagnóstico indisponível' })).toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'Tudo certo' })).not.toBeInTheDocument()
+    })
+
+    it('coleta parada pausa as tendências e some com os gráficos', async () => {
+      await abrir24h({
+        comandos: { get_metricas_cpu: new Error('coleta parada') },
+        horas: { cpu_uso: horasDe(COMPLETO), ram_uso: horasDe([60, 65, 72, 80, 82, 84]) },
+      })
+      expect(screen.getByRole('button', { name: /Coleta parada/ })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /Pico de CPU/ })).not.toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: /últimas 24 h/ })).not.toBeInTheDocument()
+    })
+  })
+
+  describe('gráficos de 24 h', () => {
+    it('CPU e RAM por hora, com resumo em texto e a hora incompleta explicada na legenda', async () => {
+      preparar({ horas: { cpu_uso: horasDe([20, 30, 90, 40], [3]), ram_uso: horasDe([50, 55]) } })
+      await abrir()
+      const cpu = screen.getByRole('region', { name: 'CPU, últimas 24 h' })
+      expect(within(cpu).getByRole('img', { name: /Maior média por hora: 90% às 02:00\. 1 hora incompleta\./ })).toBeInTheDocument()
+      expect(within(cpu).getByText('Hora incompleta (poucos dados)')).toBeInTheDocument()
+      expect(cpu.querySelectorAll('rect')).toHaveLength(4)
+      expect(cpu.querySelectorAll('title')[3]).toHaveTextContent('03:00 · média 40% · hora incompleta')
+      const ram = screen.getByRole('region', { name: 'RAM, últimas 24 h' })
+      expect(within(ram).getByRole('img', { name: /Maior média por hora: 55% às 01:00/ })).toBeInTheDocument()
+    })
+
+    it('sem conseguir ler as horas, o painel avisa e a análise de 5 min segue', async () => {
+      preparar()
+      invokeMock.mockImplementation((async (comando: string, args?: Record<string, unknown>) => {
+        if (comando === 'get_historico_horas') throw new Error('banco')
+        if (comando === 'get_historico') return serie(String(args?.tipo) === 'ram_uso' ? 50 : 30, 300)
+        return ({ ...RESPOSTAS, get_metricas_disco: DISCO_FOLGADO } as Record<string, unknown>)[comando]
+      }) as typeof invoke)
+      await abrir()
+      expect(screen.getAllByText('Não foi possível ler o histórico por hora agora.')).toHaveLength(2)
+      expect(screen.getByRole('heading', { name: 'Tudo certo' })).toBeInTheDocument()
+    })
   })
 
   it('o aviso de premissa leva aos limiares de Configurações', async () => {
