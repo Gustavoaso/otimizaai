@@ -1,9 +1,11 @@
+import { useState } from 'react'
 import { rotuloHora } from '../../hooks/diagnostico-tendencias'
 import type { HoraHistorico } from '../../hooks/useHistoricoHoras'
 import styles from './Diagnostico.module.css'
 
 // Média por hora das últimas 24 h (RN28.9). SVG próprio, como o AreaSvg: sem biblioteca de gráficos.
-// Hora incompleta: barra tracejada e sem preenchimento, sempre explicada na legenda (nunca só cor).
+// Hora incompleta: barra tracejada e sem preenchimento. Hora em andamento ou parcial (cortada pela janela):
+// preenchimento fraco com contorno tracejado. Sempre com texto no title e na legenda (nunca só cor).
 
 const LARGURA = 240
 const ALTURA = 84
@@ -16,9 +18,14 @@ interface Props {
   titulo: string
   /** Horas do banco; null = não foi possível ler */
   horas: HoraHistorico[] | null
+  /** Unix em segundos; padrão: o momento em que o gráfico montou. Entra como prop para o teste fixar o relógio */
+  agora?: number
 }
 
-export function GraficoHoras({ titulo, horas }: Props) {
+export function GraficoHoras({ titulo, horas, agora }: Props) {
+  // Instante da leitura: as horas são uma foto de quando a tela abriu
+  const [montadoEm] = useState(() => Math.floor(Date.now() / 1000))
+  const referencia = agora ?? montadoEm
   if (horas === null) {
     return (
       <section className={styles.cartaoGrafico} aria-label={`${titulo}, últimas 24 h`}>
@@ -47,6 +54,9 @@ export function GraficoHoras({ titulo, horas }: Props) {
           {ordenadas.map((h) => {
             const slot = Math.round((h.hora - (ultima.hora - 24 * 3600)) / 3600)
             const altura = Math.max(1, (Math.min(100, Math.max(0, h.media)) / 100) * (BASE - TOPO))
+            const parcial = h.hora + 3600 > referencia || h.hora < referencia - 24 * 3600
+            const classe = parcial ? styles.barraParcial : h.incompleta ? styles.barraIncompleta : styles.barra
+            const situacao = `${parcial ? ' · hora em andamento ou parcial' : ''}${h.incompleta ? ' · hora incompleta' : ''}`
             return (
               <rect
                 key={h.hora}
@@ -54,9 +64,9 @@ export function GraficoHoras({ titulo, horas }: Props) {
                 y={BASE - altura}
                 width={PASSO - 2}
                 height={altura}
-                className={h.incompleta ? styles.barraIncompleta : styles.barra}
+                className={classe}
               >
-                <title>{`${rotuloHora(h.hora)} · média ${h.media.toFixed(0)}%${h.incompleta ? ' · hora incompleta' : ''}`}</title>
+                <title>{`${rotuloHora(h.hora)} · média ${h.media.toFixed(0)}%${situacao}`}</title>
               </rect>
             )
           })}
@@ -74,7 +84,10 @@ export function GraficoHoras({ titulo, horas }: Props) {
           <span className={`${styles.amostra} ${styles.amostraIncompleta}`} aria-hidden="true" />
           Hora incompleta (poucos dados)
         </li>
-        <li>Hora em andamento ou parcial não entra nas tendências.</li>
+        <li>
+          <span className={`${styles.amostra} ${styles.amostraParcial}`} aria-hidden="true" />
+          Hora em andamento ou parcial (não entra nas tendências)
+        </li>
       </ul>
     </section>
   )

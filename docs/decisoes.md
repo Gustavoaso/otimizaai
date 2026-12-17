@@ -416,3 +416,9 @@
 **Decisão:** pico de CPU por hora (>= 6 horas completas, média >= 60% e >= 20 pontos acima das demais) e RAM subindo (>= 4 horas consecutivas crescentes, ganho >= 10 pontos). Só vale hora cheia inteira dentro da janela: a hora em andamento e a primeira parcial ficam de fora, e o filtro mora no front. Gráficos de CPU e RAM por hora em SVG próprio (Recharts não está instalado e dependência nova exige aprovação). `get_historico_horas` assíncrono com `spawn_blocking`; `TZ=UTC` nos testes de Rust por `src-tauri/.cargo/config.toml`.
 **Descartado:** campo `parcial` vindo do Rust; instalar Recharts; contar a hora corrente.
 **Afeta:** 7ff02d6, 47cd71f · src/hooks/diagnostico-tendencias.ts, src/screens/Diagnostico/, src-tauri/src/lib.rs, src-tauri/.cargo/config.toml
+
+## D-069 · 2026-12-17 · agente N1 · fuso dos testes
+**Contexto:** `src-tauri/.cargo/config.toml` (`TZ=UTC`, D-068) também valia para `npm run tauri dev` e build, mudando o fuso do app.
+**Decisão:** arquivo removido. Os testes das horas (`db.rs`) calculam o "agora" a partir do deslocamento local que o próprio SQLite usa, então passam em qualquer fuso (conferido em UTC, Asia/Kolkata e America/Sao_Paulo). Gráfico: a hora em andamento ou parcial tem barra própria (preenchimento fraco e contorno tracejado), com texto no title e na legenda.
+**Descartado:** definir `TZ` por código nos testes (`set_var` é inseguro na edição 2024 e não vale igual no Windows); dependência nova.
+**Afeta:** src-tauri/src/historico/db.rs, src/screens/Diagnostico/GraficoHoras.tsx · substitui a parte do fuso da D-068

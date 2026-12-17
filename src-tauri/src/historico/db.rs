@@ -261,9 +261,18 @@ mod tests {
         assert!(db.consultar("cpu_uso", 60).is_err());
     }
 
-    // Fuso do teste: UTC, fixado em src-tauri/.cargo/config.toml ([env] TZ), para as horas esperadas
-    // não dependerem da máquina.
-    const AGORA: i64 = 1_800_000_000 - (1_800_000_000 % 86_400) + 12 * 3600 + 1800; // 12:30
+    // As horas esperadas não dependem do fuso da máquina: "agora" é sempre 30 min depois de uma hora
+    // cheia LOCAL (o deslocamento vem do próprio SQLite, o mesmo que a consulta usa). Assim o fuso do
+    // processo fica intacto em `tauri dev` e em produção. Os comentários "10:00", "12:30" valem em UTC.
+    fn agora() -> i64 {
+        let base = 1_800_000_000 - (1_800_000_000 % 86_400) + 12 * 3600;
+        let local: i64 = db_temp()
+            .conn
+            .query_row("SELECT CAST(strftime('%s', ?1, 'unixepoch', 'localtime') AS INTEGER)", [base], |l| l.get(0))
+            .unwrap();
+        let deslocamento = local - base;
+        base - (base + deslocamento).rem_euclid(3600) + 1800
+    }
     fn db_horas() -> Db {
         db_temp()
     }
@@ -277,11 +286,11 @@ mod tests {
     #[test]
     fn horas_agrega_media_maximo_e_amostras_por_hora() {
         let db = db_horas();
-        let h10 = AGORA - 2 * 3600 - 1800; // 10:00
+        let h10 = agora() - 2 * 3600 - 1800; // 10:00
         inserir_hora(&db, "cpu_uso", h10, 3600, |i| if i == 5 { 100.0 } else { 20.0 });
         inserir_hora(&db, "cpu_uso", h10 + 3600, 3600, |_| 40.0);
         inserir_hora(&db, "ram_uso", h10, 3600, |_| 90.0); // outro tipo não entra
-        let horas = db.consultar_horas("cpu_uso", AGORA).unwrap();
+        let horas = db.consultar_horas("cpu_uso", agora()).unwrap();
         assert_eq!(horas.len(), 2);
         assert_eq!(horas[0].hora, h10);
         assert_eq!(horas[0].amostras, 3600);
@@ -295,10 +304,10 @@ mod tests {
     #[test]
     fn horas_marca_incompleta_abaixo_de_50_por_cento() {
         let db = db_horas();
-        let h9 = AGORA - 3 * 3600 - 1800; // 09:00
+        let h9 = agora() - 3 * 3600 - 1800; // 09:00
         inserir_hora(&db, "cpu_uso", h9, 1799, |_| 10.0); // 49,97%
         inserir_hora(&db, "cpu_uso", h9 + 3600, 1800, |_| 10.0); // exatamente 50%
-        let horas = db.consultar_horas("cpu_uso", AGORA).unwrap();
+        let horas = db.consultar_horas("cpu_uso", agora()).unwrap();
         assert!(horas[0].incompleta);
         assert!(!horas[1].incompleta);
     }
@@ -306,33 +315,33 @@ mod tests {
     #[test]
     fn horas_parcial_da_hora_atual_conta_so_o_trecho_decorrido() {
         let db = db_horas();
-        let h12 = AGORA - 1800; // 12:00; agora é 12:30, esperadas 1800
+        let h12 = agora() - 1800; // 12:00; agora é 12:30, esperadas 1800
         inserir_hora(&db, "cpu_uso", h12, 900, |_| 10.0);
-        let horas = db.consultar_horas("cpu_uso", AGORA).unwrap();
+        let horas = db.consultar_horas("cpu_uso", agora()).unwrap();
         assert!(!horas[0].incompleta);
     }
 
     #[test]
     fn horas_deixa_de_fora_o_que_e_mais_velho_que_24_h() {
         let db = db_horas();
-        db.inserir("cpu_uso", AGORA - 24 * 3600 - 1, 99.0).unwrap();
-        db.inserir("cpu_uso", AGORA - 24 * 3600, 50.0).unwrap();
-        let horas = db.consultar_horas("cpu_uso", AGORA).unwrap();
+        db.inserir("cpu_uso", agora() - 24 * 3600 - 1, 99.0).unwrap();
+        db.inserir("cpu_uso", agora() - 24 * 3600, 50.0).unwrap();
+        let horas = db.consultar_horas("cpu_uso", agora()).unwrap();
         assert_eq!(horas.len(), 1);
         assert_eq!(horas[0].maximo, 50.0);
     }
 
     #[test]
     fn horas_banco_vazio_devolve_vazio() {
-        assert!(db_horas().consultar_horas("cpu_uso", AGORA).unwrap().is_empty());
+        assert!(db_horas().consultar_horas("cpu_uso", agora()).unwrap().is_empty());
     }
 
     #[test]
     fn horas_recusa_tipo_fora_da_lista() {
         let db = db_horas();
-        let erro = db.consultar_horas("cpu_uso' OR '1'='1", AGORA).unwrap_err();
+        let erro = db.consultar_horas("cpu_uso' OR '1'='1", agora()).unwrap_err();
         assert!(erro.to_string().contains("desconhecido"));
-        assert!(db.consultar_horas("", AGORA).is_err());
+        assert!(db.consultar_horas("", agora()).is_err());
     }
 
     #[test]
@@ -340,9 +349,9 @@ mod tests {
         let db = db_horas();
         // uma amostra por minuto nas 30 h anteriores
         for i in 0..(30 * 60) {
-            db.inserir("cpu_uso", AGORA - i * 60, 1.0).unwrap();
+            db.inserir("cpu_uso", agora() - i * 60, 1.0).unwrap();
         }
-        let horas = db.consultar_horas("cpu_uso", AGORA).unwrap();
+        let horas = db.consultar_horas("cpu_uso", agora()).unwrap();
         assert_eq!(horas.len(), 25);
         assert!(horas.windows(2).all(|p| p[0].hora < p[1].hora));
     }

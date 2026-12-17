@@ -68,8 +68,10 @@
 .eixoTracejado { stroke: var(--divider); stroke-width: 1; stroke-dasharray: 2 3; }
 .barra { fill: var(--accent-text); }
 .barraIncompleta { fill: none; stroke: var(--accent-text); stroke-width: 1; stroke-dasharray: 2 2; }
+.barraParcial { fill: var(--accent-text); fill-opacity: 0.35; stroke: var(--accent-text); stroke-width: 1; stroke-dasharray: 3 2; }
 .legenda { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--text-secondary); }
 .legenda li { display: flex; align-items: center; gap: 8px; }
 .amostra { width: 12px; height: 12px; border-radius: 2px; border: 1px solid var(--accent-text); flex: none; }
 .amostraCompleta { background: var(--accent-text); }
+.amostraParcial { border-style: dashed; background: color-mix(in srgb, var(--accent-text) 35%, transparent); }
 .amostraIncompleta { border-style: dashed; background: transparent; }

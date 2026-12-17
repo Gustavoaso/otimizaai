@@ -24,7 +24,7 @@
 
 - [diagnóstico] Sugestões do revisor ainda abertas: `get_lista_ram` grava estado (não é só leitura); teste que prove a leitura de swap e disco no hook; teste direto de `useDiagnostico`; `textoDuracao` arredonda para baixo; gatilhos fixos ignoram Crítico configurado abaixo deles. Conferir a tela aberta (escuro/claro, 800x600).
 
-- [diagnóstico] Etapa 3: `src-tauri/.cargo/config.toml` (`TZ=UTC`) também vale para `tauri dev` e muda o fuso do app em dev; deixar o fuso só nos testes. Testes diretos de `GraficoHoras` e `useDiagnostico`. Gráfico não distingue a hora em andamento (só a legenda). Timeout na leitura das horas. Conferir a tela aberta (escuro/claro, 800x600).
+- [diagnóstico] Etapa 3: Testes diretos de `useDiagnostico`. Timeout na leitura das horas. Conferir a tela aberta (escuro/claro, 800x600).
 
 ## Fase 1 · feita
 Pendências de teste:
