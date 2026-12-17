@@ -22,7 +22,7 @@
 
 - [fase 2] Diagnóstico inteligente (D-063, D-064 variação A): 0) ~~mockup~~ (feito), 1) ~~achados ao vivo e 5 a 60 min (RAM, CPU, temperatura, disco, sem dados)~~ (feita, 86633f8, RN28, revisor e testador APROVADOS; tela não aberta no app), 2) ~~agregação de 24 h no banco~~ (feita, 025845f), 3) ~~tendências e causas prováveis~~ (feita, 7ff02d6 e 47cd71f, D-068).
 
-- [diagnóstico] Feitos em fa35616 (revisor e testador APROVADOS): testes diretos de `useDiagnostico`, timeout de 10 s nas horas, `textoDuracao` ao minuto mais próximo. Abertos, decisão do dono: `get_lista_ram` grava estado (recomendado: comando só de leitura `get_consumidores_ram`) e gatilhos fixos ignoram Crítico configurado abaixo deles (recomendado: gatilho = menor entre o fixo e o limite configurado, regra antes em RN28). Sugestões menores: teste de resposta tardia após o timeout e cancelar a 2ª consulta. Conferir a tela aberta (escuro/claro, 800x600).
+- [diagnóstico] Feitos (revisor e testador APROVADOS): fa35616 testes de `useDiagnostico`, timeout de 10 s nas horas, `textoDuracao`; 2de9536 `get_consumidores_ram` só de leitura e gatilho pelo menor entre o fixo e o Crítico configurado (D-072). Abertos: carga "alta" da causa de temperatura (`comDarga`, `diagnostico.ts`) ainda usa o 75% fixo de CPU; teste de resposta tardia após o timeout; cancelar a 2ª consulta após o timeout. Conferir a tela aberta (escuro/claro, 800x600).
 
 - [diagnóstico] Etapa 3: conferir a tela aberta (escuro/claro, 800x600).
 
@@ -107,7 +107,6 @@ Mexer só depois da Fase 3 (pedido do dono, 2026-12-12), exceto o logo, que é d
 - [ajuste] Faixas mínimas da RN18 (50% e 60 °C) são inalcançáveis: o Warn fixo (75%, 70 °C) exige Crit maior. Rever faixas ou nota.
 
 ## Esperando você
-- Diagnóstico: decidir `get_lista_ram` (comando só de leitura ou lista compartilhada) e os gatilhos fixos versus Crítico configurado (ver "Agora").
 - Confirmar (D-060): prazo de 3 s por amostra (até 30 s), foco inicial do diálogo em "Cancelar", texto "10 conexões TCP".
 - [teste] Avançado (0095adf, f6a17c3): numa VM Windows, compilar `windows.rs` e conferir UAC (código 1223), chaves do registro (HAGS, VBS/HVCI, mitigações, telemetria), Desfazer e a tela aberta. Pendente da tela: texto para o estado parcial; risco médio vai direto ao UAC sem caixa extra (decidir).
 - [teste] Etapa 3: abrir Otimizações e Liberar RAM no app (barra de fechamento com a fase "Esperando 3 s", "Ver Dia a dia" no perfil vazio) e compilar/testar no Windows e no Mac os trechos sob `cfg`.
