@@ -422,3 +422,9 @@
 **Decisão:** arquivo removido. Os testes das horas (`db.rs`) calculam o "agora" a partir do deslocamento local que o próprio SQLite usa, então passam em qualquer fuso (conferido em UTC, Asia/Kolkata e America/Sao_Paulo). Gráfico: a hora em andamento ou parcial tem barra própria (preenchimento fraco e contorno tracejado), com texto no title e na legenda.
 **Descartado:** definir `TZ` por código nos testes (`set_var` é inseguro na edição 2024 e não vale igual no Windows); dependência nova.
 **Afeta:** src-tauri/src/historico/db.rs, src/screens/Diagnostico/GraficoHoras.tsx · substitui a parte do fuso da D-068
+
+## D-070 · 2026-12-17 · agente N1 · aprovada
+**Contexto:** Benchmark de FPS, gráfico ao vivo e teste de integração (RN25).
+**Decisão:** gráfico em SVG próprio no padrão do `GraficoHoras`, amostras só no estado da tela (até 120, recomeça se a tela reabrir no meio da medição); `pub mod jogos` em `lib.rs` para o teste de integração `src-tauri/tests/benchmark_fluxo.rs` com CSVs fictícios. Faixas de FPS curadas não foram inventadas: seguem vazias até haver medição própria (RN26).
+**Descartado:** Recharts; guardar a série parcial no Rust.
+**Afeta:** a4d1949 · src/screens/Benchmark/GraficoFps.tsx, src/hooks/useBenchmark.ts, src-tauri/tests/benchmark_fluxo.rs, src-tauri/src/lib.rs

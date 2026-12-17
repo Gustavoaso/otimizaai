@@ -18,7 +18,7 @@
 | Futuro | a fazer | overlay estilo RTSS, auto-update |
 
 ## Agora
-- [fase 3] Onda 1, código pela Variação A (D-037), uma tela por etapa: 1) ~~Explorar disco~~ (feito), 2) ~~Limpeza~~ (feita), 3) ~~Otimizações com perfis~~ (feita; Avançado fica de fora), 4) Benchmark de FPS e "Vai rodar?": 4a ~~Vai rodar?~~ (feita, 7156af4, testador APROVADO; falta conferir no Windows real a leitura de GPU e disco e o visual), 4b ~~Benchmark de FPS~~ (feito, 7c979bd, revisor e testador APROVADOS; falta conferir no Windows real a execução do PresentMon, o instalador e a Steam; faltam faixas de FPS curadas, gráfico ao vivo, Epic e teste de integração em src-tauri/tests).
+- [fase 3] Onda 1, código pela Variação A (D-037), uma tela por etapa: 1) ~~Explorar disco~~ (feito), 2) ~~Limpeza~~ (feita), 3) ~~Otimizações com perfis~~ (feita; Avançado fica de fora), 4) Benchmark de FPS e "Vai rodar?": 4a ~~Vai rodar?~~ (feita, 7156af4, testador APROVADO; falta conferir no Windows real a leitura de GPU e disco e o visual), 4b ~~Benchmark de FPS~~ (feito, 7c979bd, revisor e testador APROVADOS; falta conferir no Windows real a execução do PresentMon, o instalador e a Steam; gráfico ao vivo e teste de integração feitos em a4d1949, revisor e testador APROVADOS, tela não aberta no app; faltam faixas de FPS curadas, que só entram com medição própria no Windows (RN26), e Epic).
 
 - [fase 2] Diagnóstico inteligente (D-063, D-064 variação A): 0) ~~mockup~~ (feito), 1) ~~achados ao vivo e 5 a 60 min (RAM, CPU, temperatura, disco, sem dados)~~ (feita, 86633f8, RN28, revisor e testador APROVADOS; tela não aberta no app), 2) ~~agregação de 24 h no banco~~ (feita, 025845f), 3) ~~tendências e causas prováveis~~ (feita, 7ff02d6 e 47cd71f, D-068).
 
