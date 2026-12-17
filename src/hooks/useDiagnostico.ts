@@ -58,10 +58,10 @@ async function lerHoras(): Promise<HorasDiagnostico | null> {
   }
 }
 
-// Reaproveita a lista da tela Liberar RAM (só leitura); falha vira lista vazia
+// Mesma lista da tela Liberar RAM, por command só de leitura (D-072); falha vira lista vazia
 async function lerConsumidores(): Promise<ConsumidorRam[]> {
   try {
-    const lista = await invoke<ListaRam>('get_lista_ram')
+    const lista = await invoke<ListaRam>('get_consumidores_ram')
     return [...lista.grupos]
       .sort((a, b) => b.bytes - a.bytes)
       .slice(0, MAX_CONSUMIDORES)

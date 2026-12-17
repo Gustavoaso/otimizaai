@@ -307,6 +307,7 @@ pub fn run() {
             otimizacoes::comandos::get_historico_otimizacoes,
             otimizacoes::comandos::get_historico_fechamentos,
             otimizacoes::comandos::get_lista_ram,
+            otimizacoes::comandos::get_consumidores_ram,
             otimizacoes::comandos::fechar_programas,
             otimizacoes::comandos::get_fase_ram,
             otimizacoes::comandos::reabrir_programa,

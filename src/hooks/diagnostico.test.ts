@@ -84,6 +84,29 @@ describe('analisar: RAM pressionada', () => {
   })
 })
 
+describe('analisar: gatilho com Crítico configurado (D-072)', () => {
+  const criticos = (parcial: Partial<Record<'cpuUso' | 'ramUso' | 'discoUso', number>>) => ({
+    ...LIMIARES,
+    ...Object.fromEntries(Object.entries(parcial).map(([k, v]) => [k, { warn: 75, crit: v }])),
+  }) as EntradaDiagnostico['limiares']
+
+  it('Crítico de CPU em 70% gera achado Crítico em 72%; com o padrão não gera', () => {
+    const s = series({ cpuUso: serie(72) })
+    expect(ids(entrada({ series: s }))).not.toContain('cpu')
+    expect(analisar(entrada({ series: s, limiares: criticos({ cpuUso: 70 }) })).achados[0]).toMatchObject({ id: 'cpu', gravidade: 'critico' })
+  })
+  it('vale para RAM e disco, mas só acima do limite', () => {
+    expect(analisar(entrada({ series: series({ ramUso: serie(71) }), limiares: criticos({ ramUso: 70 }) })).achados[0]).toMatchObject({ id: 'ram', gravidade: 'critico' })
+    expect(ids(entrada({ series: series({ ramUso: serie(70) }), limiares: criticos({ ramUso: 70 }) }))).not.toContain('ram')
+    const disco = { nome: 'disco-exemplo', uso_pct: 82, usado_gb: 410, total_gb: 500 }
+    expect(analisar(entrada({ disco, limiares: criticos({ discoUso: 80 }) })).achados[0]).toMatchObject({ id: 'disco', gravidade: 'critico' })
+    expect(ids(entrada({ disco }))).not.toContain('disco')
+  })
+  it('Crítico configurado acima do fixo não sobe o gatilho', () => {
+    expect(ids(entrada({ series: series({ cpuUso: serie(76) }), limiares: criticos({ cpuUso: 95 }) }))).toContain('cpu')
+  })
+})
+
 describe('analisar: CPU alta', () => {
   it('75% não acusa; 76% acusa Atenção; limite Crítico acusa Crítico', () => {
     expect(ids(entrada({ series: series({ cpuUso: serie(75) }) }))).not.toContain('cpu')

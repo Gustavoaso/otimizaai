@@ -113,6 +113,10 @@ function maximo(pontos: PontoHistorico[]): number | null {
   return v.length === 0 ? null : Math.max(...v)
 }
 
+// D-072: o gatilho é o menor entre o valor fixo e o limite Crítico configurado (RN18). O Atenção da
+// RN18 é fixo (RAM 75, disco 80) e não entra: baixaria o gatilho padrão sem o dono ter configurado nada
+const gatilho = (fixo: number, l: Limiar) => Math.min(fixo, l.crit)
+
 const pct = (n: number) => `${n.toFixed(0)}%`
 const graus = (n: number) => `${n.toFixed(0)} °C`
 
@@ -121,7 +125,7 @@ function bom(pontos: PontoHistorico[], janelaSegundos: number): boolean {
 }
 
 function achadoRam(e: EntradaDiagnostico, mediaRam: number | null, janela: string): Achado | null {
-  const ramAlta = mediaRam !== null && mediaRam > RAM_ALTA_PCT
+  const ramAlta = mediaRam !== null && mediaRam > gatilho(RAM_ALTA_PCT, e.limiares.ramUso)
   const swapAlta = e.swap !== null && e.swap.total_mb > 0 && e.swap.uso_pct > SWAP_ALTA_PCT
   if (!ramAlta && !swapAlta) return null
 
@@ -149,7 +153,7 @@ function achadoRam(e: EntradaDiagnostico, mediaRam: number | null, janela: strin
 }
 
 function achadoCpu(e: EntradaDiagnostico, mediaCpu: number | null, janela: string): Achado | null {
-  if (mediaCpu === null || mediaCpu <= CPU_ALTA_PCT) return null
+  if (mediaCpu === null || mediaCpu <= gatilho(CPU_ALTA_PCT, e.limiares.cpuUso)) return null
   return {
     id: 'cpu',
     gravidade: mediaCpu >= e.limiares.cpuUso.crit ? 'critico' : 'atencao',
@@ -196,7 +200,7 @@ function achadoTemperatura(
 }
 
 function achadoDisco(e: EntradaDiagnostico): Achado | null {
-  if (!e.disco || e.disco.uso_pct <= DISCO_CHEIO_PCT) return null
+  if (!e.disco || e.disco.uso_pct <= gatilho(DISCO_CHEIO_PCT, e.limiares.discoUso)) return null
   return {
     id: 'disco',
     gravidade: e.disco.uso_pct >= e.limiares.discoUso.crit ? 'critico' : 'atencao',

@@ -43,7 +43,7 @@ function preparar({ historico = {}, comandos = {}, horas = {} }: Cenario = {}) {
     ...RESPOSTAS,
     get_metricas_disco: DISCO_FOLGADO,
     get_metricas_ram: { usada_mb: 8192, total_mb: 16384, uso_pct: 50, swap_usada_mb: 0, swap_total_mb: 2048, swap_uso_pct: 0 },
-    get_lista_ram: { gerado_em: 0, livre_bytes: 0, total_bytes: 0, elegiveis: 4, grupos: GRUPOS },
+    get_consumidores_ram: { gerado_em: 0, livre_bytes: 0, total_bytes: 0, elegiveis: 4, grupos: GRUPOS },
     ...comandos,
   } as Record<string, unknown>
   const series: Record<string, ReturnType<typeof serie>> = {

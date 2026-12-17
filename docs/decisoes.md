@@ -434,3 +434,9 @@
 **Decisão:** timeout de 10 s no front em `lerHoras` (`Promise.race`); sem resposta, a janela de 24 h mostra `indisponivel` e as outras seguem sem as horas. `textoDuracao` arredonda ao minuto mais próximo (segundos abaixo de 60 s). `get_lista_ram` e gatilhos fixos ficam para decisão do dono.
 **Descartado:** cancelar a consulta no Rust (`invoke` não cancela); arredondar para cima.
 **Afeta:** fa35616 · src/hooks/useDiagnostico.ts, src/hooks/diagnostico.ts, src/hooks/useDiagnostico.test.tsx
+
+## D-072 · 2026-12-17 · dono · aprovada
+**Contexto:** pendências do Diagnóstico (RN28) deixadas para o dono no D-071.
+**Decisão:** (A) command `get_consumidores_ram`, só leitura (`ram::consultar`, sem estado): o Diagnóstico deixa de usar `get_lista_ram`, então não troca a lista de PIDs que `fechar_programas` aceita; Liberar RAM segue como era. (B) gatilho de RAM, CPU e disco = menor entre o fixo (85, 75, 90) e o Crítico configurado (RN18); o Atenção da RN18 é fixo (RAM 75, disco 80) e ficou de fora, senão o comportamento padrão mudaria.
+**Descartado:** manter `get_lista_ram` no Diagnóstico (sobrescrevia a visão de Liberar RAM); gatilho só fixo (ignorava Crítico configurado abaixo dele).
+**Afeta:** src-tauri/src/otimizacoes/{ram,comandos}.rs, lib.rs, src/hooks/diagnostico.ts, src/hooks/useDiagnostico.ts, docs/regras-de-negocio.md (RN28)

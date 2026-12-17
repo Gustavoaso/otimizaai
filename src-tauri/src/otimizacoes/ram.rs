@@ -251,6 +251,11 @@ pub fn listar(proc: &dyn Processos, ctx: &ContextoProtecao, agora: i64) -> Resul
     Ok((montar_lista(&procs, mem, ctx, agora), visao(&procs)))
 }
 
+/// Só a lista, sem a visão: quem chama não consegue gravar estado (D-072, Diagnóstico)
+pub fn consultar(proc: &dyn Processos, ctx: &ContextoProtecao, agora: i64) -> Result<ListaRam, String> {
+    listar(proc, ctx, agora).map(|(lista, _)| lista)
+}
+
 // ---- Fechar ----
 
 /// Em que ponto está um fechamento (quadro E4): a tela consulta enquanto o command principal roda

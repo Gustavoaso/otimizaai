@@ -15,7 +15,7 @@ const DISCO = { nome: 'disco-exemplo', ponto_montagem: '/', usado_gb: 300, total
 const RAM = { usada_mb: 8192, total_mb: 16384, uso_pct: 50, swap_usada_mb: 0, swap_total_mb: 2048, swap_uso_pct: 0 }
 
 function preparar(comandos: Record<string, unknown> = {}, horas: () => Promise<unknown> = async () => []) {
-  const padrao = { ...RESPOSTAS, get_metricas_disco: [DISCO], get_metricas_ram: RAM, get_lista_ram: { grupos: [] }, ...comandos } as Record<string, unknown>
+  const padrao = { ...RESPOSTAS, get_metricas_disco: [DISCO], get_metricas_ram: RAM, get_consumidores_ram: { grupos: [] }, ...comandos } as Record<string, unknown>
   invokeMock.mockImplementation((async (comando: string, args?: Record<string, unknown>) => {
     if (comando === 'get_historico') return args?.tipo === 'cpu_temp' ? serie(55, 300) : serie(30, 300)
     if (comando === 'get_historico_horas') return horas()
@@ -53,6 +53,19 @@ describe('useDiagnostico', () => {
     await act(() => vi.advanceTimersByTimeAsync(1200))
     expect(result.current.estado).toBe('pronto')
     if (result.current.estado === 'pronto') expect(result.current.resultado.achados).toEqual([])
+  })
+
+  it('lê os consumidores por get_consumidores_ram e nunca por get_lista_ram (só leitura)', async () => {
+    preparar({
+      get_metricas_ram: { ...RAM, uso_pct: 90, swap_usada_mb: 1024, swap_uso_pct: 50 },
+      get_consumidores_ram: { grupos: [{ nome_exibicao: 'app-exemplo', bytes: 500 }] },
+    })
+    const { result } = await montar(300)
+    const chamados = invokeMock.mock.calls.map((c) => c[0])
+    expect(chamados).toContain('get_consumidores_ram')
+    expect(chamados).not.toContain('get_lista_ram')
+    if (result.current.estado !== 'pronto') throw new Error('esperava pronto')
+    expect(result.current.resultado.achados.find((a) => a.id === 'ram')?.consumidores).toEqual([{ nome: 'app-exemplo', bytes: 500 }])
   })
 
   it('a leitura de swap entra nos achados de RAM', async () => {

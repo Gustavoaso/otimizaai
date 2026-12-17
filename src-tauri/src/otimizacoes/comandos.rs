@@ -176,6 +176,17 @@ pub async fn get_lista_ram(app: AppHandle) -> Result<ListaRam, String> {
     .await
 }
 
+/// Só leitura (D-072): o Diagnóstico mostra os maiores consumidores sem mexer na `visao`, então
+/// não vira lista válida para `fechar_programas`. Por isso não recebe o estado.
+#[tauri::command]
+pub async fn get_consumidores_ram() -> Result<ListaRam, String> {
+    em_segundo_plano(|| consultar_ram(&ProcessosSysinfo, &protecao(), agora())).await
+}
+
+fn consultar_ram(proc: &dyn ram::Processos, prot: &ram::ContextoProtecao, agora: i64) -> Result<ListaRam, String> {
+    ram::consultar(proc, prot, agora)
+}
+
 fn travar_estado<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
@@ -223,6 +234,32 @@ mod tests {
         assert!(Trava::pegar(&flag).is_err());
         drop(primeira);
         assert!(Trava::pegar(&flag).is_ok());
+    }
+
+    struct Um;
+    impl ram::Processos for Um {
+        fn listar(&self) -> Result<Vec<ram::Proc>, String> {
+            Ok(vec![ram::Proc { pid: 7, pai: Some(1), nome: "app-exemplo".into(), exe: Some("/opt/app-exemplo".into()), inicio: 1, bytes: 500 * 1024 * 1024 }])
+        }
+        fn memoria(&self) -> Result<ram::Memoria, String> {
+            Ok(ram::Memoria { total: 1 << 34, disponivel: 1 << 33, livre: 1 << 32 })
+        }
+        fn encerrar(&self, _: u32, _: u64) -> Result<(), ram::ErroEncerrar> {
+            panic!("leitura não encerra processo")
+        }
+        fn esperar(&self, _: u64) {}
+        fn abrir(&self, _: &str) -> Result<(), String> {
+            panic!("leitura não abre programa")
+        }
+    }
+
+    #[test]
+    fn consultar_devolve_a_lista_sem_alterar_a_visao() {
+        let e = EstadoOtimizacoes::default();
+        let prot = ram::ContextoProtecao { proprio_pid: 0, raizes_sistema: vec![] };
+        let lista = consultar_ram(&Um, &prot, 1).unwrap();
+        assert_eq!(lista.grupos.len(), 1);
+        assert!(travar_estado(&e.visao).is_empty(), "a consulta do Diagnóstico não autoriza fechar nada");
     }
 
     #[test]
