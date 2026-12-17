@@ -440,3 +440,9 @@
 **Decisão:** (A) command `get_consumidores_ram`, só leitura (`ram::consultar`, sem estado): o Diagnóstico deixa de usar `get_lista_ram`, então não troca a lista de PIDs que `fechar_programas` aceita; Liberar RAM segue como era. (B) gatilho de RAM, CPU e disco = menor entre o fixo (85, 75, 90) e o Crítico configurado (RN18); o Atenção da RN18 é fixo (RAM 75, disco 80) e ficou de fora, senão o comportamento padrão mudaria.
 **Descartado:** manter `get_lista_ram` no Diagnóstico (sobrescrevia a visão de Liberar RAM); gatilho só fixo (ignorava Crítico configurado abaixo dele).
 **Afeta:** src-tauri/src/otimizacoes/{ram,comandos}.rs, lib.rs, src/hooks/diagnostico.ts, src/hooks/useDiagnostico.ts, docs/regras-de-negocio.md (RN28)
+
+## D-073 · 2026-12-17 · agente N1 · aprovada
+**Contexto:** pendências menores do Diagnóstico (RN28, D-072).
+**Decisão:** a carga alta da causa de temperatura da CPU usa o gatilho de CPU da D-072; a da GPU segue em 75% fixo (a RN18 não tem limite de uso de GPU). Depois do timeout das horas a 2ª consulta não começa (flag `expirou`); a consulta já em curso termina, porque o `invoke` não cancela.
+**Descartado:** AbortController; aplicar o Crítico de CPU à GPU.
+**Afeta:** 8d04576 · src/hooks/diagnostico.ts, src/hooks/useDiagnostico.ts, docs/regras-de-negocio.md (RN28)

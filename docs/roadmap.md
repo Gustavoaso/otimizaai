@@ -22,7 +22,7 @@
 
 - [fase 2] Diagnóstico inteligente (D-063, D-064 variação A): 0) ~~mockup~~ (feito), 1) ~~achados ao vivo e 5 a 60 min (RAM, CPU, temperatura, disco, sem dados)~~ (feita, 86633f8, RN28, revisor e testador APROVADOS; tela não aberta no app), 2) ~~agregação de 24 h no banco~~ (feita, 025845f), 3) ~~tendências e causas prováveis~~ (feita, 7ff02d6 e 47cd71f, D-068).
 
-- [diagnóstico] Feitos (revisor e testador APROVADOS): fa35616 testes de `useDiagnostico`, timeout de 10 s nas horas, `textoDuracao`; 2de9536 `get_consumidores_ram` só de leitura e gatilho pelo menor entre o fixo e o Crítico configurado (D-072). Abertos: carga "alta" da causa de temperatura (`comDarga`, `diagnostico.ts`) ainda usa o 75% fixo de CPU; teste de resposta tardia após o timeout; cancelar a 2ª consulta após o timeout. Conferir a tela aberta (escuro/claro, 800x600).
+- [diagnóstico] Feitos (revisor e testador APROVADOS): fa35616 testes de `useDiagnostico`, timeout de 10 s nas horas, `textoDuracao`; 2de9536 `get_consumidores_ram` só de leitura e gatilho pelo menor entre o fixo e o Crítico configurado (D-072); 8d04576 carga alta da causa de temperatura pelo gatilho de CPU e sem 2ª consulta após o timeout. Abertos: teste de `diagnostico-limiares.ts`; o teste de resposta tardia não prova a flag (quem prova é o de `ram_uso`). Conferir a tela aberta (escuro/claro, 800x600).
 
 - [diagnóstico] Etapa 3: conferir a tela aberta (escuro/claro, 800x600).
 
