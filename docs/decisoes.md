@@ -428,3 +428,9 @@
 **Decisão:** gráfico em SVG próprio no padrão do `GraficoHoras`, amostras só no estado da tela (até 120, recomeça se a tela reabrir no meio da medição); `pub mod jogos` em `lib.rs` para o teste de integração `src-tauri/tests/benchmark_fluxo.rs` com CSVs fictícios. Faixas de FPS curadas não foram inventadas: seguem vazias até haver medição própria (RN26).
 **Descartado:** Recharts; guardar a série parcial no Rust.
 **Afeta:** a4d1949 · src/screens/Benchmark/GraficoFps.tsx, src/hooks/useBenchmark.ts, src-tauri/tests/benchmark_fluxo.rs, src-tauri/src/lib.rs
+
+## D-071 · 2026-12-17 · agente N1 · aprovada
+**Contexto:** pendências do Diagnóstico (RN28).
+**Decisão:** timeout de 10 s no front em `lerHoras` (`Promise.race`); sem resposta, a janela de 24 h mostra `indisponivel` e as outras seguem sem as horas. `textoDuracao` arredonda ao minuto mais próximo (segundos abaixo de 60 s). `get_lista_ram` e gatilhos fixos ficam para decisão do dono.
+**Descartado:** cancelar a consulta no Rust (`invoke` não cancela); arredondar para cima.
+**Afeta:** fa35616 · src/hooks/useDiagnostico.ts, src/hooks/diagnostico.ts, src/hooks/useDiagnostico.test.tsx
