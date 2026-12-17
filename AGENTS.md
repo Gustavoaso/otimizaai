@@ -43,6 +43,8 @@ Nenhuma dependência fora desta lista e do `docs/arquitetura.md` sem aprovação
 | Testes UI | `npm test` |
 | Instância de teste | `scripts/instancia-teste.sh subir\|derrubar` |
 
+**Ambiente dos agentes (Linux):** `cargo` fica em `~/.cargo/bin` e não está no PATH do shell (usar `~/.cargo/bin/cargo` ou `export PATH="$HOME/.cargo/bin:$PATH"`). `$TMPDIR` não é definido: gravar logs em `/tmp/<pasta própria>`, nunca em `$TMPDIR/...`. Limitar o paralelismo: `cargo test -j 2` e `npm test -- --maxWorkers=2`.
+
 **Variáveis** (`.env`, ignorado; exemplo em `.env.example`): apenas configurações locais (porta IPC, caminhos de DB). Nenhum segredo de API nesta versão.
 
 ## Forma de trabalhar
