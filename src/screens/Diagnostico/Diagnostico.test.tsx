@@ -168,7 +168,7 @@ describe('Diagnóstico', () => {
     preparar({ historico: { cpu_uso: serie(30, 60), ram_uso: serie(50, 60), cpu_temp: serie(55, 60) } })
     await abrir()
     expect(screen.getByRole('heading', { name: 'Coletando dados' })).toBeInTheDocument()
-    expect(screen.getByText(/Há 59 s; faltam 3 min/)).toBeInTheDocument()
+    expect(screen.getByText(/Há 59 s; faltam 4 min/)).toBeInTheDocument()
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '22')
     expect(screen.queryByRole('heading', { name: 'Tudo certo' })).not.toBeInTheDocument()
   })

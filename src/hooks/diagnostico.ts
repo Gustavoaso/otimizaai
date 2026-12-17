@@ -326,7 +326,7 @@ export function contarPorGravidade(achados: Achado[]): Record<Gravidade, number>
   return total
 }
 
-/** "6 min", "45 s" */
+/** "6 min", "45 s"; a partir de 60 s arredonda para o minuto mais próximo (90 s = "2 min") */
 export function textoDuracao(segundos: number): string {
-  return segundos >= 60 ? `${Math.floor(segundos / 60)} min` : `${Math.round(segundos)} s`
+  return segundos >= 60 ? `${Math.round(segundos / 60)} min` : `${Math.round(segundos)} s`
 }

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { LIMIARES } from '../components/Detalhe/regras-detalhe'
-import { analisar, contarPorGravidade, segundosCobertos, textoJanela, type EntradaDiagnostico, type SeriesDiagnostico } from './diagnostico'
+import { analisar, contarPorGravidade, segundosCobertos, textoDuracao, textoJanela, type EntradaDiagnostico, type SeriesDiagnostico } from './diagnostico'
 import type { PontoHistorico } from './useHistorico'
 import type { HoraHistorico } from './useHistoricoHoras'
 
@@ -239,5 +239,18 @@ describe('analisar · janela de 24 h (RN28.9)', () => {
   })
   it('as janelas de 5 min e 60 min continuam sem olhar as horas', () => {
     expect(ids(entrada({ horas: horas([20, 20, 20, 85, 20, 20], [60, 65, 72, 80, 90, 95]) }))).toEqual([])
+  })
+})
+
+describe('textoDuracao', () => {
+  it('abaixo de 60 s mostra segundos', () => {
+    expect(textoDuracao(45)).toBe('45 s')
+    expect(textoDuracao(0)).toBe('0 s')
+  })
+  it('a partir de 60 s arredonda para o minuto mais próximo, não para baixo', () => {
+    expect(textoDuracao(60)).toBe('1 min')
+    expect(textoDuracao(89)).toBe('1 min')
+    expect(textoDuracao(90)).toBe('2 min')
+    expect(textoDuracao(359)).toBe('6 min')
   })
 })

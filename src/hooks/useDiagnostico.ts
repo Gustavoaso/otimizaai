@@ -34,13 +34,27 @@ async function lerSeries(janelaSegundos: number): Promise<SeriesDiagnostico> {
 
 // Só os dois tipos que a análise e os gráficos usam, um depois do outro: o banco é lido por uma
 // consulta de cada vez. Falha vira null (a tela distingue "indisponível" de "sem histórico").
+// Sem resposta em TIMEOUT_HORAS_MS também vira null: a tela não fica "carregando" para sempre.
+export const TIMEOUT_HORAS_MS = 10_000
+
 async function lerHoras(): Promise<HorasDiagnostico | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const limite = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), TIMEOUT_HORAS_MS)
+  })
+  const leitura = (async () => {
+    try {
+      const cpuUso = await consultarHistoricoHoras('cpu_uso')
+      const ramUso = await consultarHistoricoHoras('ram_uso')
+      return Array.isArray(cpuUso) && Array.isArray(ramUso) ? { cpuUso, ramUso } : null
+    } catch {
+      return null
+    }
+  })()
   try {
-    const cpuUso = await consultarHistoricoHoras('cpu_uso')
-    const ramUso = await consultarHistoricoHoras('ram_uso')
-    return Array.isArray(cpuUso) && Array.isArray(ramUso) ? { cpuUso, ramUso } : null
-  } catch {
-    return null
+    return await Promise.race([leitura, limite])
+  } finally {
+    clearTimeout(timer)
   }
 }
 
