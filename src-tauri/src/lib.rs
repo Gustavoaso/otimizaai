@@ -5,7 +5,7 @@ mod drivers;
 mod explorar;
 mod historico;
 mod health;
-mod jogos;
+pub mod jogos;
 mod limiares;
 mod limpeza;
 mod otimizacoes;

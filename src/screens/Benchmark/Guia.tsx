@@ -1,6 +1,7 @@
 import { CircleCheck, Loader } from 'lucide-react'
 import { fps, type JogoBenchmark, type Medicao, type Momento } from '../../hooks/benchmark'
 import type { TelaBenchmark } from '../../hooks/useBenchmark'
+import { GraficoFps } from './GraficoFps'
 import base from '../VaiRodar/VaiRodar.module.css'
 import styles from './Benchmark.module.css'
 
@@ -118,6 +119,7 @@ export function Medindo({ tela, onParar }: { tela: Extract<TelaBenchmark, { tipo
           <div className={styles.numero2}>{p?.fps_agora == null ? '—' : fps(p.fps_agora)}</div>
         </div>
       </div>
+      <GraficoFps amostras={tela.amostras} />
       <p className={base.muted}>Não feche o jogo até terminar. Se ele fechar, a medição é descartada.</p>
       <div className={base.acoes}>
         <button type="button" className={base.botao} onClick={onParar}>

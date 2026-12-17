@@ -6,12 +6,14 @@ export type TelaBenchmark =
   | { tipo: 'carregando' }
   | { tipo: 'lista' }
   | { tipo: 'guia'; jogo: JogoBenchmark; momento: Momento; erro: string | null }
-  | { tipo: 'medindo'; jogo: JogoBenchmark; momento: Momento; progresso: Extract<Progresso, { fase: 'medindo' }> | null }
+  | { tipo: 'medindo'; jogo: JogoBenchmark; momento: Momento; progresso: Extract<Progresso, { fase: 'medindo' }> | null; amostras: number[] }
   | { tipo: 'salvo'; jogo: JogoBenchmark; medicao: Medicao }
   | { tipo: 'interrompida'; jogo: JogoBenchmark; momento: Momento; aos_s: number; motivo: string }
   | { tipo: 'resultado'; jogo: JogoBenchmark; par: AntesDepois }
 
 const INTERVALO_MS = 1000
+/** Mais que a medição inteira (60 s): o gráfico ao vivo nunca cresce sem limite */
+const MAX_AMOSTRAS = 120
 
 interface Dados {
   lista: JogoBenchmark[]
@@ -56,7 +58,7 @@ export function useBenchmark(ativo: boolean) {
     // Medição já em curso (a tela foi fechada e reaberta): volta para ela
     const p = d.progresso
     const jogo = p.fase === 'medindo' ? d.lista.find(j => j.id === p.jogo_id) : undefined
-    setTela(p.fase === 'medindo' && jogo ? { tipo: 'medindo', jogo, momento: p.momento, progresso: p } : { tipo: 'lista' })
+    setTela(p.fase === 'medindo' && jogo ? { tipo: 'medindo', jogo, momento: p.momento, progresso: p, amostras: p.fps_agora == null ? [] : [p.fps_agora] } : { tipo: 'lista' })
   }, [])
 
   const falhar = useCallback((erro: unknown) => {
@@ -104,7 +106,7 @@ export function useBenchmark(ativo: boolean) {
         const atual = telaRef.current
         if (!vivo || atual.tipo !== 'medindo') return
         if (p.fase === 'medindo') {
-          setTela({ ...atual, progresso: p })
+          setTela({ ...atual, progresso: p, amostras: p.fps_agora == null ? atual.amostras : [...atual.amostras, p.fps_agora].slice(-MAX_AMOSTRAS) })
         } else if (p.fase === 'concluida') {
           await atualizarListas()
           if (!vivo) return
@@ -151,7 +153,7 @@ export function useBenchmark(ativo: boolean) {
     setIniciando(true)
     try {
       await invoke('iniciar_medicao', { jogoId: jogo.id, momento, consentimento: true })
-      setTela({ tipo: 'medindo', jogo, momento, progresso: null })
+      setTela({ tipo: 'medindo', jogo, momento, progresso: null, amostras: [] })
     } catch (erro) {
       setTela({ tipo: 'guia', jogo, momento, erro: texto(erro, 'Não foi possível iniciar a medição.') })
     } finally {

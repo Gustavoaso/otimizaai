@@ -192,6 +192,19 @@ describe('Benchmark de FPS: medição guiada', () => {
     expect(screen.getByText('Medição Depois · com as otimizações aplicadas')).toBeInTheDocument()
   })
 
+  it('RN25: o gráfico ao vivo junta o FPS agora de cada segundo, com último, mínimo e máximo em texto', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const p = (decorrido_s: number, fps_agora: number | null): Progresso => ({ fase: 'medindo', jogo_id: 'orbital', momento: 'antes', decorrido_s, duracao_s: 60, quadros: decorrido_s * 50, fps_agora })
+    await abrirGuia({ progresso: [p(1, null), p(2, 60), p(3, 42), p(4, 51)] })
+    await userEvent.click(screen.getByRole('button', { name: 'Iniciar medição' }))
+    expect(screen.getByText(/aguardando os primeiros quadros/)).toBeInTheDocument()
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
+    expect(screen.getByText(/aguardando os primeiros quadros/)).toBeInTheDocument()
+    for (let i = 0; i < 3; i++) await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
+    expect(screen.getByRole('img', { name: /Gráfico de FPS ao vivo/ })).toBeInTheDocument()
+    expect(screen.getByText('FPS ao vivo · Agora 51 FPS, mínimo 42 FPS, máximo 60 FPS, 3 amostras.')).toBeInTheDocument()
+  })
+
   it('parar e descartar chama o cancelamento e volta à lista', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     await abrirGuia({ progresso: [{ fase: 'medindo', jogo_id: 'orbital', momento: 'antes', decorrido_s: 5, duracao_s: 60, quadros: 100, fps_agora: null }] })
