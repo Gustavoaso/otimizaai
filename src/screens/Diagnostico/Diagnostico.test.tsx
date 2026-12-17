@@ -74,7 +74,11 @@ async function abrir(onNavegar = vi.fn()) {
 }
 
 describe('Diagnóstico', () => {
-  beforeEach(() => vi.useFakeTimers())
+  // Relógio fixo em 01/01/2026 12:30 local: as horas dos testes (00:00 a 11:00) são cheias e estão na janela de 24 h
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 0, 1, 12, 30, 0))
+  })
   afterEach(() => {
     cleanup()
     vi.useRealTimers()

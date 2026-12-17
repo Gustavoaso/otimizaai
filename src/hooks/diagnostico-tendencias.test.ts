@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { achadoPicoCpu, achadoRamSubindo, contarHorasCompletas, horasCompletas, rotuloHora } from './diagnostico-tendencias'
+import {
+  achadoPicoCpu as picoCpu,
+  achadoRamSubindo as ramSubindo,
+  contarHorasCompletas,
+  horasCompletas,
+  rotuloHora,
+} from './diagnostico-tendencias'
 import type { HoraHistorico } from './useHistoricoHoras'
 
 // Hora cheia local: 2026-01-01 00:00 + n horas (independe do fuso da máquina)
@@ -11,15 +17,19 @@ const h = (n: number, media: number, incompleta = false): HoraHistorico => ({
   amostras: incompleta ? 100 : 3600,
   incompleta,
 })
+// "Agora" fixo: todas as horas dos testes (0 a 11) são cheias e estão dentro da janela
+const AGORA = INICIO + 12 * 3600
+const achadoPicoCpu = (horas: HoraHistorico[]) => picoCpu(horas, AGORA)
+const achadoRamSubindo = (horas: HoraHistorico[], limite: number) => ramSubindo(horas, limite, AGORA)
 const horasDe = (medias: number[], deslocamento = 0) => medias.map((m, i) => h(i + deslocamento, m))
 
 describe('horasCompletas', () => {
   it('descarta hora incompleta e ordena por hora', () => {
-    const r = horasCompletas([h(2, 10), h(0, 10, true), h(1, 10)])
+    const r = horasCompletas([h(2, 10), h(0, 10, true), h(1, 10)], AGORA)
     expect(r.map((x) => x.hora)).toEqual([INICIO + 3600, INICIO + 7200])
   })
   it('conta o menor número de horas completas entre CPU e RAM', () => {
-    expect(contarHorasCompletas({ cpuUso: horasDe([1, 1, 1, 1]), ramUso: [...horasDe([1, 1, 1]), h(9, 1, true)] })).toBe(3)
+    expect(contarHorasCompletas({ cpuUso: horasDe([1, 1, 1, 1]), ramUso: [...horasDe([1, 1, 1]), h(9, 1, true)] }, AGORA)).toBe(3)
   })
 })
 
@@ -101,5 +111,27 @@ describe('achadoRamSubindo', () => {
   })
   it('sem horas devolve null', () => {
     expect(achadoRamSubindo([], CRIT)).toBeNull()
+  })
+})
+
+describe('hora em andamento e primeira hora parcial (RN28.8)', () => {
+  // 12:01: a hora das 12:00 tem poucas amostras, mas o banco a marca completa (esperadas conta só o trecho decorrido)
+  const agora = INICIO + 12 * 3600 + 60
+  const atual = h(12, 90) // incompleta: false, amostras: 3600 de mentira; o que vale é a hora
+  it('hora atual não entra na sequência de RAM', () => {
+    const horas = [h(9, 40), h(10, 45), h(11, 50), h(12, 60)]
+    expect(ramSubindo(horas, 90, agora)).toBeNull() // sem a atual restam 3 horas, abaixo do mínimo de 4
+    expect(ramSubindo(horas, 90, agora + 3600)?.titulo).toContain('4 horas') // uma hora depois ela já vale
+  })
+  it('hora atual não vira pico de CPU', () => {
+    const horas = [...horasDe([10, 10, 10, 10, 10, 10]), atual]
+    expect(picoCpu(horas, agora)).toBeNull()
+  })
+  it('hora atual e primeira hora parcial não contam no mínimo de horas', () => {
+    const primeiraParcial = h(-12, 50) // começa antes de agora - 24 h
+    const serie = [...horasDe([1, 1, 1, 1, 1]), atual]
+    expect(contarHorasCompletas({ cpuUso: serie, ramUso: serie }, agora)).toBe(5)
+    expect(primeiraParcial.hora).toBeLessThan(agora - 24 * 3600)
+    expect(horasCompletas([primeiraParcial, h(-11, 1)], agora).map((x) => x.hora)).toEqual([h(-11, 1).hora])
   })
 })

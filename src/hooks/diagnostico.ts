@@ -61,6 +61,8 @@ export interface EntradaDiagnostico {
   consumidoresRam: ConsumidorRam[]
   /** Horas agregadas de CPU e RAM; só a janela de 24 h analisa por elas (RN28.9) */
   horas?: HorasDiagnostico | null
+  /** Instante da análise em segundos (só a janela de 24 h usa); padrão: o relógio do sistema */
+  agora?: number
 }
 
 export interface ResultadoDiagnostico {
@@ -253,12 +255,12 @@ function maiorHora(horas: { maximo: number }[]): number | null {
 // Janela de 24 h (RN28.9): tendências por hora, só com horas completas
 function analisar24h(e: EntradaDiagnostico): ResultadoDiagnostico {
   const horas = e.horas ?? { cpuUso: [], ramUso: [] }
-  const completas = contarHorasCompletas(horas)
+  const completas = contarHorasCompletas(horas, e.agora)
   const completa = completas >= HORAS_COMPLETAS_MINIMAS
 
-  const ramSubindo = completa ? achadoRamSubindo(horas.ramUso, e.limiares.ramUso.crit) : null
+  const ramSubindo = completa ? achadoRamSubindo(horas.ramUso, e.limiares.ramUso.crit, e.agora) : null
   if (ramSubindo) ramSubindo.consumidores = e.consumidoresRam.slice(0, MAX_CONSUMIDORES)
-  const lista = [achadoDisco(e), completa ? achadoPicoCpu(horas.cpuUso) : null, ramSubindo]
+  const lista = [achadoDisco(e), completa ? achadoPicoCpu(horas.cpuUso, e.agora) : null, ramSubindo]
     .filter((a): a is Achado => a !== null)
     .sort((a, b) => ORDEM[a.gravidade] - ORDEM[b.gravidade])
 

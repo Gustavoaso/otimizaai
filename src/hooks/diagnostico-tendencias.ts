@@ -17,16 +17,23 @@ export interface HorasDiagnostico {
   ramUso: HoraHistorico[]
 }
 
-/** Hora incompleta nunca entra em tendência (RN28.8) */
-export function horasCompletas(horas: HoraHistorico[]): HoraHistorico[] {
+const agoraSegundos = () => Math.floor(Date.now() / 1000)
+
+/**
+ * Só hora cheia inteira dentro da janela de 24 h vale para tendência (RN28.8): fora a hora incompleta,
+ * a hora em andamento (hora + 1 h > agora) e a primeira, cortada pelo início da janela (hora < agora - 24 h),
+ * que o banco pode marcar como completas só porque contam o trecho decorrido.
+ */
+export function horasCompletas(horas: HoraHistorico[], agora: number = agoraSegundos()): HoraHistorico[] {
+  const desde = agora - 24 * HORA
   return horas
-    .filter((h) => !h.incompleta && Number.isFinite(h.media))
+    .filter((h) => !h.incompleta && Number.isFinite(h.media) && h.hora + HORA <= agora && h.hora >= desde)
     .sort((a, b) => a.hora - b.hora)
 }
 
 /** Menor quantidade de horas completas entre CPU e RAM: é ela que decide se há dados para analisar */
-export function contarHorasCompletas(horas: HorasDiagnostico): number {
-  return Math.min(horasCompletas(horas.cpuUso).length, horasCompletas(horas.ramUso).length)
+export function contarHorasCompletas(horas: HorasDiagnostico, agora: number = agoraSegundos()): number {
+  return Math.min(horasCompletas(horas.cpuUso, agora).length, horasCompletas(horas.ramUso, agora).length)
 }
 
 /** "03:00", no fuso local do sistema (a hora cheia do banco também é local) */
@@ -36,8 +43,8 @@ export function rotuloHora(hora: number): string {
 
 const pct = (n: number) => `${n.toFixed(0)}%`
 
-export function achadoPicoCpu(horasCpu: HoraHistorico[]): Achado | null {
-  const completas = horasCompletas(horasCpu)
+export function achadoPicoCpu(horasCpu: HoraHistorico[], agora: number = agoraSegundos()): Achado | null {
+  const completas = horasCompletas(horasCpu, agora)
   if (completas.length < HORAS_COMPLETAS_MINIMAS) return null
   const pico = completas.reduce((maior, h) => (h.media > maior.media ? h : maior))
   const outras = completas.filter((h) => h !== pico)
@@ -70,8 +77,8 @@ function sequenciaCrescente(completas: HoraHistorico[]): HoraHistorico[] {
   return sequencia
 }
 
-export function achadoRamSubindo(horasRam: HoraHistorico[], limiteCritico: number): Achado | null {
-  const sequencia = sequenciaCrescente(horasCompletas(horasRam))
+export function achadoRamSubindo(horasRam: HoraHistorico[], limiteCritico: number, agora: number = agoraSegundos()): Achado | null {
+  const sequencia = sequenciaCrescente(horasCompletas(horasRam, agora))
   if (sequencia.length < RAM_SUBINDO_HORAS_MINIMAS) return null
   const primeira = sequencia[0]!
   const ultima = sequencia[sequencia.length - 1]!

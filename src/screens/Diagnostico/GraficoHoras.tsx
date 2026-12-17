@@ -74,6 +74,7 @@ export function GraficoHoras({ titulo, horas }: Props) {
           <span className={`${styles.amostra} ${styles.amostraIncompleta}`} aria-hidden="true" />
           Hora incompleta (poucos dados)
         </li>
+        <li>Hora em andamento ou parcial não entra nas tendências.</li>
       </ul>
     </section>
   )

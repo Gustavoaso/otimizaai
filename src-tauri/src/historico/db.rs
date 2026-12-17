@@ -261,18 +261,10 @@ mod tests {
         assert!(db.consultar("cpu_uso", 60).is_err());
     }
 
-    // Fuso do teste: fixo em UTC, para as horas esperadas não dependerem da máquina. O SQLite lê
-    // o fuso do ambiente na primeira conversão do processo, por isso o ajuste é feito uma vez só,
-    // antes de qualquer consulta de horas.
-    fn fixar_fuso_utc() {
-        static UMA_VEZ: std::sync::Once = std::sync::Once::new();
-        // SAFETY: roda antes das conversões de hora dos testes, e só os testes de horas leem o fuso
-        UMA_VEZ.call_once(|| unsafe { std::env::set_var("TZ", "UTC") });
-    }
-
+    // Fuso do teste: UTC, fixado em src-tauri/.cargo/config.toml ([env] TZ), para as horas esperadas
+    // não dependerem da máquina.
     const AGORA: i64 = 1_800_000_000 - (1_800_000_000 % 86_400) + 12 * 3600 + 1800; // 12:30
     fn db_horas() -> Db {
-        fixar_fuso_utc();
         db_temp()
     }
 

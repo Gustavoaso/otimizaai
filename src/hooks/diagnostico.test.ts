@@ -198,7 +198,7 @@ describe('analisar · janela de 24 h (RN28.9)', () => {
   })
   const horas = (cpu: number[], ram: number[]) => ({ cpuUso: cpu.map((m, i) => hora(i, m)), ramUso: ram.map((m, i) => hora(i, m)) })
   const em24h = (h: ReturnType<typeof horas>, parcial: Partial<EntradaDiagnostico> = {}) =>
-    entrada({ janelaSegundos: 86_400, series: series({ cpuUso: [], cpuTemp: [], ramUso: [] }), horas: h, ...parcial })
+    entrada({ janelaSegundos: 86_400, series: series({ cpuUso: [], cpuTemp: [], ramUso: [] }), horas: h, agora: INICIO + 12 * 3600, ...parcial })
 
   it('menos de 6 horas completas: diz quantas há e quantas faltam, sem achados de tendência', () => {
     const r = analisar(em24h(horas([10, 10, 10, 10, 95], [50, 55, 60, 70, 80])))

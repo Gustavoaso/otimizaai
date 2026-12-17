@@ -1,0 +1,3 @@
+# Fuso fixo nos testes: as horas cheias do histórico (RN28.8) dependem do fuso do processo
+[env]
+TZ = { value = "UTC", force = true }
