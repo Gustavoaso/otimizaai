@@ -410,3 +410,9 @@
 **Decisão:** command `get_historico_horas(tipo)` só leitura, agrega no SQLite por hora cheia local (sem `chrono`), lista fechada de 8 tipos, no máximo 25 linhas por tipo. Esperado de 1 amostra por segundo; hora com menos de 50% é incompleta; a hora atual e a de 24 h atrás contam só o trecho dentro da janela.
 **Descartado:** agrupar em UTC; dependência nova; validar também `get_historico`.
 **Afeta:** 025845f · src-tauri/src/historico/db.rs, src-tauri/src/lib.rs, src/hooks/useHistoricoHoras.ts
+
+## D-068 · 2026-12-17 · agente N2 · premissa
+**Contexto:** Diagnóstico etapa 3, tendências de 24 h (RN28.9).
+**Decisão:** pico de CPU por hora (>= 6 horas completas, média >= 60% e >= 20 pontos acima das demais) e RAM subindo (>= 4 horas consecutivas crescentes, ganho >= 10 pontos). Só vale hora cheia inteira dentro da janela: a hora em andamento e a primeira parcial ficam de fora, e o filtro mora no front. Gráficos de CPU e RAM por hora em SVG próprio (Recharts não está instalado e dependência nova exige aprovação). `get_historico_horas` assíncrono com `spawn_blocking`; `TZ=UTC` nos testes de Rust por `src-tauri/.cargo/config.toml`.
+**Descartado:** campo `parcial` vindo do Rust; instalar Recharts; contar a hora corrente.
+**Afeta:** 7ff02d6, 47cd71f · src/hooks/diagnostico-tendencias.ts, src/screens/Diagnostico/, src-tauri/src/lib.rs, src-tauri/.cargo/config.toml
