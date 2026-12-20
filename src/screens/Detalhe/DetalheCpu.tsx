@@ -2,6 +2,7 @@ import { Alerta, COR_NIVEL, FaixaDados, ROTULO_NIVEL, Secao, Nota, TelaDetalhe }
 import { GraficoHistorico } from '../../components/GraficoHistorico/GraficoHistorico'
 import { useMetricas } from '../../hooks/metricas'
 import { useLimiares } from '../../hooks/limiares'
+import { textoSemTemperatura } from '../../hooks/motivos'
 import { alertaTermico, nivelDe } from '../../components/Detalhe/regras-detalhe'
 import styles from './DetalheCpu.module.css'
 
@@ -54,7 +55,7 @@ export function DetalheCpu() {
               unidade="°C"
               maximo={110}
               cor={COR_NIVEL[nivelTemp ?? 'ok']}
-              indisponivel={temperatura === null ? 'Indisponível: o sistema não informa a temperatura da CPU.' : undefined}
+              indisponivel={temperatura === null ? textoSemTemperatura('CPU', metrica.temperatura_motivo) : undefined}
             />
             <Secao titulo="Uso por núcleo">
               {metrica.uso_por_nucleo.length === 0 ? (

@@ -8,6 +8,7 @@ pub struct MetricaCpu {
     pub uso_por_nucleo: Vec<f32>,   // um por núcleo lógico
     pub frequencia_mhz: u64,
     pub temperatura_c: Option<f32>, // None se o SO não expor
+    pub temperatura_motivo: Option<String>, // por que está None (ver sensor.rs)
     pub num_nucleos_fisicos: usize,
     pub num_nucleos_logicos: usize,
 }
@@ -51,11 +52,13 @@ fn ler<'a, S: Sensor + 'a>(
     fonte.atualizar();
     let nucleos = fonte.nucleos();
 
+    let (temperatura_c, motivo) = sensor::temperatura(sensores, &["cpu", "package", "tdie"], cfg!(windows));
     MetricaCpu {
         uso_total: fonte.uso_total(),
         uso_por_nucleo: nucleos.iter().map(|(uso, _)| *uso).collect(),
         frequencia_mhz: nucleos.first().map(|(_, mhz)| *mhz).unwrap_or(0),
-        temperatura_c: sensor::temperatura(sensores, &["cpu", "package", "tdie"]),
+        temperatura_c,
+        temperatura_motivo: motivo.map(String::from),
         num_nucleos_fisicos: fonte.nucleos_fisicos().unwrap_or(0),
         num_nucleos_logicos: nucleos.len(),
     }
@@ -140,6 +143,17 @@ mod tests {
     #[test]
     fn sem_sensor_de_cpu_nao_ha_temperatura() {
         assert_eq!(temperatura_de(&mut [SensorFalso::new("nvme", 30.0)]), None);
+    }
+
+    // No Windows o sysinfo só devolve "Computer": sem leitura, mas com motivo para a tela
+    #[test]
+    fn sensor_computer_do_windows_fica_sem_leitura_com_motivo() {
+        let m = ler(&mut cpu_falsa(), &mut [SensorFalso::new("Computer", 40.0)]);
+
+        assert_eq!(m.temperatura_c, None);
+        let esperado = if cfg!(windows) { "sem_sensor_no_windows" } else { "sem_sensor" };
+        assert_eq!(m.temperatura_motivo.as_deref(), Some(esperado));
+        assert_eq!(ler(&mut cpu_falsa(), &mut [SensorFalso::new("CPU die", 65.0)]).temperatura_motivo, None);
     }
 
     #[test]

@@ -1,3 +1,4 @@
+use super::gpu_uso::LeitorUso;
 use super::sensor::{self, Sensor};
 use serde::{Deserialize, Serialize};
 use sysinfo::Components;
@@ -5,23 +6,30 @@ use sysinfo::Components;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MetricaGpu {
     pub uso_pct: Option<f32>,        // 0–100, None se não disponível
+    pub uso_motivo: Option<String>,  // por que o uso está None (ver gpu_uso.rs)
     pub temperatura_c: Option<f32>,
+    pub temperatura_motivo: Option<String>, // por que a temperatura está None (ver sensor.rs)
     pub vram_usada_mb: Option<u64>,
     pub vram_total_mb: Option<u64>,
     pub nome: Option<String>,
 }
 
-pub fn coletar(components: &mut Components) -> MetricaGpu {
-    // `sysinfo` não expõe uso nem nome: no macOS vêm do IOKit; nos demais, None (Fase 4)
+pub fn coletar(components: &mut Components, uso_windows: &mut LeitorUso) -> MetricaGpu {
+    // `sysinfo` não expõe uso nem nome: no macOS vêm do IOKit; no Windows, o uso vem do contador
+    // GPUEngine (WMI, com cache); no Linux, nada
     #[cfg(target_os = "macos")]
-    let (uso_pct, nome) = {
+    let (uso_pct, nome, uso_motivo) = {
+        let _ = &uso_windows;
         let leitura = super::gpu_macos::ler();
-        (leitura.uso_pct, leitura.nome)
+        (leitura.uso_pct, leitura.nome, None)
     };
     #[cfg(not(target_os = "macos"))]
-    let (uso_pct, nome) = (None, None);
+    let (uso_pct, nome, uso_motivo) = {
+        let leitura = uso_windows.ler();
+        (leitura.uso_pct, None, leitura.motivo)
+    };
 
-    montar(components.iter_mut(), uso_pct, nome)
+    montar(components.iter_mut(), uso_pct, nome, uso_motivo)
 }
 
 /// Junta a leitura do sistema (uso e nome) com a do sensor de temperatura
@@ -29,11 +37,15 @@ fn montar<'a, S: Sensor + 'a>(
     sensores: impl IntoIterator<Item = &'a mut S>,
     uso_pct: Option<f32>,
     nome: Option<String>,
+    uso_motivo: Option<&'static str>,
 ) -> MetricaGpu {
+    let (temperatura_c, motivo) = sensor::temperatura(sensores, &["gpu", "video", "display"], cfg!(windows));
     // VRAM fica None: memória unificada não é VRAM, e não há leitura confiável
     MetricaGpu {
         uso_pct,
-        temperatura_c: sensor::temperatura(sensores, &["gpu", "video", "display"]),
+        uso_motivo: uso_motivo.map(String::from),
+        temperatura_c,
+        temperatura_motivo: motivo.map(String::from),
         vram_usada_mb: None,
         vram_total_mb: None,
         nome,
@@ -49,7 +61,7 @@ mod tests {
     #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     #[test]
     fn coletar_le_uso_e_nome_reais_no_apple_silicon() {
-        let m = coletar(&mut Components::new());
+        let m = coletar(&mut Components::new(), &mut LeitorUso::default());
 
         let uso = m.uso_pct.expect("uso da GPU não lido");
         assert!((0.0..=100.0).contains(&uso), "uso fora da faixa: {uso}");
@@ -60,12 +72,12 @@ mod tests {
     }
 
     fn temperatura_de(sensores: &mut [SensorFalso]) -> Option<f32> {
-        montar(sensores, None, None).temperatura_c
+        montar(sensores, None, None, None).temperatura_c
     }
 
     #[test]
     fn monta_a_metrica_com_a_leitura_e_o_sensor() {
-        let m = montar(&mut [SensorFalso::new("GPU die", 72.0)], Some(58.0), Some("GPU Exemplo".into()));
+        let m = montar(&mut [SensorFalso::new("GPU die", 72.0)], Some(58.0), Some("GPU Exemplo".into()), None);
 
         assert_eq!(m.uso_pct, Some(58.0));
         assert_eq!(m.nome.as_deref(), Some("GPU Exemplo"));
@@ -85,9 +97,22 @@ mod tests {
 
     #[test]
     fn sem_sensor_ou_sem_leitura_do_sistema_tudo_fica_ausente() {
-        let m = montar(&mut [SensorFalso::new("cpu", 50.0)], None, None);
+        let m = montar(&mut [SensorFalso::new("cpu", 50.0)], None, None, Some("sem_dados"));
 
         assert_eq!((m.uso_pct, m.nome, m.temperatura_c), (None, None, None));
+        // O motivo de cada leitura ausente segue junto, para a tela explicar
+        assert_eq!(m.uso_motivo.as_deref(), Some("sem_dados"));
+        let esperado = if cfg!(windows) { "sem_sensor_no_windows" } else { "sem_sensor" };
+        assert_eq!(m.temperatura_motivo.as_deref(), Some(esperado));
+    }
+
+    // Rótulo real do sysinfo no Windows: "Computer" não casa com nenhum termo de GPU
+    #[test]
+    fn sensor_computer_do_windows_nao_vira_temperatura_da_gpu() {
+        let m = montar(&mut [SensorFalso::new("Computer", 45.0)], None, None, None);
+
+        assert_eq!(m.temperatura_c, None);
+        assert!(m.temperatura_motivo.is_some());
     }
 
     #[test]

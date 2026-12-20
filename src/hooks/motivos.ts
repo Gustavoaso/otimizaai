@@ -1,0 +1,28 @@
+// Textos dos motivos que o Rust devolve quando uma leitura não existe
+// (coleta/sensor.rs e coleta/gpu_uso.rs). Motivo desconhecido ou ausente cai no texto genérico.
+
+export function textoSemTemperatura(componente: 'CPU' | 'GPU', motivo?: string | null): string {
+  switch (motivo) {
+    case 'sem_sensor_no_windows':
+      return `Indisponível: o Windows não expõe a temperatura da ${componente} sem um driver de sensor.`
+    case 'sem_sensor':
+      return `Indisponível: este computador não tem um sensor de temperatura da ${componente} que o app consiga ler.`
+    case 'leitura_invalida':
+      return `Indisponível: o sensor da ${componente} respondeu sem um valor válido.`
+    default:
+      return `Indisponível: o sistema não informa a temperatura da ${componente}.`
+  }
+}
+
+export function textoSemUsoGpu(motivo?: string | null): string {
+  switch (motivo) {
+    case 'contador_indisponivel':
+      return 'Indisponível: o Windows não entregou o contador de uso da GPU.'
+    case 'sem_dados':
+      return 'Indisponível: o contador de uso da GPU veio vazio; o driver pode não expô-lo.'
+    case 'sem_leitura_neste_sistema':
+      return 'Indisponível: o app lê o uso da GPU só no Windows e no macOS.'
+    default:
+      return 'Indisponível: o app não conseguiu ler o uso da GPU.'
+  }
+}

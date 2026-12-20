@@ -2,6 +2,7 @@ import { Alerta, COR_NIVEL, FaixaDados, Nota, Secao, TelaDetalhe } from '../../c
 import { GraficoHistorico } from '../../components/GraficoHistorico/GraficoHistorico'
 import { useMetricas } from '../../hooks/metricas'
 import { useLimiares } from '../../hooks/limiares'
+import { textoSemTemperatura, textoSemUsoGpu } from '../../hooks/motivos'
 import { alertaTermico, nivelDe } from '../../components/Detalhe/regras-detalhe'
 
 export function DetalheGpu() {
@@ -38,7 +39,7 @@ export function DetalheGpu() {
               unidade="%"
               maximo={100}
               cor="var(--info)"
-              indisponivel={uso === null ? 'Indisponível: o app não conseguiu ler o uso da GPU (por enquanto, a leitura existe só no macOS).' : undefined}
+              indisponivel={uso === null ? textoSemUsoGpu(metrica.uso_motivo) : undefined}
             />
             <GraficoHistorico
               titulo="Temperatura"
@@ -46,7 +47,7 @@ export function DetalheGpu() {
               unidade="°C"
               maximo={110}
               cor={COR_NIVEL[nivelTemp ?? 'ok']}
-              indisponivel={temperatura === null ? 'Indisponível: o sistema não informa a temperatura da GPU.' : undefined}
+              indisponivel={temperatura === null ? textoSemTemperatura('GPU', metrica.temperatura_motivo) : undefined}
             />
             <Secao titulo="Memória de vídeo">
               <FaixaDados

@@ -3,7 +3,9 @@ import { useEffect, useRef, useState } from 'react'
 
 export interface MetricaGpu {
   uso_pct: number | null
+  uso_motivo?: string | null
   temperatura_c: number | null
+  temperatura_motivo?: string | null
   vram_usada_mb: number | null
   vram_total_mb: number | null
   nome: string | null
@@ -29,7 +31,7 @@ export function useMetricaGpu(intervalo = 1000) {
         setErro(false)
         const temp = m.temperatura_c
         setHistoricoTemp(prev => (temp == null ? [] : [...prev.slice(-(HISTORICO_MAX - 1)), temp]))
-        // uso_pct é null sem leitura (hoje só o macOS lê; Windows fica para a Fase 4)
+        // uso_pct é null sem leitura (o motivo vem em uso_motivo)
         // Sem leitura não há ponto: zero seria um valor inventado, e a curva recomeça depois
         setHistorico(prev => (m.uso_pct == null ? [] : [...prev.slice(-(HISTORICO_MAX - 1)), m.uso_pct]))
       } catch {

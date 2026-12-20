@@ -94,6 +94,23 @@ describe('telas de detalhe', () => {
     expect(screen.getByText(/não informa a temperatura da CPU/)).toBeInTheDocument()
   })
 
+  it('CPU: no Windows (sensor "Computer") a tela explica por que não há temperatura', async () => {
+    const cpu = { ...(RESPOSTAS['get_metricas_cpu'] as object), temperatura_c: null, temperatura_motivo: 'sem_sensor_no_windows' }
+    await abrir(<DetalheCpu />, { get_metricas_cpu: cpu })
+    expect(screen.getByText(/o Windows não expõe a temperatura da CPU sem um driver de sensor/)).toBeInTheDocument()
+  })
+
+  it('GPU: mostra o motivo do uso e da temperatura ausentes', async () => {
+    const gpu = {
+      ...(RESPOSTAS['get_metricas_gpu'] as object),
+      uso_motivo: 'contador_indisponivel',
+      temperatura_motivo: 'sem_sensor_no_windows',
+    }
+    await abrir(<DetalheGpu />, { get_metricas_gpu: gpu })
+    expect(screen.getByText(/não entregou o contador de uso da GPU/)).toBeInTheDocument()
+    expect(screen.getByText(/o Windows não expõe a temperatura da GPU/)).toBeInTheDocument()
+  })
+
   it('CPU: a partir de 85 °C mostra o alerta da RN03', async () => {
     const cpu = { ...(RESPOSTAS['get_metricas_cpu'] as object), temperatura_c: 85 }
     await abrir(<DetalheCpu />, { get_metricas_cpu: cpu })

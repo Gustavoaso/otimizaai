@@ -6,6 +6,7 @@ export interface MetricaCpu {
   uso_por_nucleo: number[]
   frequencia_mhz: number
   temperatura_c: number | null
+  temperatura_motivo?: string | null
   num_nucleos_fisicos: number
   num_nucleos_logicos: number
 }
