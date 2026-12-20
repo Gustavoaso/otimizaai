@@ -1,0 +1,27 @@
+name: build-windows
+
+# Só roda quando o dono dispara na mão (aba Actions, "Run workflow"). Não publica nada.
+on:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - run: npm run tauri build -- --bundles nsis
+      - uses: actions/upload-artifact@v4
+        with:
+          name: otimizaai-windows
+          path: |
+            src-tauri/target/release/otimizaai.exe
+            src-tauri/target/release/bundle/nsis/*.exe
