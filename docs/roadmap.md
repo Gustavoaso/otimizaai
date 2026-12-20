@@ -18,10 +18,10 @@
 | Futuro | a fazer | overlay estilo RTSS, auto-update |
 
 ## Agora
-- [bug] Windows, relato do dono em 2026-12-20 (app aberto pela primeira vez; evidência: print da Visão Geral): temperatura da CPU, temperatura da GPU e uso de GPU aparecem "Indisponível"/"Sem leitura". Falta fonte de sensores no Windows (o `sysinfo` não entrega); dependência ou driver novo exige ok do dono. O novo visual prevê o botão "Ativar leitura de sensores" (administrador, lista fechada, D-035).
-- [bug] Rede: o card mediu o adaptador virtual `Ethernet-ExitLag NDIS LightWeight Filter` e mostra 0,0 Mbps; escolher o adaptador físico/ativo. O speed test acabou "muito rápido e fraco" (RN08): ampliar duração e carga e reportar valores confiáveis.
-- [bug] Limpeza de disco "não funciona" (o dono não detalhou): descobrir se não lista nada, dá erro ao limpar ou limpa pouco.
-- [melhoria] Liberar RAM: retirar a tela/passo de "reabrir o app".
+- [bug] Temperatura da CPU/GPU no Windows: motivo da ausência explicado nas telas de detalhe e uso da GPU lido pelo contador GPUEngine (2dbc91d..bed93e5, revisor e testador APROVADOS; código cfg(windows) só compila no build do GitHub e não foi aberto no Windows). Falta: temperatura da GPU NVIDIA (`nvml-wrapper`, N3, aguardando ok do dono), motivo também no Dashboard e na Sidebar (virá no novo visual), botão "Ativar leitura de sensores".
+- [bug] Rede: adaptador principal corrigido (virtuais ignorados, histerese; 2dbc91d). Falta o speed test "rápido e fraco": 4 conexões e ~10 s, que gasta ~1,2 GB a 1 Gbps e muda o teto da D-061 e o aviso da RN08a (N3, aguardando ok do dono).
+- [bug] Limpeza de disco "não funciona" (o dono não detalhou): descobrir se não lista nada, dá erro ao limpar ou limpa pouco. Causas prováveis (sem o erro real): pasta inteira recusada se tiver mídia ou arquivo em uso, idade > 7 dias esvazia o plano sem explicar (`limpeza/regras.rs:30-36`, `plano.rs:36-43`), lixeira O(n²) nunca testada no Windows (`lixeira.rs`). Aguarda o dono dizer o que aparece.
+- [melhoria] Liberar RAM: retirar a tela/passo de "reabrir o app". Não existe tela de reabrir: é o botão "Reabrir" por programa (`LiberarRam.tsx:187`, RN da Liberar RAM linha 68). Aguardando o dono: tirar só os textos ou a função inteira.
 - [melhoria] Vai rodar?: não cobre todos os jogos e não mostra FPS. Ampliar o catálogo e mostrar faixa de FPS como estimativa por GPU, sempre rotulada (RN26 só aceita FPS medido como dado curado).
 - [melhoria] Explorar disco: descrição de cada pasta (o que é, o que faz, se pode apagar e o que afeta); pasta desconhecida fica como "não sei, não apague". Precisa de catálogo curado.
 - [funcionalidade nova] Modo mínimo de processos, como o Atlas OS (o dono viu 200–300 processos cair para 80–100). Etapa nova: regra de negócio escrita antes do código; desativar serviços só por lista fechada, UAC, confirmação e Desfazer (D-035, RN do "Nenhuma otimização sem confirmação").
@@ -111,6 +111,7 @@ Mexer só depois da Fase 3 (pedido do dono, 2026-12-12), exceto o logo, que é d
 - [visual] Card de Rede mostra "MBPS": a fonte de destaque (Anton) é toda em caixa-alta e põe a unidade em maiúsculas. Mostrar a unidade menor e em caixa mista. Revisar também o texto de falha do banco em `GraficoHistorico.tsx`.
 
 ## Dívida técnica
+- [teste] GPU no Windows: medir o tempo da consulta WMI (roda no ciclo de 1 s com o lock do coletor, RN11) e conferir o nome do contador; engines do mesmo tipo são somados (o Gerenciador de Tarefas mostra o mais ocupado); `unwrap_or(0)` em `gpu_uso.rs:73` fere a RN14b; lista de adaptadores virtuais duplicada em Rust e TS sem teste de paridade.
 - [limpeza] `saude_disco` (`disco.rs`) e o campo `saude` em `useMetricaDisco.ts` ficaram sem uso.
 - [ajuste] Faixas mínimas da RN18 (50% e 60 °C) são inalcançáveis: o Warn fixo (75%, 70 °C) exige Crit maior. Rever faixas ou nota.
 

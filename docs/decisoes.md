@@ -452,3 +452,9 @@
 **Decisão:** direção "Instrumento" (variação R2 da rodada 2): monocromática, IBM Plex Sans e Mono, barras segmentadas, Health Score em régua de 50 segmentos, cor só para atenção/crítico, tokens em 3 camadas. Substitui o visual de D-032/D-037 (neon `#C6F432`, Anton, sidebar e hero escuros fixos). `docs/visual.md` reescrito.
 **Descartado:** R1 Editorial quente, R3 Anéis, e as variações A/B/C da rodada 1.
 **Afeta:** docs/visual.md · docs/mockups/redesign*.html
+
+## D-075 · 2026-12-20 · agente N2 · premissa
+**Contexto:** correções do primeiro uso no Windows (interface de rede, motivo dos sensores, uso da GPU, VRAM).
+**Decisão:** com mais de um adaptador de GPU vale o mais ocupado (o app mostra uma GPU só); a consulta `GPUEngine` roda a cada 2,5 s (limite provisório pela RN11); a regra de interface virtual ficou em Rust (`rede::principal`, sem histerese, para o histórico) e em TS (`redePrincipal.ts`, com histerese). Premissas a confirmar no Windows real.
+**Descartado:** levar a histerese para o Rust; reaproveitar 4095 MB como marcador de VRAM truncada (virou o campo `vram_truncada`).
+**Afeta:** 2dbc91d, a18185a, bed93e5 · src-tauri/src/coleta/, src-tauri/src/jogos/hardware.rs, src/hooks/redePrincipal.ts
