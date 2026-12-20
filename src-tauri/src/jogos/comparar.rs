@@ -9,7 +9,7 @@ use super::tipos::{Avaliacao, Criterio, Jogo, Requisitos, ResultadoCriterio, SoM
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LeituraGpu {
     #[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
-    Placa { nome: String, vram_mb: Option<u64> },
+    Placa { nome: String, vram_mb: Option<u64>, vram_truncada: bool },
     /// O sistema respondeu e não há placa de vídeo na lista
     Nenhuma,
     /// A leitura falhou ou expirou
@@ -120,16 +120,17 @@ fn resolver_gpu(hw: &Hardware, informada: Option<&Placa>) -> Gpu {
     match &hw.gpu {
         LeituraGpu::Erro => Gpu { nome: None, nivel: None, vram_mb: None, compartilhada: false, informada: false, erro: true },
         LeituraGpu::Nenhuma => Gpu { nome: None, nivel: None, vram_mb: None, compartilhada: false, informada: false, erro: false },
-        LeituraGpu::Placa { nome, vram_mb } => {
+        LeituraGpu::Placa { nome, vram_mb, vram_truncada } => {
             let tabela = niveis::achar_placa(nome);
             let vram = match (tabela, *vram_mb) {
                 // PREMISSA: no Apple Silicon a memória é unificada; conta metade da RAM como "VRAM"
                 (Some(t), _) if t.vram_gb == 0 => hw.ram_mb.map(|r| r / 2),
-                // O WMI (AdapterRAM, 32 bits) trava em 4 GB: a partir daí vale a tabela, se achou o modelo
-                (Some(t), Some(v)) if v >= 4095 => Some(u64::from(t.vram_gb) * 1024),
+                // Valor do WMI (AdapterRAM, 32 bits) trava em 4 GB: vale a tabela, se achou o modelo.
+                // A VRAM lida do registro (64 bits) não é truncada e vale como veio
+                (Some(t), Some(_)) if *vram_truncada => Some(u64::from(t.vram_gb) * 1024),
                 (Some(t), None) => Some(u64::from(t.vram_gb) * 1024),
                 // Modelo fora da tabela e valor no teto do WMI: provavelmente cortado, não serve
-                (None, Some(v)) if v >= 4095 => None,
+                (None, Some(_)) if *vram_truncada => None,
                 (_, v) => v,
             };
             Gpu {
@@ -335,7 +336,7 @@ mod tests {
     fn pc_bom() -> Hardware {
         Hardware {
             cpu: Some("AMD Ryzen 7 7800X3D 8-Core Processor".into()),
-            gpu: LeituraGpu::Placa { nome: "NVIDIA GeForce RTX 4070".into(), vram_mb: Some(4095) },
+            gpu: LeituraGpu::Placa { nome: "NVIDIA GeForce RTX 4070".into(), vram_mb: Some(4095), vram_truncada: true },
             ram_mb: Some(32 * 1024),
             disco: Some(LeituraDisco { livre_gb: 410, tipo: TipoDisco::Ssd }),
             so: Some(SoLido::Windows11),
@@ -367,7 +368,7 @@ mod tests {
     fn no_limite_do_minimo_roda_com_ajustes() {
         let hw = Hardware {
             cpu: Some("Intel(R) Core(TM) i5-8400 CPU @ 2.80GHz".into()),
-            gpu: LeituraGpu::Placa { nome: "NVIDIA GeForce GTX 1060 6GB".into(), vram_mb: Some(4095) },
+            gpu: LeituraGpu::Placa { nome: "NVIDIA GeForce GTX 1060 6GB".into(), vram_mb: Some(4095), vram_truncada: true },
             ram_mb: Some(8 * 1024),
             disco: Some(LeituraDisco { livre_gb: 60, tipo: TipoDisco::Hdd }),
             so: Some(SoLido::Windows10),
@@ -422,7 +423,7 @@ mod tests {
     #[test]
     fn gpu_fora_da_tabela_nao_inventa_veredito() {
         let mut hw = pc_bom();
-        hw.gpu = LeituraGpu::Placa { nome: "NVIDIA GeForce RTX 5070 Ti".into(), vram_mb: Some(4095) };
+        hw.gpu = LeituraGpu::Placa { nome: "NVIDIA GeForce RTX 5070 Ti".into(), vram_mb: Some(4095), vram_truncada: true };
         let a = avaliar(&jogo_teste(), &hw, None);
         assert_eq!(a.veredito, Veredito::NaoSeiAvaliar);
         assert_eq!(resultado(&a, "gpu"), ResultadoCriterio::NaoSeiAvaliar);
@@ -432,6 +433,14 @@ mod tests {
         assert!(a.resumo.starts_with("Não sei avaliar GPU"), "{}", a.resumo);
         assert!(a.erro_leitura.is_none());
         assert_eq!(resultado(&a, "cpu"), ResultadoCriterio::AtendeRecomendado);
+    }
+
+    #[test]
+    fn vram_lida_do_registro_vale_mesmo_acima_de_4_gb_e_fora_da_tabela() {
+        let mut hw = pc_bom();
+        hw.gpu = LeituraGpu::Placa { nome: "NVIDIA GeForce RTX 5070 Ti".into(), vram_mb: Some(16384), vram_truncada: false };
+        let gpu = resolver_gpu(&hw, None);
+        assert_eq!(gpu.vram_mb, Some(16384));
     }
 
     #[test]
@@ -504,7 +513,7 @@ mod tests {
     fn apple_silicon_usa_metade_da_ram_como_vram_e_marca_compartilhada() {
         let hw = Hardware {
             cpu: Some("Apple M2 Pro".into()),
-            gpu: LeituraGpu::Placa { nome: "Apple M2 Pro".into(), vram_mb: None },
+            gpu: LeituraGpu::Placa { nome: "Apple M2 Pro".into(), vram_mb: None, vram_truncada: false },
             ram_mb: Some(16 * 1024),
             disco: Some(LeituraDisco { livre_gb: 300, tipo: TipoDisco::Ssd }),
             so: Some(SoLido::Outro("macOS".into())),
@@ -518,7 +527,7 @@ mod tests {
     #[test]
     fn gpu_integrada_e_compartilhada_e_abaixo_do_minimo() {
         let mut hw = pc_bom();
-        hw.gpu = LeituraGpu::Placa { nome: "Intel(R) UHD Graphics 630".into(), vram_mb: Some(1024) };
+        hw.gpu = LeituraGpu::Placa { nome: "Intel(R) UHD Graphics 630".into(), vram_mb: Some(1024), vram_truncada: false };
         let a = avaliar(&jogo_teste(), &hw, None);
         assert_eq!(a.criterios[2].seu_pc.as_deref(), Some("1 GB (compartilhada)"));
         assert_eq!(a.veredito, Veredito::ProvavelmenteNaoRoda);
@@ -556,7 +565,7 @@ mod tests {
             assert_eq!(avaliar(j, &pc_bom(), None).veredito, Veredito::Roda, "{}", j.nome);
             let fraco = Hardware {
                 cpu: Some("Intel Celeron G3900".into()),
-                gpu: LeituraGpu::Placa { nome: "Intel(R) HD Graphics 620".into(), vram_mb: Some(1024) },
+                gpu: LeituraGpu::Placa { nome: "Intel(R) HD Graphics 620".into(), vram_mb: Some(1024), vram_truncada: false },
                 ram_mb: Some(2048),
                 disco: Some(LeituraDisco { livre_gb: 10, tipo: TipoDisco::Hdd }),
                 so: Some(SoLido::Windows10),
