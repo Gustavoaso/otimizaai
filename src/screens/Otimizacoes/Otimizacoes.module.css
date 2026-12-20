@@ -624,12 +624,6 @@
   margin: 12px 0;
 }
 
-.busca {
-  composes: campo;
-  width: 220px;
-  font-family: var(--font-body);
-  margin-left: auto;
-}
 
 .campo {
   height: 34px;
@@ -644,6 +638,13 @@
 .campo:focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: 2px;
+}
+
+.busca {
+  composes: campo;
+  width: 220px;
+  font-family: var(--font-body);
+  margin-left: auto;
 }
 
 .interruptor {
