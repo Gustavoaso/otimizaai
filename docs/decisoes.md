@@ -446,3 +446,9 @@
 **Decisão:** a carga alta da causa de temperatura da CPU usa o gatilho de CPU da D-072; a da GPU segue em 75% fixo (a RN18 não tem limite de uso de GPU). Depois do timeout das horas a 2ª consulta não começa (flag `expirou`); a consulta já em curso termina, porque o `invoke` não cancela.
 **Descartado:** AbortController; aplicar o Crítico de CPU à GPU.
 **Afeta:** 8d04576 · src/hooks/diagnostico.ts, src/hooks/useDiagnostico.ts, docs/regras-de-negocio.md (RN28)
+
+## D-074 · 2026-12-20 · dono · aprovada
+**Contexto:** o dono abriu o app no Windows e achou o visual "antigo e legado"; pediu algo moderno. Duas rodadas de mockups com as skills ui-ux-pro-max, frontend-design e design-system e referências do 21st.dev.
+**Decisão:** direção "Instrumento" (variação R2 da rodada 2): monocromática, IBM Plex Sans e Mono, barras segmentadas, Health Score em régua de 50 segmentos, cor só para atenção/crítico, tokens em 3 camadas. Substitui o visual de D-032/D-037 (neon `#C6F432`, Anton, sidebar e hero escuros fixos). `docs/visual.md` reescrito.
+**Descartado:** R1 Editorial quente, R3 Anéis, e as variações A/B/C da rodada 1.
+**Afeta:** docs/visual.md · docs/mockups/redesign*.html

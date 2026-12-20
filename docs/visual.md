@@ -1,57 +1,53 @@
 # Identidade visual — OtimizaAí
 
-Referência: ResetExplode (projeto do dono): minimalismo preto e branco, cards arredondados, sidebar recolhível. Este arquivo vence a skill onde diferir. Tokens em `src/tokens/theme.ts`.
+Direção "Instrumento" (D-074): monocromática, de precisão; a cor só aparece quando algo pede atenção. Referência: [mockup R2](mockups/redesign2-r2-2026-12-20.html) (tokens em 3 camadas no topo do arquivo). Este arquivo vence a skill onde diferir. Tokens em `src/tokens/theme.ts` (a migrar, ver roadmap).
 
 - **Público:** usuário técnico avançado que quer dados reais, não enfeite.
-- **Personalidade:** Precision + Professional, com toque de Modern Clean.
+- **Personalidade:** Precision + Professional; denso mas respirando.
 - **Voz:** direta e técnica ("CPU em 87°C", não "sua CPU está quente!").
-- **Densidade:** alta no dashboard; baixa nas telas de detalhe. **Movimento:** mínimo (gráficos em tempo real e fade de cards).
-- **Vidro:** não usar glassmorphism; superfícies sólidas.
+- **Movimento:** mínimo (gráficos em tempo real e fade de cards). **Vidro:** não usar; superfícies sólidas.
+- **Evitar (rejeitado pelo dono em 2026-12-20):** Anton em caixa-alta, neon `#C6F432` sobre preto, cards todos iguais, cara de "software legado".
 
-## Cores (escuro, padrão)
+## Tokens (3 camadas)
 
-| Uso | Valor |
-|---|---|
-| Fundo | `#050505` |
-| Card / hover | `#151515` / `#1D1D1D` |
-| Borda / divisória / trilha | `#262626` / `#2C2C2C` / `#2E2E2E` |
-| Texto primário / secundário | `#FFFFFF` / `#A1A1AA` |
-| **Acento neon** (anel Health Score, barra ativa da sidebar, chips, CTA) | `#C6F432`; texto sobre ele `#05080F` |
-| OK / Aviso / Crítico | `#4CAF50` / `#FF9800` / `#F44336` |
-| Info (rede) / apoio (gráficos) | `#2196F3` / `#D9B15B` |
+Primitivos `--p-*` → semânticos `--c-*` por tema → de componente (`--card-*`, `--btn-*`, `--chip-r`). Componentes só usam `var()` dos semânticos.
 
-**Tema claro (D-032, variação "Console"):** sidebar e card do Health Score continuam escuros em qualquer tema; só a área de conteúdo clareia. Valores de referência: [mockup](mockups/tema-claro-b-console-2026-12-12.html) (variáveis em `.window.light`).
+| Papel (`--c-*`) | Escuro | Claro |
+|---|---|---|
+| Fundo / sidebar | `#0E0F11` | `#EDEEF0` |
+| Card / card elevado | `#16171A` / `#1D1F23` | `#FFFFFF` / `#F3F4F6` |
+| Linha / trilha desligada | `#2A2D32` / `#2F3238` | `#D2D5DB` / `#DCDFE4` |
+| Texto 1 / 2 / 3 | `#F1F2F4` / `#A3A8B1` / `#8D929B` | `#0F1114` / `#464B55` / `#565C67` |
+| Botão / texto do botão | `#F1F2F4` / `#0E0F11` | `#0F1114` / `#FFFFFF` |
+| Série do gráfico (`lv0`) | `#D9DCE1` | `#1B1E23` |
+| Atenção / fundo | `#FFB224` / `#3A2A08` | `#8F5400` / `#F8E7C6` |
+| Crítico / fundo | `#FF6459` / `#42191A` | `#B3261E` / `#F8DAD7` |
 
-| Papel | Claro |
-|---|---|
-| Fundo da área de dados / card | `#E9ECF2` / `#FFFFFF` |
-| Borda / divisória / trilha | `#D3D8E3` / `#E7EAF1` / `#DDE1EA` |
-| Texto primário / secundário | `#05080F` / `#4B5263` |
-| OK / Aviso / Crítico | `#1B7A31` / `#9A5200` / `#C2271D` |
-| Info | `#1565C0` |
-| Sidebar / hero (fixos escuros) | `#080C18` |
-
-O lima `#C6F432` nunca vira texto nem traço sobre fundo claro (1,28:1); só preenchimento, ou sobre superfície escura. Gráficos usam as cores semânticas do tema (as do escuro não passam em fundo claro). Modo "Sistema" troca só a área de conteúdo. Sidebar e card do Health Score usam `#080C18` nos dois temas (variáveis `--side-*` e `--hero-*`). Escolha em Configurações > Aparência (segmento com ícone e check no ativo).
+Estado normal é neutro (sem verde). Barras segmentadas: neutro até 70%, atenção de 70% a 90%, crítico acima. Sidebar e Health Score seguem o tema (a regra de sidebar escura fixa da D-032 deixa de valer). Modo "Sistema" segue o do sistema operacional; escolha em Configurações > Aparência. Contraste medido: todos os pares de texto ≥ 4,5:1 (menor 4,9:1).
 
 ## Tipografia
 
-- Display (títulos, Health Score, destaques, chips, botões): **Anton**, caixa-alta.
-- Corpo (labels, sidebar, tabelas): **Sora**.
-- Valores técnicos (frequência, IP, bytes/s, temperatura): **JetBrains Mono**.
+- **IBM Plex Sans:** títulos, labels, sidebar, tabelas, botões.
+- **IBM Plex Mono:** todos os números e valores técnicos (Health Score, %, MHz, °C, bytes/s, IP).
+- Fontes empacotadas localmente no app (sem CDN).
 
 ## Medidas
 
-Raio do card 12 px · padding interno 16 px · gap entre cards 12 px · sidebar 220 px (56 px recolhida) · rodapé da sidebar 48 px.
+Raios 6 / 10 / 14 px (chip e item de menu / controle / card) · espaçamento 4, 8, 12, 16, 24 · sidebar 216 px, 58 px só ícones abaixo de 900 px · reservar 30 px da barra de título do Tauri na janela mínima 800×600.
 
-## Gráficos de área
+## Componentes
 
-Linha contínua na cor semântica do nível, sem pontos; preenchimento em gradiente vertical (30% → 0%); tooltip no hover. Janela de 60 s no card e 5 min na tela de detalhe.
+- **Health Score:** régua de 50 segmentos com a nota em Plex Mono grande, ao lado dos fatores que pesaram.
+- **Lista de componentes:** linha com ícone em quadrado suave, nome, sparkline, valor mono e chip de estado; barras segmentadas para uso.
+- **Gráfico de área:** linha contínua em `lv0`, gradiente 32% → 0%, grade de pontos ao fundo, linha pontilhada do período anterior; janela de 60 s no card e 5 min no detalhe.
+- **Estado sem leitura (Indisponível/Sem leitura):** nunca só um traço; ícone tracejado, texto curto do motivo e ação ("Ativar leitura de sensores") quando houver.
+- **Chip de estado:** ícone com forma própria (check, triângulo, menos) mais texto; em janela estreita, só o ícone (RN13).
 
 ## Outros
 
 - Ícones: Lucide. Logo: só o nome "OtimizaAí" em texto no topo da sidebar.
 - Estado nunca só por cor (RN13).
-- Mockups de referência: `docs/mockups/` (dashboard-a, dashboard-b, detalhe-cpu, detalhe-rede).
+- Mockups da direção: `docs/mockups/redesign2-r2-2026-12-20.html`. Os mockups anteriores (`dashboard-a/b`, `detalhe-*`, `tema-claro-*`) mostram o visual antigo e servem só de histórico das telas.
 
 ## Exceções aprovadas
 
