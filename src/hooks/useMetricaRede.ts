@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { useEffect, useRef, useState } from 'react'
+import { escolherPrincipal } from './redePrincipal'
 
 export interface MetricaRede {
   interface: string
@@ -26,6 +27,7 @@ export function useMetricaRede(intervalo = 1000) {
   const [erro, setErro] = useState(false)
   const [lidoEm, setLidoEm] = useState<Date | null>(null)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const principalRef = useRef<string | null>(null)
 
   useEffect(() => {
     const coletar = async () => {
@@ -36,13 +38,9 @@ export function useMetricaRede(intervalo = 1000) {
         setCarregado(true)
         setErro(false)
 
-        // Principal = interface com maior tráfego combinado (down + up)
-        const p = lista.reduce<MetricaRede | null>((maior, iface) => {
-          if (!maior) return iface
-          const trafegoAtual = iface.down_bps + iface.up_bps
-          const trafegoMaior = maior.down_bps + maior.up_bps
-          return trafegoAtual > trafegoMaior ? iface : maior
-        }, null)
+        // Principal: interface física mais ativa, com histerese (ver redePrincipal.ts)
+        const p = escolherPrincipal(lista, principalRef.current)
+        principalRef.current = p?.interface ?? null
 
         setPrincipal(p)
 

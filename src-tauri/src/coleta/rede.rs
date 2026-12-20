@@ -31,6 +31,34 @@ fn eh_loopback(nome: &str) -> bool {
     matches!(nome, "lo" | "lo0" | "Loopback Pseudo-Interface 1")
 }
 
+/// Adaptadores que o Windows lista mas que não são a conexão do usuário (filtros de driver, VM,
+/// VPN, Bluetooth). Ex. real: "Ethernet-ExitLag NDIS LightWeight Filter-0000". Espelha `ehVirtual`
+/// em `src/hooks/redePrincipal.ts`
+fn nome_e_virtual(nome: &str) -> bool {
+    const TERMOS: &[&str] = &[
+        "lightweight filter", "virtual", "vethernet", "vpn", "vmware", "virtualbox", "npcap",
+        "bluetooth", "loopback", "teredo", "isatap", "wan miniport",
+    ];
+    let n = nome.to_lowercase();
+    TERMOS.iter().any(|t| n.contains(t))
+}
+
+/// Interface principal: a de maior tráfego entre as físicas; empate (rede parada) vai para a de
+/// maior total acumulado; no empate total, a primeira. Se todas parecem virtuais, não filtra
+pub fn principal(redes: &[MetricaRede]) -> Option<&MetricaRede> {
+    let fisicas: Vec<&MetricaRede> = redes.iter().filter(|r| !nome_e_virtual(&r.interface)).collect();
+    let candidatas: Vec<&MetricaRede> = if fisicas.is_empty() { redes.iter().collect() } else { fisicas };
+    let trafego = |r: &MetricaRede| r.down_bps.saturating_add(r.up_bps);
+    let acumulado = |r: &MetricaRede| r.down_mb_total + r.up_mb_total;
+    candidatas.into_iter().reduce(|melhor, r| {
+        let maior = match trafego(r).cmp(&trafego(melhor)) {
+            std::cmp::Ordering::Equal => acumulado(r) > acumulado(melhor),
+            ordem => ordem.is_gt(),
+        };
+        if maior { r } else { melhor }
+    })
+}
+
 /// O que a coleta de rede pede ao sistema
 pub trait FonteRede {
     fn atualizar(&mut self);
@@ -251,6 +279,49 @@ mod tests {
         );
 
         assert!(rede.coletar_em(inicio + S).is_empty());
+    }
+
+    fn rede(nome: &str, down_bps: u64, up_bps: u64, total_mb: f64) -> MetricaRede {
+        MetricaRede { interface: nome.into(), down_bps, up_bps, down_mb_total: total_mb, up_mb_total: 0.0 }
+    }
+
+    #[test]
+    fn principal_ignora_filtro_de_driver_com_a_rede_parada() {
+        let redes = [
+            rede("Ethernet-ExitLag NDIS LightWeight Filter-0000", 0, 0, 0.0),
+            rede("Ethernet-WFP Native MAC Layer LightWeight Filter-0000", 0, 0, 0.0),
+            rede("Ethernet", 0, 0, 500.0),
+        ];
+        assert_eq!(principal(&redes).unwrap().interface, "Ethernet");
+    }
+
+    #[test]
+    fn principal_virtual_com_trafego_nao_vence_a_fisica() {
+        let redes = [rede("vEthernet (WSL)", 9_000, 0, 1.0), rede("Wi-Fi", 10, 0, 1.0)];
+        assert_eq!(principal(&redes).unwrap().interface, "Wi-Fi");
+    }
+
+    #[test]
+    fn principal_empate_de_trafego_vai_para_o_maior_acumulado() {
+        let redes = [rede("Wi-Fi", 0, 0, 100.0), rede("Ethernet", 0, 0, 900.0)];
+        assert_eq!(principal(&redes).unwrap().interface, "Ethernet");
+    }
+
+    #[test]
+    fn principal_com_todas_virtuais_nao_filtra_e_sem_redes_e_none() {
+        let redes = [rede("Teredo Tunneling Pseudo-Interface", 5, 0, 0.0), rede("WAN Miniport (IP)", 50, 0, 0.0)];
+        assert_eq!(principal(&redes).unwrap().interface, "WAN Miniport (IP)");
+        assert!(principal(&[]).is_none());
+    }
+
+    #[test]
+    fn reconhece_os_nomes_virtuais_do_windows_sem_pegar_placa_real() {
+        for n in ["vEthernet (Default Switch)", "VMware Network Adapter VMnet1", "VirtualBox Host-Only", "Ethernet 2-Npcap Packet Driver (NPCAP)-0000", "Bluetooth Device (Personal Area Network)", "isatap.{ABC}", "NordLynx VPN"] {
+            assert!(nome_e_virtual(n), "{n}");
+        }
+        for n in ["Ethernet", "Wi-Fi", "wlo1", "en0", "Realtek Gaming 2.5GbE Family Controller"] {
+            assert!(!nome_e_virtual(n), "{n}");
+        }
     }
 
     // Fonte real, só leitura: parte da lista vazia, como se toda interface surgisse depois

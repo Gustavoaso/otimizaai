@@ -173,10 +173,7 @@ fn pontos(l: &Leituras) -> Vec<(&'static str, f64)> {
         .discos
         .iter()
         .reduce(|maior, d| if d.total_gb > maior.total_gb { d } else { maior });
-    let rede = l.redes.iter().reduce(|maior, r| {
-        let trafego = |i: &crate::coleta::rede::MetricaRede| i.down_bps.saturating_add(i.up_bps);
-        if trafego(r) > trafego(maior) { r } else { maior }
-    });
+    let rede = crate::coleta::rede::principal(&l.redes);
     // O Rust mede bytes por segundo; a série é em megabits por segundo
     let mbps = |bytes_por_segundo: u64| bytes_por_segundo as f64 * 8.0 / 1_000_000.0;
 

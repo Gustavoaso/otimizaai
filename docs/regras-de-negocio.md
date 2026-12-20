@@ -26,6 +26,7 @@ Deu certo quando: o painel mostra CPU, GPU, RAM, disco, rede e temperatura com a
 ## Regras
 
 - **RN01:** coleta a cada 1 s (configurável de 500 ms a 10 s).
+- **RN01a:** a "interface de rede principal" (Dashboard, tela de Rede, histórico) é a de maior tráfego (down + up) entre as **físicas**. Adaptadores cujo nome contém "LightWeight Filter", "Virtual", "vEthernet", "VPN", "VMware", "VirtualBox", "Npcap", "Bluetooth", "Loopback", "Teredo", "isatap" ou "WAN Miniport" (sem diferenciar maiúsculas) não entram; se todos forem assim, não se filtra. Empate de tráfego (rede parada) vai para a de maior total acumulado. Na tela, a escolhida só troca quando outra tem mais que o dobro do tráfego dela (para não alternar a cada segundo); o histórico gravado não tem essa histerese.
 - **RN02:** histórico de 24 h no banco local (configurável).
 - **RN03:** alerta térmico com temperatura ≥ 85 °C (CPU ou GPU), configurável por componente. Texto: "CPU em [X°C] — acima do limite configurado de [Y°C]". Só alerta na UI e notificação do SO; sem push.
 - **RN04:** Health Score de 0–100, média ponderada ajustável em configuração. Pesos: CPU 30, GPU 20, RAM 25 e Disco 15, divididos por 0,90 (≈ 33,3%, 22,2%, 27,8% e 16,7%). A rede não entra na nota. A temperatura entra no score da CPU (vale o pior entre uso e temperatura). Estado: Ok ≥ 80, Atenção ≥ 50, Crítico abaixo.
