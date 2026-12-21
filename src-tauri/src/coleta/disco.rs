@@ -105,8 +105,29 @@ impl EstadoDisco {
         if falhou {
             self.listado_em = None;
         }
-        metricas
+        // PREMISSA: só o APFS (macOS) expõe o mesmo contêiner em mais de um ponto de montagem
+        filtrar_volumes(metricas, cfg!(target_os = "macos"))
     }
+}
+
+/// Tolerância (GB) entre duas leituras do mesmo contêiner feitas em instantes diferentes.
+const TOLERANCIA_USADO_GB: f64 = 0.1;
+
+/// Tira o volume com total 0 (imagem montada, sem espaço) e, no APFS, junta os volumes que
+/// dividem o mesmo contêiner ("/" e "/System/Volumes/Data": mesmo total e mesmo usado),
+/// ficando com o primeiro da lista.
+fn filtrar_volumes(metricas: Vec<MetricaDisco>, juntar_duplicados: bool) -> Vec<MetricaDisco> {
+    let mut unicos: Vec<MetricaDisco> = Vec::new();
+    for m in metricas.into_iter().filter(|m| m.total_gb > 0.0) {
+        let duplicado = juntar_duplicados
+            && unicos.iter().any(|u| {
+                u.total_gb == m.total_gb && (u.usado_gb - m.usado_gb).abs() < TOLERANCIA_USADO_GB
+            });
+        if !duplicado {
+            unicos.push(m);
+        }
+    }
+    unicos
 }
 
 fn montar_metrica(d: &Disk, disponivel: u64) -> MetricaDisco {
@@ -199,6 +220,42 @@ mod tests {
         let json = serde_json::to_string(&m).unwrap();
         assert!(json.contains("usado_gb"));
         assert!(json.contains("342.5"));
+    }
+
+    fn volume(ponto: &str, usado_gb: f64, total_gb: f64) -> MetricaDisco {
+        MetricaDisco {
+            nome: ponto.to_string(),
+            ponto_montagem: ponto.to_string(),
+            usado_gb,
+            total_gb,
+            uso_pct: 0.0,
+            tipo: "SSD".to_string(),
+            saude: StatusSaude::Ok,
+        }
+    }
+
+    #[test]
+    fn volume_com_total_zero_e_ignorado() {
+        let lista = vec![volume("/", 100.0, 228.0), volume("/Volumes/imagem", 0.0, 0.0)];
+        let r = filtrar_volumes(lista, false);
+        assert_eq!(r.len(), 1);
+        assert_eq!(r[0].ponto_montagem, "/");
+        assert!(filtrar_volumes(Vec::new(), true).is_empty());
+    }
+
+    #[test]
+    fn apfs_junta_volumes_do_mesmo_conteiner_e_mantem_o_primeiro() {
+        let lista = vec![
+            volume("/", 224.0, 228.0),
+            volume("/System/Volumes/Data", 224.04, 228.0),
+            volume("/Volumes/Externo", 224.0, 500.0),
+            volume("/Volumes/Outro", 10.0, 228.0),
+        ];
+        let r = filtrar_volumes(lista.clone(), true);
+        let pontos: Vec<_> = r.iter().map(|m| m.ponto_montagem.as_str()).collect();
+        assert_eq!(pontos, ["/", "/Volumes/Externo", "/Volumes/Outro"]);
+        // fora do macOS nada é juntado
+        assert_eq!(filtrar_volumes(lista, false).len(), 4);
     }
 
     #[test]
