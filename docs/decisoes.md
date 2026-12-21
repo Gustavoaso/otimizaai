@@ -464,3 +464,9 @@
 **Decisão:** `uso_total` da CPU virou `Option<f32>` (sem leitura nunca é 0%); leitura WMI em thread própria (`wmi_leitor.rs`) com conexão reaproveitada, validade de 10 s (`leitura_velha`) e `catch_unwind`; CPU alternativa por WMI após 10 amostras zeradas; Health Score renormaliza os pesos de CPU/GPU sem leitura (RN04); log próprio `otimizaai.log` (rotação em 256 KB, sem crate de log). Limites provisórios a confirmar: 10 amostras, 2,5 s, 256 KB.
 **Descartado:** manter f32 com campo de aviso (gravaria 0 no histórico); `log`/`tracing` (dependência nova); somar engines diferentes da GPU; tratar sem leitura como 100 no Health.
 **Afeta:** f8f76ae, 6ad6b77, 3b813bb · src-tauri/src/coleta/{wmi_leitor,cpu,cpu_alternativa,gpu_uso,registro}.rs, src-tauri/src/health.rs, docs/regras-de-negocio.md (RN04, RN14b/d/e)
+
+## D-077 · 2026-12-21 · dono · aprovada
+**Contexto:** itens N3 do primeiro uso no Windows (temperatura da GPU, speed test "rápido e fraco", Reabrir na Liberar RAM).
+**Decisão:** (1) dependência nova `nvml-wrapper` (versão fixada, só Windows, carrega `nvml.dll` em tempo de execução; temperatura, uso e VRAM da GPU NVIDIA, sem administrador; AMD/Intel seguem "indisponível neste hardware"); (2) speed test com 4 conexões paralelas, aquecimento descartado e janela de cerca de 10 s, o que muda o teto de dados da D-061 e o aviso da RN08a (consentimento explícito a cada teste continua); (3) a função "Reabrir" da Liberar RAM é removida por inteiro (botão, chip, notas, aviso da confirmação, comando Rust, regra).
+**Descartado:** manter o botão Reabrir com só os textos removidos; LibreHardwareMonitor embutido (exige driver e administrador).
+**Afeta:** docs/regras-de-negocio.md (RN08a, Liberar RAM) · AGENTS.md (Stack) · src-tauri/Cargo.toml
