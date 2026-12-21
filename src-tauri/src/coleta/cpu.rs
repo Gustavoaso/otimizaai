@@ -57,6 +57,12 @@ fn consultar_wmi(pedir: bool) -> Option<Result<UsoWmi, String>> {
     if !pedir {
         return None;
     }
+    // Primeiro o contador de tempo do kernel (não depende dos contadores PDH/WMI, que podem estar
+    // corrompidos); o WMI só entra se o kernel não entregar
+    // (a 1ª chamada só guarda a base e cai no WMI por 1 s)
+    if let Ok(uso) = super::cpu_nt::ler() {
+        return Some(Ok(uso));
+    }
     wmi_leitor::iniciar();
     wmi_leitor::cpu()
 }

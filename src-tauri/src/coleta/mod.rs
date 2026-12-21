@@ -1,6 +1,7 @@
 pub mod coletor;
 pub mod cpu;
 pub mod cpu_alternativa;
+pub mod cpu_nt;
 pub mod disco;
 pub mod gpu;
 pub mod gpu_uso;
