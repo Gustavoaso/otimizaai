@@ -1,0 +1,12 @@
+RASCUNHO (não aprovado) · RN24d · Modo mínimo de processos · só Windows · exige administrador
+Pesquisa: Atlas OS (github.com/Atlas-OS/Atlas, docs/services-startup-policy.md) e Microsoft Learn (svchost-service-refactoring, per-user-services).
+
+1. Itens: lista fechada de serviços em Seguro (Fax, RetailDemo, DiagTrack), Depende do uso (lfsvc, MapsBroker, PcaSvc, Spooler, PrintWorkflowUserSvc, WSearch, Bluetooth, Xbox, TabletInputService) e Nunca (Defender, firewall, Update, anticheat, drivers de vídeo, Audiosrv, Themes; nunca aparecem na tela).
+2. Perfis (premissa): Jogo = Seguro, Xbox desmarcado; Trabalho = Seguro, Impressão e Bluetooth mantidos. O usuário marca ou desmarca qualquer item.
+3. Fluxo: confirmar (lista do que será desligado e do que se perde; padrão "Cancelar") -> UAC -> grava o valor anterior (inclui DelayedAutoStart) e só então muda HKLM\SYSTEM\CurrentControlSet\Services\<nome>\Start -> relê o registro e só diz "aplicado" se confirmar -> "vale após reiniciar".
+4. Desfazer: restaura o Start anterior, também com administrador. UAC negado: nada muda.
+5. Promessa de ganho: só a contagem medida de processos antes e depois do reinício. Estimativa honesta: lista segura derruba ~1 a 3 processos; com "depende" ~4 a 8 (hipótese, medir em VM).
+6. SvcHostSplitDisable (o que de fato derruba dezenas de svchost no Atlas): fora da v1 até medir em VM.
+7. Sem dependência nova: só registro via windows-registry (D-044). Parar o serviço na hora exigiria sc.exe ou crate nova (N3).
+
+DECIDIR: (1) aprovar RN de serviços; (2) Xbox/Bluetooth/Impressão/Busca como "depende" ou fora da v1; (3) incluir SvcHostSplitDisable depois de medir; (4) só registro (vale após reiniciar) ou parar na hora.
