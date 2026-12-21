@@ -1,13 +1,13 @@
 //! Commands do ping e do speed test de download (RN08, RN08a). A tela só passa o aval de
 //! consentimento: destino, número de amostras, teto e prazos são fixos aqui. Um teste por vez; o resultado não é guardado em lugar nenhum.
 
-use super::download::{self, calcular_mbps};
+use super::download::{self, Parametros, Progresso};
 use super::ping::{medir, Medicao};
 use super::regras::Resumo;
 use serde::Serialize;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use tauri::State;
+use tauri::{AppHandle, Emitter, State};
 use tokio::sync::Notify;
 
 /// Fixo no código (RN08a): nunca vem da tela
@@ -16,16 +16,32 @@ const AMOSTRAS: usize = 10;
 /// PREMISSA: 3 s por amostra; passado isso a amostra conta como perdida (30 s no pior caso)
 const PRAZO_AMOSTRA: Duration = Duration::from_secs(3);
 
-/// Fixo no código (RN08a, D-061): nunca vem da tela. O teto de bytes vai junto na URL.
-/// PREMISSA: conferido com curl em 2026-12-16: `bytes=100000000` dá HTTP 403 e `bytes=99999999`
-/// dá 200 com o corpo inteiro; por isso o teto é 1 byte abaixo dos 100 MB. Se a Cloudflare mudar o
-/// limite, o app mostra "indisponível".
-const URL_DOWNLOAD: &str = "https://speed.cloudflare.com/__down?bytes=99999999";
-const TETO_BYTES: u64 = 99_999_999;
-/// PREMISSA: 10 s para a Cloudflare começar a responder (o tempo de leitura não conta isso)
+/// Fixo no código (RN08a, D-061, D-077): nunca vem da tela. Cada GET baixa um bloco de tamanho
+/// constante; as tarefas repetem o GET até o fim da janela de medição.
+/// PREMISSA: `bytes=25000000` é aceito pela Cloudflare (os 100 MB do teste anterior davam 403 e
+/// 99.999.999 davam 200, conferido em 2026-12-16); 25 MB não foi conferido com rede real. Se
+/// for recusado, o app mostra "indisponível".
+const URL_DOWNLOAD: &str = "https://speed.cloudflare.com/__down?bytes=25000000";
+/// Teto total de dados (proteção da franquia): o aviso da RN08a diz "até 2 GB"
+const TETO_BYTES: u64 = 2_000_000_000;
+const CONEXOES: usize = 4;
+/// 10 janelas de 1 s; a 1ª é aquecimento e não entra na conta (RN08a)
+const JANELA: Duration = Duration::from_secs(1);
+const JANELAS_TOTAL: usize = 10;
+const AQUECIMENTO: usize = 1;
+/// PREMISSA: 10 s para a Cloudflare começar a responder cada GET
 const PRAZO_CONEXAO: Duration = Duration::from_secs(10);
-/// D-061: 15 s de leitura, a contar do início da resposta
-const PRAZO_LEITURA: Duration = Duration::from_secs(15);
+/// Evento que a tela escuta para mostrar a velocidade de cada segundo
+const EVENTO_PROGRESSO: &str = "download-progresso";
+
+const PARAMETROS: Parametros = Parametros {
+    conexoes: CONEXOES,
+    janela: JANELA,
+    janelas_total: JANELAS_TOTAL,
+    aquecimento: AQUECIMENTO,
+    teto_bytes: TETO_BYTES,
+    prazo_conexao: PRAZO_CONEXAO,
+};
 
 #[derive(Default)]
 pub struct EstadoRedeAtiva {
@@ -44,8 +60,8 @@ pub enum ResultadoPing {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "estado", rename_all = "snake_case")]
 pub enum ResultadoDownload {
-    /// `acima_de`: bateu no teto de bytes antes do prazo; `mbps` é o mínimo, não a medida exata
-    Concluido { mbps: f64, bytes: u64, segundos: f64, acima_de: bool },
+    /// `limitado_pelo_teto`: parou pelo teto de dados e não pelo tempo; a conexão pode ser mais rápida
+    Concluido { sustentada_mbps: f64, pico_mbps: f64, bytes: u64, segundos: f64, conexoes: usize, limitado_pelo_teto: bool },
     Indisponivel,
     Cancelado,
 }
@@ -91,18 +107,21 @@ pub async fn executar_download(
     estado: &EstadoRedeAtiva,
     consentimento: bool,
     url: &str,
-    teto_bytes: u64,
-    prazo_conexao: Duration,
-    prazo_leitura: Duration,
+    parametros: Parametros,
+    ao_progredir: &(dyn Fn(Progresso) + Send + Sync),
 ) -> Result<ResultadoDownload, String> {
     if !consentimento {
         return Err("O teste de velocidade só roda com o seu consentimento.".into());
     }
     let vaga = Vaga::pegar(estado)?;
-    Ok(match download::medir(url, teto_bytes, prazo_conexao, prazo_leitura, &vaga.aviso).await {
-        download::Medicao::Concluida { bytes, segundos, acima_de } => match calcular_mbps(bytes, segundos) {
-            Some(mbps) => ResultadoDownload::Concluido { mbps, bytes, segundos, acima_de },
-            None => ResultadoDownload::Indisponivel,
+    Ok(match download::medir(url, parametros, &vaga.aviso, ao_progredir).await {
+        download::Medicao::Concluida { bytes, resumo, limitado_pelo_teto } => ResultadoDownload::Concluido {
+            sustentada_mbps: resumo.sustentada_mbps,
+            pico_mbps: resumo.pico_mbps,
+            bytes,
+            segundos: resumo.segundos,
+            conexoes: parametros.conexoes,
+            limitado_pelo_teto,
         },
         download::Medicao::Indisponivel => ResultadoDownload::Indisponivel,
         download::Medicao::Cancelada => ResultadoDownload::Cancelado,
@@ -117,8 +136,12 @@ fn avisar_cancelamento(estado: &EstadoRedeAtiva) {
 
 /// `consentimento` precisa ser `true`: a tela só o envia depois do Continuar do diálogo
 #[tauri::command]
-pub async fn testar_download(consentimento: bool, estado: State<'_, EstadoRedeAtiva>) -> Result<ResultadoDownload, String> {
-    executar_download(&estado, consentimento, URL_DOWNLOAD, TETO_BYTES, PRAZO_CONEXAO, PRAZO_LEITURA).await
+pub async fn testar_download(consentimento: bool, app: AppHandle, estado: State<'_, EstadoRedeAtiva>) -> Result<ResultadoDownload, String> {
+    // Se o evento não chegar à tela, o teste segue: o resultado final vem na resposta do command
+    let avisar = |p: Progresso| {
+        let _ = app.emit(EVENTO_PROGRESSO, p);
+    };
+    executar_download(&estado, consentimento, URL_DOWNLOAD, PARAMETROS, &avisar).await
 }
 
 /// Sem teste em andamento não faz nada
@@ -201,6 +224,42 @@ mod testes {
         assert_eq!(resultado.unwrap(), ResultadoPing::Cancelado);
     }
 
+    fn parametros(janelas_total: usize, teto_bytes: u64) -> Parametros {
+        Parametros { conexoes: 2, janela: Duration::from_millis(100), janelas_total, aquecimento: 1, teto_bytes, prazo_conexao: PRAZO }
+    }
+
+    /// Atende GET após GET (como a Cloudflare), com corpo pequeno
+    async fn servidor_de_blocos() -> String {
+        let ouvinte = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/", ouvinte.local_addr().unwrap());
+        tokio::spawn(async move {
+            while let Ok((mut s, _)) = ouvinte.accept().await {
+                tokio::spawn(async move {
+                    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+                    let mut buf = [0u8; 1024];
+                    while matches!(s.read(&mut buf).await, Ok(n) if n > 0) {
+                        let resposta = [ok(20_000).into_bytes(), vec![1; 20_000]].concat();
+                        if s.write_all(&resposta).await.is_err() {
+                            return;
+                        }
+                        tokio::time::sleep(Duration::from_millis(2)).await;
+                    }
+                });
+            }
+        });
+        url
+    }
+
+    #[test]
+    fn constantes_do_teste_batem_com_a_regra_rn08a() {
+        // RN08a: 4 conexões, ~10 s com o 1º segundo de aquecimento, teto de 2 GB, bloco fixo de 25 MB
+        assert_eq!(PARAMETROS.conexoes, 4);
+        assert_eq!(PARAMETROS.janela * PARAMETROS.janelas_total as u32, Duration::from_secs(10));
+        assert_eq!(PARAMETROS.aquecimento, 1);
+        assert_eq!(PARAMETROS.teto_bytes, 2_000_000_000);
+        assert_eq!(URL_DOWNLOAD, "https://speed.cloudflare.com/__down?bytes=25000000");
+    }
+
     #[tokio::test]
     async fn download_sem_aval_recusa_e_nao_toca_a_rede() {
         let estado = EstadoRedeAtiva::default();
@@ -214,7 +273,7 @@ mod testes {
                 contador.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             }
         });
-        let r = executar_download(&estado, false, &url, 1000, PRAZO, PRAZO).await;
+        let r = executar_download(&estado, false, &url, parametros(3, 1000), &|_| {}).await;
         assert!(r.is_err());
         tokio::time::sleep(Duration::from_millis(200)).await;
         assert_eq!(conexoes.load(std::sync::atomic::Ordering::SeqCst), 0);
@@ -224,12 +283,14 @@ mod testes {
     #[tokio::test]
     async fn download_com_aval_mede_em_mbps_e_libera_a_vaga() {
         let estado = EstadoRedeAtiva::default();
-        let url = servidor_http(ok(4000), vec![0; 4000], false).await;
-        match executar_download(&estado, true, &url, 1_000_000, PRAZO, PRAZO).await.unwrap() {
-            ResultadoDownload::Concluido { mbps, bytes, acima_de, .. } => {
-                assert!(mbps > 0.0);
-                assert_eq!(bytes, 4000);
-                assert!(!acima_de);
+        let url = servidor_de_blocos().await;
+        match executar_download(&estado, true, &url, parametros(4, u64::MAX), &|_| {}).await.unwrap() {
+            ResultadoDownload::Concluido { sustentada_mbps, pico_mbps, bytes, conexoes, limitado_pelo_teto, .. } => {
+                assert!(sustentada_mbps > 0.0);
+                assert!(pico_mbps >= sustentada_mbps);
+                assert!(bytes > 0);
+                assert_eq!(conexoes, 2);
+                assert!(!limitado_pelo_teto);
             }
             outro => panic!("esperava Concluido, veio {outro:?}"),
         }
@@ -237,10 +298,24 @@ mod testes {
     }
 
     #[tokio::test]
+    async fn teto_de_bytes_vira_limitado_pelo_teto() {
+        let estado = EstadoRedeAtiva::default();
+        let url = servidor_de_blocos().await;
+        // Janelas longas (100 ms x 100) e teto baixo: só o teto pode encerrar o teste
+        match executar_download(&estado, true, &url, parametros(100, 3_000_000), &|_| {}).await.unwrap() {
+            ResultadoDownload::Concluido { limitado_pelo_teto, bytes, .. } => {
+                assert!(limitado_pelo_teto);
+                assert!(bytes >= 3_000_000);
+            }
+            outro => panic!("esperava Concluido, veio {outro:?}"),
+        }
+    }
+
+    #[tokio::test]
     async fn download_com_erro_http_vira_indisponivel_e_libera_a_vaga() {
         let estado = EstadoRedeAtiva::default();
         let url = servidor_http("HTTP/1.1 429 Too Many Requests\r\nContent-Length: 0\r\n\r\n".into(), vec![], false).await;
-        let r = executar_download(&estado, true, &url, 1000, PRAZO, PRAZO).await.unwrap();
+        let r = executar_download(&estado, true, &url, parametros(3, 1000), &|_| {}).await.unwrap();
         assert_eq!(r, ResultadoDownload::Indisponivel);
         assert!(estado.em_andamento.lock().unwrap().is_none());
     }
@@ -250,19 +325,18 @@ mod testes {
         let estado = EstadoRedeAtiva::default();
         let _vaga = Vaga::pegar(&estado).unwrap();
         let url = servidor_http(ok(100), vec![0; 100], false).await;
-        assert!(executar_download(&estado, true, &url, 1000, PRAZO, PRAZO).await.is_err());
+        assert!(executar_download(&estado, true, &url, parametros(3, 1000), &|_| {}).await.is_err());
     }
 
     #[tokio::test]
     async fn aviso_de_cancelamento_encerra_o_download_em_andamento() {
         let estado = EstadoRedeAtiva::default();
-        // Declara muito e segura a conexão: só acaba por cancelamento
-        let url = servidor_http(ok(10_000_000), vec![1; 100], true).await;
-        let longo = Duration::from_secs(20);
-        let (resultado, _) = tokio::join!(executar_download(&estado, true, &url, 1_000_000_000, longo, longo), async {
+        let url = servidor_de_blocos().await;
+        let (resultado, _) = tokio::join!(executar_download(&estado, true, &url, parametros(1000, u64::MAX), &|_| {}), async {
             loop {
                 let ativo = estado.em_andamento.lock().unwrap().is_some();
                 if ativo {
+                    tokio::time::sleep(Duration::from_millis(250)).await;
                     avisar_cancelamento(&estado);
                     break;
                 }

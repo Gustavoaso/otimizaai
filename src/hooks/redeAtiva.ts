@@ -48,25 +48,50 @@ export function formatarPerda(pct: number): string {
   return `${pct.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} %`
 }
 
-// Speed test de download (RN08a, D-061): iguais ao `ResultadoDownload` de rede_ativa/comandos.rs
+// Speed test de download (RN08a, D-061, D-077): iguais ao `ResultadoDownload` de rede_ativa/comandos.rs
 export type ResultadoDownload =
-  | { estado: 'concluido'; mbps: number; bytes: number; segundos: number; acima_de: boolean }
+  | {
+      estado: 'concluido'
+      sustentada_mbps: number
+      pico_mbps: number
+      bytes: number
+      segundos: number
+      conexoes: number
+      limitado_pelo_teto: boolean
+    }
   | { estado: 'indisponivel' }
   | { estado: 'cancelado' }
+
+const ehNumero = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 
 export function resultadoDownloadValido(valor: unknown): valor is ResultadoDownload {
   if (typeof valor !== 'object' || valor === null) return false
   const v = valor as Record<string, unknown>
   if (v.estado === 'concluido') {
     return (
-      typeof v.mbps === 'number' &&
-      Number.isFinite(v.mbps) &&
-      typeof v.bytes === 'number' &&
-      typeof v.segundos === 'number' &&
-      typeof v.acima_de === 'boolean'
+      ehNumero(v.sustentada_mbps) &&
+      ehNumero(v.pico_mbps) &&
+      ehNumero(v.bytes) &&
+      ehNumero(v.segundos) &&
+      ehNumero(v.conexoes) &&
+      typeof v.limitado_pelo_teto === 'boolean'
     )
   }
   return v.estado === 'indisponivel' || v.estado === 'cancelado'
+}
+
+/** Evento `download-progresso`, um por segundo (rede_ativa/download.rs `Progresso`) */
+export interface ProgressoDownload {
+  segundo: number
+  mbps: number
+  bytes: number
+  aquecendo: boolean
+}
+
+export function progressoDownloadValido(valor: unknown): valor is ProgressoDownload {
+  if (typeof valor !== 'object' || valor === null) return false
+  const v = valor as Record<string, unknown>
+  return ehNumero(v.segundo) && ehNumero(v.mbps) && ehNumero(v.bytes) && typeof v.aquecendo === 'boolean'
 }
 
 /** Mbps: duas casas abaixo de 10, uma a partir daí ("0,41", "287,6") */

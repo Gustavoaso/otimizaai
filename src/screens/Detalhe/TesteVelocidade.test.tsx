@@ -1,15 +1,26 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { invoke } from '@tauri-apps/api/core'
+import { listen } from '@tauri-apps/api/event'
 import { ProvedorMetricas } from '../../hooks/ProvedorMetricas'
 import { responderComando } from '../../testes/respostas-tauri'
 import { DetalheRede } from './DetalheRede'
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }))
+vi.mock('@tauri-apps/api/event', () => ({ listen: vi.fn() }))
 
 const invokeMock = vi.mocked(invoke)
+const listenMock = vi.mocked(listen)
 // Valores fictícios
-const MEDIDO = { estado: 'concluido', mbps: 287.63, bytes: 61_400_000, segundos: 1.7, acima_de: false }
+const MEDIDO = {
+  estado: 'concluido',
+  sustentada_mbps: 287.63,
+  pico_mbps: 301.2,
+  bytes: 361_400_000,
+  segundos: 9,
+  conexoes: 4,
+  limitado_pelo_teto: false,
+}
 
 const chamadasDe = (comando: string) => invokeMock.mock.calls.filter(([c]) => c === comando)
 
@@ -28,22 +39,33 @@ const clicar = async (nome: string) => {
   await act(() => vi.advanceTimersByTimeAsync(0))
 }
 
-describe('speed test de download na tela de Rede (RN08a, D-061)', () => {
-  beforeEach(() => vi.useFakeTimers())
+describe('speed test de download na tela de Rede (RN08a, D-061, D-077)', () => {
+  let desligar = vi.fn()
+  let emitirProgresso: (payload: unknown) => void = () => {}
+  beforeEach(() => {
+    vi.useFakeTimers()
+    desligar = vi.fn()
+    listenMock.mockImplementation(async (nome, aoReceber) => {
+      if (nome === 'download-progresso') emitirProgresso = payload => aoReceber({ event: nome, id: 0, payload })
+      return desligar
+    })
+  })
   afterEach(() => {
     cleanup()
     vi.useRealTimers()
     vi.clearAllMocks()
   })
 
-  it('clicar abre o diálogo com destino, IP e custo até 100 MB, sem chamar o comando', async () => {
+  it('clicar abre o diálogo com destino, IP, custo até 2 GB, 4 conexões e cancelar, sem chamar o comando', async () => {
     await abrir()
     await clicar('Testar velocidade')
     const dialogo = screen.getByRole('dialog', { name: 'Testar a velocidade?' })
     expect(dialogo).toHaveTextContent('speed.cloudflare.com')
     expect(dialogo).toHaveTextContent('Seu endereço IP chega a esse servidor.')
-    expect(dialogo).toHaveTextContent('até 100 MB')
-    expect(dialogo).toHaveTextContent('até 15 s')
+    expect(dialogo).toHaveTextContent('até 2 GB')
+    expect(dialogo).toHaveTextContent('1,2 GB')
+    expect(dialogo).toHaveTextContent('cerca de 10 s com 4 conexões')
+    expect(dialogo).toHaveTextContent('cancelar a qualquer momento')
     expect(chamadasDe('testar_download')).toHaveLength(0)
   })
 
@@ -58,23 +80,54 @@ describe('speed test de download na tela de Rede (RN08a, D-061)', () => {
     expect(chamadasDe('testar_download')).toHaveLength(0)
   })
 
-  it('Continuar invoca o teste só com o aval e mostra Mbps, tempo e MB usados', async () => {
+  it('Continuar invoca o teste só com o aval e mostra sustentada, pico, dados gastos e o rótulo honesto', async () => {
     await abrir({ testar_download: MEDIDO })
     await clicar('Testar velocidade')
     await clicar('Continuar')
     expect(chamadasDe('testar_download')).toEqual([['testar_download', { consentimento: true }]])
     expect(screen.getByText('287,6 Mbps', { selector: 'dd' })).toBeInTheDocument()
-    expect(screen.getByText(/Download medido em 1,7 s · usou 61 MB · speed\.cloudflare\.com/)).toBeInTheDocument()
+    expect(screen.getByText('301,2 Mbps', { selector: 'dd' })).toBeInTheDocument()
+    expect(screen.getByText('361 MB', { selector: 'dd' })).toBeInTheDocument()
+    expect(screen.getByText(/Medido contra a Cloudflare com 4 conexões; seu provedor pode ter outro limite/)).toBeInTheDocument()
     expect(screen.getByText('Concluído')).toBeInTheDocument()
+    expect(screen.queryByText(/limitado pelo teto/)).toBeNull()
     expect(screen.queryByText(/acima de/)).toBeNull()
   })
 
-  it('chegou ao teto de bytes: mostra "acima de X Mbps"', async () => {
-    await abrir({ testar_download: { ...MEDIDO, mbps: 940.2, bytes: 99_999_999, segundos: 0.8, acima_de: true } })
+  it('bateu no teto de dados: diz "limitado pelo teto do teste" e nunca "acima de"', async () => {
+    await abrir({ testar_download: { ...MEDIDO, bytes: 2_000_000_000, limitado_pelo_teto: true } })
     await clicar('Testar velocidade')
     await clicar('Continuar')
-    expect(screen.getByText('acima de 940,2 Mbps', { selector: 'dd' })).toBeInTheDocument()
-    expect(screen.getByText(/usou 100 MB/)).toBeInTheDocument()
+    expect(screen.getByText(/limitado pelo teto do teste/)).toBeInTheDocument()
+    expect(screen.getByText('2.000 MB', { selector: 'dd' })).toBeInTheDocument()
+    expect(screen.queryByText(/acima de/)).toBeNull()
+  })
+
+  it('mostra a velocidade de cada segundo ao vivo, marca o aquecimento e solta o ouvinte ao terminar', async () => {
+    let responder: (v: unknown) => void = () => {}
+    const base = responderComando()
+    invokeMock.mockImplementation(async (comando: string) =>
+      comando === 'testar_download' ? new Promise(r => (responder = r)) : base(comando),
+    )
+    render(
+      <ProvedorMetricas>
+        <DetalheRede />
+      </ProvedorMetricas>,
+    )
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    await clicar('Testar velocidade')
+    await clicar('Continuar')
+    expect(screen.getByRole('status')).toHaveTextContent('conectando')
+    await act(async () => emitirProgresso({ segundo: 1, mbps: 80.5, bytes: 10_000_000, aquecendo: true }))
+    expect(screen.getByRole('status')).toHaveTextContent('aquecendo a conexão (80,5 Mbps, não entra na conta)')
+    await act(async () => emitirProgresso({ segundo: 2, mbps: 640.2, bytes: 90_000_000, aquecendo: false }))
+    expect(screen.getByRole('status')).toHaveTextContent('2 s · agora 640,2 Mbps · 90 MB usados')
+    await act(async () => emitirProgresso({ segundo: 3, mbps: 'rápido' }))
+    expect(screen.getByRole('status')).toHaveTextContent('2 s · agora 640,2 Mbps')
+    expect(desligar).not.toHaveBeenCalled()
+    await act(async () => responder(MEDIDO))
+    expect(desligar).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('Concluído')).toBeInTheDocument()
   })
 
   it('o consentimento não fica guardado: um segundo teste abre o diálogo de novo', async () => {
@@ -101,9 +154,11 @@ describe('speed test de download na tela de Rede (RN08a, D-061)', () => {
     await clicar('Testar velocidade')
     await clicar('Continuar')
     expect(screen.getByRole('status')).toHaveTextContent('Medindo download')
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Testar ping' })).toBeNull()
     await clicar('Cancelar')
     expect(chamadasDe('cancelar_download')).toHaveLength(1)
+    expect(desligar).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('button', { name: 'Testar velocidade' })).toBeInTheDocument()
     await act(async () => responder(MEDIDO))
     expect(screen.queryByText('Concluído')).toBeNull()
@@ -133,7 +188,7 @@ describe('speed test de download na tela de Rede (RN08a, D-061)', () => {
   })
 
   it('resposta em formato inesperado não vira número', async () => {
-    await abrir({ testar_download: { estado: 'concluido', mbps: 'rápido' } })
+    await abrir({ testar_download: { estado: 'concluido', sustentada_mbps: 'rápido' } })
     await clicar('Testar velocidade')
     await clicar('Continuar')
     expect(screen.getByRole('alert')).toHaveTextContent('formato inesperado')

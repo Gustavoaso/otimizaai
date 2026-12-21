@@ -101,8 +101,13 @@ export function TestePing({ ping, velocidade }: { ping: Ping; velocidade: Veloci
       )}
       {vel.tipo === 'rodando' && (
         <div className={styles.acoes}>
-          {/* PREMISSA: sem contagem ao vivo (o command devolve só o resultado final) */}
-          <p role="status">Medindo download… (até 15 s ou 100 MB)</p>
+          <p role="status">
+            {vel.progresso === null
+              ? 'Medindo download… conectando'
+              : vel.progresso.aquecendo
+                ? `Medindo download… aquecendo a conexão (${formatarMbps(vel.progresso.mbps)}, não entra na conta)`
+                : `Medindo download… ${vel.progresso.segundo} s · agora ${formatarMbps(vel.progresso.mbps)} · ${formatarMb(vel.progresso.bytes)} usados`}
+          </p>
           <button type="button" className={styles.botao} onClick={velocidade.cancelar}>
             Cancelar
           </button>
@@ -144,13 +149,22 @@ export function TestePing({ ping, velocidade }: { ping: Ping; velocidade: Veloci
           <p className={styles.concluido}>Concluído</p>
           <dl className={styles.numeros}>
             <div>
-              <dt>Download</dt>
-              <dd>{`${vel.medido.acima_de ? 'acima de ' : ''}${formatarMbps(vel.medido.mbps)}`}</dd>
+              <dt>Sustentada</dt>
+              <dd>{formatarMbps(vel.medido.sustentada_mbps)}</dd>
+            </div>
+            <div>
+              <dt>Pico</dt>
+              <dd>{formatarMbps(vel.medido.pico_mbps)}</dd>
+            </div>
+            <div>
+              <dt>Dados gastos</dt>
+              <dd>{formatarMb(vel.medido.bytes)}</dd>
             </div>
           </dl>
           <Nota>
-            Download medido em {formatarSegundos(vel.medido.segundos)} · usou {formatarMb(vel.medido.bytes)} · {DESTINO_PING}
-            {vel.medido.acima_de && ' · a conexão é mais rápida que o teste consegue medir'}
+            Medido contra a Cloudflare com {vel.medido.conexoes} conexões; seu provedor pode ter outro limite. Sustentada = mediana de{' '}
+            {formatarSegundos(vel.medido.segundos)} depois do aquecimento; pico = média dos 3 melhores segundos · {DESTINO_PING}
+            {vel.medido.limitado_pelo_teto && ' · limitado pelo teto do teste (2 GB): a conexão pode ser mais rápida'}
           </Nota>
         </>
       )}
@@ -181,7 +195,10 @@ export function TestePing({ ping, velocidade }: { ping: Ping; velocidade: Veloci
       )}
       {velocidade.dialogoAberto && (
         <DialogoConsentimento titulo="Testar a velocidade?" onContinuar={velocidade.confirmar} onCancelar={velocidade.recusar}>
-          <p>Gasta até 100 MB (estimativa). Baixa dados de teste por até 15 s e pode consumir sua franquia.</p>
+          <p>
+            Gasta até 2 GB (estimativa; a 1 Gbps, cerca de 1,2 GB). Baixa dados de teste por cerca de 10 s com 4 conexões ao mesmo tempo e pode consumir sua
+            franquia. Você pode cancelar a qualquer momento.
+          </p>
         </DialogoConsentimento>
       )}
     </Secao>

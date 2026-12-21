@@ -4,5 +4,6 @@
 
 pub mod comandos;
 pub mod download;
+pub mod janelas;
 pub mod ping;
 pub mod regras;
