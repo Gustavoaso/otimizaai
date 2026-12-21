@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 // @ts-expect-error sem @types/node no projeto (mesmo caso do vite.config.ts); o ?raw do Vite entrega o CSS vazio no Vitest
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { theme } from './theme'
 
 // O Vitest roda na raiz do projeto
@@ -77,5 +77,18 @@ describe('contraste (RN19)', () => {
   ])('borda dos controles e série do gráfico passam em 3:1 sobre o card no tema %s', (_nome, t) => {
     expect(contraste(t.ctl, t.surface)).toBeGreaterThanOrEqual(3)
     expect(contraste(t.lv0, t.surface)).toBeGreaterThanOrEqual(3)
+  })
+})
+
+describe('CSS de tela usa só tokens', () => {
+  // Hex fixo em `color:` some do tema: sobre --accent (botão escuro no claro) fica ilegível
+  const arquivos = (readdirSync('src', { recursive: true }) as string[]).filter((f) => f.endsWith('.module.css'))
+
+  it('encontra os CSS Modules', () => {
+    expect(arquivos.length).toBeGreaterThan(0)
+  })
+  it.each(arquivos)('%s: color sem hex fixo', (arquivo) => {
+    const fixos = readFileSync(`src/${arquivo}`, 'utf8').match(/(?<![-\w])color:\s*#[0-9a-fA-F]{3,8}\b/g)
+    expect(fixos ?? []).toEqual([])
   })
 })
