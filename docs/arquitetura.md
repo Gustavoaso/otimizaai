@@ -4,7 +4,7 @@ Regras de negócio estão em `regras-de-negocio.md` (citadas por número).
 
 ## Stack
 
-Tauri 2 + React 19 + TypeScript strict + Vite · Rust (stable) com `sysinfo` 0.32, `rusqlite` (bundled), `tauri-plugin-notification`, `tauri-plugin-dialog` (D-038, escolher pasta), `tauri-plugin-opener` 2.7.3 (D-058, abrir página oficial de driver no navegador; escopo só `opener:allow-open-url` em `capabilities/default.json`, HTTPS nos hosts da lista de `drivers/regras.rs`), `core-foundation`, `wmi` 0.18 (só Windows, GPU e VRAM do Vai rodar?, D-048), `trash` 5.4 (só Windows) e `objc2-foundation` 0.3 (só macOS) para a lixeira da Limpeza (D-041) (só macOS) · CSS Modules · Lucide React · Vitest + React Testing Library · `cargo test`. Gráficos de área são componentes SVG próprios. Recharts está na stack, mas não está instalado. Dependência fora desta lista exige aprovação do dono, com o custo explicado.
+Tauri 2 + React 19 + TypeScript strict + Vite · Rust (stable) com `sysinfo` 0.32, `rusqlite` (bundled), `tauri-plugin-notification`, `tauri-plugin-dialog` (D-038, escolher pasta), `tauri-plugin-opener` 2.7.3 (D-058, abrir página oficial de driver no navegador; escopo só `opener:allow-open-url` em `capabilities/default.json`, HTTPS nos hosts da lista de `drivers/regras.rs`), `core-foundation`, `wmi` 0.18 (só Windows, GPU e VRAM do Vai rodar?, D-048), `nvml-wrapper` =0.13.0 (só Windows, D-077, temperatura, uso e VRAM da GPU NVIDIA; carrega `nvml.dll` em tempo de execução), `trash` 5.4 (só Windows) e `objc2-foundation` 0.3 (só macOS) para a lixeira da Limpeza (D-041) (só macOS) · CSS Modules · Lucide React · Vitest + React Testing Library · `cargo test`. Gráficos de área são componentes SVG próprios. Recharts está na stack, mas não está instalado. Dependência fora desta lista exige aprovação do dono, com o custo explicado.
 
 ## Estrutura
 
@@ -15,7 +15,7 @@ src/                 UI
   hooks/             useMetrica{Cpu,Gpu,Ram,Disco,Rede}, ProvedorMetricas, leitura (carregando/indisponível), useHistorico, useSerieHistorica, useHealthScore, diagnostico (regras puras de achados, RN28) + diagnostico-limiares (premissas) + useDiagnostico
   tokens/theme.ts    tokens visuais (ver visual.md)
 src-tauri/src/
-  coleta/            cpu, gpu, ram, disco, rede (uma coleta por módulo); coletor = leitor único e última amostra; gpu_macos = leitura pelo IOKit
+  coleta/            cpu, gpu, ram, disco, rede (uma coleta por módulo); coletor = leitor único e última amostra; gpu_macos = leitura pelo IOKit; nvml_leitor = GPU NVIDIA no Windows (RN14f; thread própria, cache de 10 s, mapeamento puro)
   historico/         db.rs = SQLite; gravacao.rs = tarefa de coleta, gravação e purga
   health.rs          cálculo do Health Score
   jogos/             Vai rodar? (RN26): niveis (tabela CPU/GPU), catalogo (jogos), comparar (semáforo, puro), hardware (leitura: sysinfo, WMI no Windows), comandos
@@ -23,7 +23,7 @@ src-tauri/src/
   drivers/           Drivers só leitura (RN24c.1): regras (categoria, link oficial de lista fechada, data, seleção; puro), leitura (WMI `Win32_PnPSignedDriver`, só Windows), comandos (`get_drivers`)
   dns/               Rede, só DNS (RN24c.2, RN07): regras (lista fechada, leitura do PowerShell, pedido e linha de comando; puro), interfaces (LeitorDns, AplicadorDns, Tempo e versões falsas), elevado (processo elevado `--dns-elevado`: troca, conta 60 s, devolve sozinho; arquivos de estado e sinal na pasta temporária), servico (listar, sessão única, Manter, Voltar agora, Desfazer, decisão pela releitura), comandos (`get_dns`, `trocar_dns`, `manter_dns`, `voltar_dns`, `desfazer_dns`, `dispensar_dns`), windows (PowerShell; só Windows)
   pagefile/          Pagefile só diagnóstico (RN24c.3): regras (soma dos arquivos e percentual do pico; puro; interface `LeitorPagefile`), leitura (WMI `Win32_PageFileUsage` e `Win32_ComputerSystem`, só Windows), comandos (`get_pagefile`)
-  rede_ativa/        Testes ativos de rede (RN08, RN08a, D-059, D-061): regras (mediana, jitter, perda; puro), ping (latência por conexão TCP com tokio, destino resolvido uma vez, cancelável), download (speed test com `reqwest`+`native-tls`: lê o corpo em blocos, conta bytes, teto de ~100 MB ou 15 s, tempo medido só da leitura, sem seguir redirecionamento, erro HTTP/sem rede = indisponível, cancelável), comandos (`testar_ping` e `testar_download` só com `consentimento: true`; destinos, amostras, teto e prazos fixos no Rust; um teste por vez sob o mesmo lock; `cancelar_ping`/`cancelar_download`). Resultado só na tela, sem histórico, sem relação com o rollback da RN07
+  rede_ativa/        Testes ativos de rede (RN08, RN08a, D-059, D-061): regras (mediana, jitter, perda; puro), ping (latência por conexão TCP com tokio, destino resolvido uma vez, cancelável), janelas (puro: Mbps por segundo, descarte do aquecimento, mediana, pico, teto), download (speed test D-077 com `reqwest`+`native-tls`: 4 tarefas tokio com o mesmo cliente, GETs repetidos de 25 MB, janelas de 1 s por ~10 s com o 1º descartado, teto de 2 GB, evento `download-progresso` por segundo, sem seguir redirecionamento, erro HTTP/sem rede = indisponível, cancelável), comandos (`testar_ping` e `testar_download` só com `consentimento: true`; destinos, amostras, teto e prazos fixos no Rust; um teste por vez sob o mesmo lock; `cancelar_ping`/`cancelar_download`). Resultado só na tela, sem histórico, sem relação com o rollback da RN07
   tema.rs            escolha de tema (RN19): Escuro, Claro ou Sistema, guardada na tabela `configuracao`
   lib.rs             estado compartilhado e commands Tauri
 scripts/instancia-teste.sh   sobe/derruba instância de teste com fixtures
@@ -50,6 +50,7 @@ src-tauri/tests/fixtures/    dados fictícios (1440 pontos, 1/min, 24 h)
 
 ## Limitações atuais
 
+- GPU no Windows (D-077): `nvml_leitor` lê temperatura, uso, VRAM e nome pela NVML (`nvml-wrapper`, `nvml.dll` carregada em tempo de execução, só placa NVIDIA, sem administrador) numa thread própria; `gpu::coletar` só lê o último resultado guardado e o aplica sobre a leitura base (WMI para o uso, RN14b). Sem NVIDIA, a temperatura fica `None` com motivo `sem_nvidia`.
 - GPU: no macOS, uso e nome vêm do IOKit (`IOAccelerator`: `PerformanceStatistics."Device Utilization %"` e `model`), sem abrir processo (RN11); nos demais sistemas ficam `None`. VRAM e clocks ficam `None` (memória unificada não é VRAM).
 - S.M.A.R.T. é derivado do % de uso (Crit ≥ 95, Warn ≥ 80). Real na Fase 4, como a GPU fora do macOS.
 - Temperatura via `sysinfo::Components`, melhor esforço; ausente vira "Indisponível" no Dashboard, no rodapé e nas telas de detalhe.
