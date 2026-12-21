@@ -1,6 +1,6 @@
 # Identidade visual — OtimizaAí
 
-Direção "Instrumento" (D-074): monocromática, de precisão; a cor só aparece quando algo pede atenção. Referência: [mockup R2](mockups/redesign2-r2-2026-12-20.html) (tokens em 3 camadas no topo do arquivo). Este arquivo vence a skill onde diferir. Tokens em `src/tokens/theme.ts` (a migrar, ver roadmap).
+Direção "Instrumento" (D-074): monocromática, de precisão; a cor só aparece quando algo pede atenção. Referência: [mockup R2](mockups/redesign2-r2-2026-12-20.html) (tokens em 3 camadas no topo do arquivo). Este arquivo vence a skill onde diferir. Tokens em `src/tokens/theme.ts` (etapa 1 feita: tokens e fontes; telas a migrar, ver roadmap).
 
 - **Público:** usuário técnico avançado que quer dados reais, não enfeite.
 - **Personalidade:** Precision + Professional; denso mas respirando.
