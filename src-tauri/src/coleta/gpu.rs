@@ -1,4 +1,5 @@
 use super::gpu_uso;
+use super::nvml_leitor::{self, Leitura};
 use super::sensor::{self, Sensor};
 use serde::{Deserialize, Serialize};
 use sysinfo::Components;
@@ -31,7 +32,47 @@ pub fn coletar(components: &mut Components) -> MetricaGpu {
 
     let mut metrica = montar(components.iter_mut(), uso_pct, nome, uso_motivo);
     metrica.uso_detalhe_tecnico = uso_detalhe;
+    // No Windows a NVML (placa NVIDIA) é a fonte primária; sem ela a leitura acima segue (RN14f)
+    aplicar_nvml(&mut metrica, nvml_leitor::ler());
     metrica
+}
+
+/// Sobrepõe a leitura da NVML à base (WMI para o uso, sensor para a temperatura). Campo que a NVML
+/// não entregou mantém o valor da base; sem NVML a temperatura ganha o motivo da ausência
+fn aplicar_nvml(metrica: &mut MetricaGpu, leitura: Option<Leitura>) {
+    match leitura {
+        None => {}
+        Some(Leitura::Sem { motivo, .. }) => {
+            if metrica.temperatura_c.is_none() {
+                metrica.temperatura_motivo = Some(motivo.to_string());
+            }
+        }
+        Some(Leitura::Dados(d)) => {
+            if d.nome.is_some() {
+                metrica.nome = d.nome;
+            }
+            if d.uso_pct.is_some() {
+                metrica.uso_pct = d.uso_pct;
+                metrica.uso_motivo = None;
+                metrica.uso_detalhe_tecnico = None;
+            }
+            match d.temperatura_c {
+                Some(_) => {
+                    metrica.temperatura_c = d.temperatura_c;
+                    metrica.temperatura_motivo = None;
+                }
+                // A NVML respondeu, mas sem temperatura: o motivo é de leitura sem valor válido
+                None if metrica.temperatura_c.is_none() => {
+                    metrica.temperatura_motivo = Some(sensor::LEITURA_INVALIDA.to_string());
+                }
+                None => {}
+            }
+            if d.vram_total_mb.is_some() {
+                metrica.vram_usada_mb = d.vram_usada_mb;
+                metrica.vram_total_mb = d.vram_total_mb;
+            }
+        }
+    }
 }
 
 /// Junta a leitura do sistema (uso e nome) com a do sensor de temperatura
@@ -72,6 +113,62 @@ mod tests {
         // Memória unificada não é VRAM
         assert_eq!(m.vram_usada_mb, None);
         assert_eq!(m.vram_total_mb, None);
+    }
+
+    fn base() -> MetricaGpu {
+        montar(&mut [SensorFalso::new("cpu", 50.0)], Some(9.0), None, None)
+    }
+
+    fn dados() -> crate::coleta::nvml_leitor::DadosNvml {
+        crate::coleta::nvml_leitor::DadosNvml {
+            nome: Some("NVIDIA GeForce RTX 3060".into()),
+            temperatura_c: Some(66.0),
+            uso_pct: Some(31.0),
+            vram_usada_mb: Some(1024),
+            vram_total_mb: Some(12288),
+        }
+    }
+
+    #[test]
+    fn nvml_vira_a_fonte_primaria_de_tudo() {
+        let mut m = base();
+        m.uso_motivo = Some("contador_indisponivel".into());
+        m.uso_detalhe_tecnico = Some("erro".into());
+        aplicar_nvml(&mut m, Some(Leitura::Dados(dados())));
+
+        assert_eq!((m.uso_pct, m.temperatura_c, m.temperatura_motivo), (Some(31.0), Some(66.0), None));
+        assert_eq!((m.uso_motivo, m.uso_detalhe_tecnico), (None, None));
+        assert_eq!((m.vram_usada_mb, m.vram_total_mb), (Some(1024), Some(12288)));
+        assert_eq!(m.nome.as_deref(), Some("NVIDIA GeForce RTX 3060"));
+    }
+
+    #[test]
+    fn campo_ausente_na_nvml_mantem_a_leitura_de_reserva() {
+        let mut m = base();
+        let d = crate::coleta::nvml_leitor::DadosNvml { uso_pct: None, temperatura_c: None, ..dados() };
+        aplicar_nvml(&mut m, Some(Leitura::Dados(d)));
+
+        assert_eq!(m.uso_pct, Some(9.0));
+        assert_eq!(m.temperatura_c, None);
+        assert_eq!(m.temperatura_motivo.as_deref(), Some("leitura_invalida"));
+    }
+
+    #[test]
+    fn sem_nvidia_so_explica_a_temperatura_e_nao_mexe_no_resto() {
+        for (motivo, esperado) in [("sem_nvidia", "sem_nvidia"), ("aguardando_leitura", "aguardando_leitura"), ("leitura_velha", "leitura_velha")] {
+            let mut m = base();
+            aplicar_nvml(&mut m, Some(Leitura::Sem { motivo, detalhe: Some("x".into()) }));
+            assert_eq!(m.temperatura_motivo.as_deref(), Some(esperado));
+            assert_eq!((m.uso_pct, m.temperatura_c, m.vram_total_mb, m.nome.clone()), (Some(9.0), None, None, None));
+        }
+    }
+
+    #[test]
+    fn fora_do_windows_a_nvml_nao_altera_nada() {
+        let mut m = base();
+        let antes = m.temperatura_motivo.clone();
+        aplicar_nvml(&mut m, None);
+        assert_eq!(m.temperatura_motivo, antes);
     }
 
     fn temperatura_de(sensores: &mut [SensorFalso]) -> Option<f32> {

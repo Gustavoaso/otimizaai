@@ -37,7 +37,7 @@ pub fn gpu() -> Option<LeituraUso> {
 }
 
 /// Leitura guardada ainda válida em `agora`; `Err(segundos)` se já passou da validade
-fn validar<T: Clone>(guardada: &Option<(Instant, T)>, agora: Instant) -> Option<Result<T, u64>> {
+pub(super) fn validar<T: Clone>(guardada: &Option<(Instant, T)>, agora: Instant) -> Option<Result<T, u64>> {
     let (lida_em, valor) = guardada.as_ref()?;
     let idade = agora.saturating_duration_since(*lida_em);
     Some(if idade > VALIDADE { Err(idade.as_secs()) } else { Ok(valor.clone()) })

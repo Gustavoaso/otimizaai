@@ -8,6 +8,12 @@ describe('textos de leitura ausente', () => {
     )
   })
 
+  it('GPU sem NVIDIA tem o texto combinado, sem repetir "Indisponível"', () => {
+    expect(textoSemTemperatura('GPU', 'sem_nvidia')).toBe(
+      'Leitura de temperatura só em placas NVIDIA; esta placa/driver não expõe.',
+    )
+  })
+
   it('motivo ausente ou desconhecido cai no texto genérico', () => {
     for (const motivo of [null, undefined, 'outro']) {
       expect(textoSemTemperatura('GPU', motivo)).toBe('Indisponível: o sistema não informa a temperatura da GPU.')
@@ -17,10 +23,10 @@ describe('textos de leitura ausente', () => {
 
   it('cada motivo do Rust tem texto próprio', () => {
     const textos = new Set([
-      ...['sem_sensor_no_windows', 'sem_sensor', 'leitura_invalida'].map(m => textoSemTemperatura('CPU', m)),
+      ...['sem_sensor_no_windows', 'sem_sensor', 'leitura_invalida', 'sem_nvidia', 'aguardando_leitura', 'leitura_velha'].map(m => textoSemTemperatura('GPU', m)),
       ...['contador_indisponivel', 'sem_dados', 'sem_leitura_neste_sistema', 'aguardando_leitura', 'leitura_velha'].map(textoSemUsoGpu),
     ])
-    expect(textos.size).toBe(8)
+    expect(textos.size).toBe(11)
   })
 
   it('CPU: cada motivo tem texto e o desconhecido cai no genérico', () => {

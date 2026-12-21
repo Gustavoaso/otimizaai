@@ -4,6 +4,7 @@ pub mod cpu_alternativa;
 pub mod disco;
 pub mod gpu;
 pub mod gpu_uso;
+pub mod nvml_leitor;
 #[cfg(target_os = "macos")]
 pub(crate) mod gpu_macos;
 pub mod ram;
