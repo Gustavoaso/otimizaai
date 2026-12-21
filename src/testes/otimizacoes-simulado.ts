@@ -125,10 +125,10 @@ export const RESULTADO_FECHAMENTO: ResultadoFechamento = {
   livre_depois: 6_100_000_000,
   fechados: 4,
   itens: [
-    { item_id: 1, pid: 10, nome: 'chrome.exe', nome_exibicao: 'Google Chrome', exe: null, bytes: 1_000_000_000, resultado: 'fechado', motivo: null, reabrir_id: 1 },
-    { item_id: 2, pid: 11, nome: 'chrome.exe', nome_exibicao: 'Google Chrome', exe: null, bytes: 1_140_000_000, resultado: 'fechado', motivo: null, reabrir_id: null },
-    { item_id: 3, pid: 20, nome: 'discord.exe', nome_exibicao: 'Discord', exe: null, bytes: 812_000_000, resultado: 'fechado', motivo: null, reabrir_id: 3 },
-    { item_id: 4, pid: 30, nome: 'teams.exe', nome_exibicao: 'Microsoft Teams', exe: null, bytes: 740_000_000, resultado: 'acesso_negado', motivo: 'Acesso negado pelo Windows; continua aberto', reabrir_id: null },
+    { item_id: 1, pid: 10, nome: 'chrome.exe', nome_exibicao: 'Google Chrome', exe: null, bytes: 1_000_000_000, resultado: 'fechado', motivo: null },
+    { item_id: 2, pid: 11, nome: 'chrome.exe', nome_exibicao: 'Google Chrome', exe: null, bytes: 1_140_000_000, resultado: 'fechado', motivo: null },
+    { item_id: 3, pid: 20, nome: 'discord.exe', nome_exibicao: 'Discord', exe: null, bytes: 812_000_000, resultado: 'fechado', motivo: null },
+    { item_id: 4, pid: 30, nome: 'teams.exe', nome_exibicao: 'Microsoft Teams', exe: null, bytes: 740_000_000, resultado: 'acesso_negado', motivo: 'Acesso negado pelo Windows; continua aberto' },
   ],
 }
 
@@ -162,7 +162,6 @@ export function responderOtimizacoes(trocas: Respostas = {}, erros: Record<strin
     get_lista_ram: LISTA_RAM,
     fechar_programas: RESULTADO_FECHAMENTO,
     get_fase_ram: { fase: 'ocioso' },
-    reabrir_programa: null,
     get_diagnostico_memoria: DIAGNOSTICO,
     get_drivers: { estado: 'lido', drivers: [] },
     get_pagefile: { estado: 'lido', pagefile: { tamanho_mb: 8192, pico_mb: 3482, gerenciado: true, percentual_pico: 42 } },

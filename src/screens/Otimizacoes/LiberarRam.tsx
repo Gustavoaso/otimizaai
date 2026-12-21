@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AlertTriangle, Check, History, Lock, MemoryStick, RefreshCw, RotateCcw, X } from 'lucide-react'
+import { AlertTriangle, Check, History, Lock, MemoryStick, RefreshCw, X } from 'lucide-react'
 import { useLiberarRam } from '../../hooks/useLiberarRam'
 import type { Carga } from '../../hooks/useOtimizacoes'
 import {
@@ -126,10 +126,8 @@ function Medindo({ antes, fase, total }: { antes: number; fase: FaseRam; total: 
   )
 }
 
-function Resultado({ r, reabertos, onReabrir, onConcluir, onHistorico }: {
+function Resultado({ r, onConcluir, onHistorico }: {
   r: ResultadoFechamento
-  reabertos: ReadonlyMap<number, string>
-  onReabrir: (id: number) => void
   onConcluir: () => void
   onHistorico: () => void
 }) {
@@ -171,9 +169,7 @@ function Resultado({ r, reabertos, onReabrir, onConcluir, onHistorico }: {
 
       <h2 className={styles.secao}>O que aconteceu</h2>
       <div className={styles.lista}>
-        {programas.map(p => {
-          const reab = p.reabrirId === null ? undefined : reabertos.get(p.reabrirId)
-          return (
+        {programas.map(p => (
             <div key={p.chave} className={styles.linha}>
               <div className={styles.textoLinha}>
                 <div className={styles.nomeProcesso}>{p.nome}</div>
@@ -184,27 +180,8 @@ function Resultado({ r, reabertos, onReabrir, onConcluir, onHistorico }: {
               </div>
               <span className={`${styles.tamanho}`}>{formatarMb(p.bytes)}</span>
               <Chip tom={p.estado === 'fechado' ? 'ok' : p.estado === 'parcial' || p.estado === 'ja_encerrado' ? 'aviso' : 'critico'}>{TEXTO_ESTADO[p.estado]}</Chip>
-              {p.reabrirId !== null && p.fechados > 0 && (
-                reab === 'reaberto' ? (
-                  <Chip tom="ok">Reaberto</Chip>
-                ) : (
-                  <button type="button" className={`${styles.botao} ${styles.pequeno}`} disabled={reab === 'reabrindo'} aria-label={`Reabrir ${p.nome}`} onClick={() => onReabrir(p.reabrirId as number)}>
-                    <RotateCcw size={12} aria-hidden="true" />
-                    {reab === 'reabrindo' ? 'Reabrindo…' : 'Reabrir'}
-                  </button>
-                )
-              )}
-              {reab !== undefined && reab !== 'reabrindo' && reab !== 'reaberto' && <span role="alert" className={styles.muted}>{reab}</span>}
             </div>
-          )
-        })}
-      </div>
-      <div className={styles.avisoAtencao} style={{ marginTop: 12 }}>
-        <AlertTriangle size={16} aria-hidden="true" />
-        <div>
-          <strong>Reabrir não devolve o trabalho perdido.</strong>
-          <div className={styles.muted}>Ele abre o programa de novo, do zero. Abas, rascunhos e arquivos não salvos não voltam.</div>
-        </div>
+        ))}
       </div>
     </div>
   )
@@ -259,7 +236,7 @@ export function LiberarRam() {
   if (estado.tipo === 'resultado') {
     return (
       <>
-        <Resultado r={estado.resultado} reabertos={r.reabertos} onReabrir={r.reabrir} onConcluir={r.concluir} onHistorico={r.verHistorico} />
+        <Resultado r={estado.resultado} onConcluir={r.concluir} onHistorico={r.verHistorico} />
         {r.historico && <div className={styles.rolagem}><Historico carga={r.historico} onFechar={r.fecharHistorico} /></div>}
       </>
     )
@@ -372,7 +349,7 @@ export function LiberarRam() {
         >
           <p className={styles.muted}>Vou medir a RAM livre, fechar, esperar 3 s e medir de novo.</p>
           <Aviso />
-          <p className={styles.muted}>Fechar processo não tem Desfazer. Depois você pode usar &quot;Reabrir&quot;, que não devolve o que foi perdido.</p>
+          <p className={styles.muted}>Fechar processo não tem Desfazer: o trabalho não salvo nesses programas se perde.</p>
           <ul className={styles.itensPainel}>
             {escolhidos.map(g => (
               <li key={chaveGrupo(g)}>

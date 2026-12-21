@@ -21,30 +21,29 @@ export type EstadoRam =
 /** Quanto em quanto tempo a tela pergunta em que ponto está o fechamento */
 const INTERVALO_FASE_MS = 400
 
-export type EstadoReabrir = 'reabrindo' | 'reaberto' | string
-
 /**
  * Estado da tela Liberar RAM: lista (só leitura), marcação, fechamento com as fases (fechando,
- * esperando 3 s, medindo) e Reabrir. Nada vem marcado e nada fecha sem o chamador pedir.
+ * esperando 3 s, medindo). Nada vem marcado e nada fecha sem o chamador pedir.
  */
 export function useLiberarRam() {
   const [estado, setEstado] = useState<EstadoRam>({ tipo: 'carregando' })
   const [marcados, setMarcados] = useState<ReadonlySet<string>>(new Set())
   const [erroAcao, setErroAcao] = useState<string | null>(null)
-  const [reabertos, setReabertos] = useState<ReadonlyMap<number, EstadoReabrir>>(new Map())
   const [diagnostico, setDiagnostico] = useState<Carga<DiagnosticoMemoria> | null>(null)
   const [historico, setHistorico] = useState<Carga<Fechamento[]> | null>(null)
   const fechandoRef = useRef(false)
 
-  const ler = useCallback(async () => {
-    try {
-      const lista = await invoke<ListaRam>('get_lista_ram')
-      setMarcados(new Set())
-      setEstado({ tipo: 'lista', lista })
-    } catch (erro) {
-      setEstado({ tipo: 'erro', mensagem: mensagemDe(erro) })
-    }
-  }, [])
+  const ler = useCallback(
+    () =>
+      invoke<ListaRam>('get_lista_ram').then(
+        lista => {
+          setMarcados(new Set())
+          setEstado({ tipo: 'lista', lista })
+        },
+        erro => setEstado({ tipo: 'erro', mensagem: mensagemDe(erro) }),
+      ),
+    [],
+  )
 
   // Primeira leitura ao abrir. O estado inicial já é "carregando": sem setState síncrono
   useEffect(() => {
@@ -102,16 +101,6 @@ export function useLiberarRam() {
     }
   }, [estado, marcados])
 
-  const reabrir = useCallback(async (itemId: number) => {
-    setReabertos(a => new Map(a).set(itemId, 'reabrindo'))
-    try {
-      await invoke('reabrir_programa', { itemId })
-      setReabertos(a => new Map(a).set(itemId, 'reaberto'))
-    } catch (erro) {
-      setReabertos(a => new Map(a).set(itemId, mensagemDe(erro)))
-    }
-  }, [])
-
   const verDiagnostico = useCallback(async () => {
     setDiagnostico({ tipo: 'carregando' })
     try {
@@ -134,13 +123,11 @@ export function useLiberarRam() {
     estado,
     marcados,
     erroAcao,
-    reabertos,
     diagnostico,
     historico,
     atualizar,
     alternar,
     fechar,
-    reabrir,
     verDiagnostico,
     verHistorico,
     fecharHistorico: () => setHistorico(null),

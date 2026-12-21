@@ -212,11 +212,6 @@ pub fn get_fase_ram(estado: tauri::State<EstadoOtimizacoes>) -> Fase {
     *travar_estado(&estado.fase)
 }
 
-#[tauri::command]
-pub async fn reabrir_programa(app: AppHandle, item_id: i64) -> Result<(), String> {
-    em_segundo_plano(move || ram::reabrir(&ProcessosSysinfo, &app.state::<EstadoColeta>().db, &protecao(), item_id)).await
-}
-
 /// Só leitura (RN24a.6)
 #[tauri::command]
 pub async fn get_diagnostico_memoria() -> Result<Diagnostico, String> {
@@ -248,9 +243,6 @@ mod tests {
             panic!("leitura não encerra processo")
         }
         fn esperar(&self, _: u64) {}
-        fn abrir(&self, _: &str) -> Result<(), String> {
-            panic!("leitura não abre programa")
-        }
     }
 
     #[test]

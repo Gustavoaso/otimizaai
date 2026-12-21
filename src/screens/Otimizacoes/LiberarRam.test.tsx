@@ -135,7 +135,7 @@ describe('Liberar RAM: fechar e resultado', () => {
     expect(await screen.findByRole('heading', { name: /Concluído/ })).toBeInTheDocument()
   })
 
-  it('resultado: antes, depois medido, diferença, o que fechou e o que não, e a nota do Reabrir', async () => {
+  it('resultado: antes, depois medido, diferença, o que fechou e o que não, e sem Reabrir', async () => {
     await fechar()
     expect(await screen.findByRole('heading', { name: 'Concluído · 2 de 3 programas fechados' })).toBeInTheDocument()
     expect(screen.getByText('6,1 GB')).toBeInTheDocument()
@@ -143,26 +143,8 @@ describe('Liberar RAM: fechar e resultado', () => {
     expect(screen.getAllByText('Fechado')).toHaveLength(2)
     expect(screen.getByText('Não fechou')).toBeInTheDocument()
     expect(screen.getByText(/Acesso negado pelo Windows; continua aberto/)).toBeInTheDocument()
-    expect(screen.getByText('Reabrir não devolve o trabalho perdido.')).toBeInTheDocument()
-    // Reabrir só onde fechou
-    expect(screen.queryByRole('button', { name: 'Reabrir Microsoft Teams' })).not.toBeInTheDocument()
-  })
-
-  it('Reabrir chama o backend com o item do primeiro processo e marca como reaberto', async () => {
-    await fechar()
-    fireEvent.click(await screen.findByRole('button', { name: 'Reabrir Google Chrome' }))
-    await waitFor(() => expect(chamadas('reabrir_programa')).toEqual([['reabrir_programa', { itemId: 1 }]]))
-    expect(await screen.findByText('Reaberto')).toBeInTheDocument()
-  })
-
-  it('falha ao reabrir mostra o motivo e deixa tentar de novo', async () => {
-    await abrir({}, { reabrir_programa: 'Não encontrei o programa.' })
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Marcar Google Chrome' }))
-    fireEvent.click(botao('Fechar 1 programa'))
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Fechar 1 programa' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Reabrir Google Chrome' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Não encontrei o programa.')
-    expect(botao('Reabrir Google Chrome')).toBeEnabled()
+    // D-077: a função Reabrir não existe mais
+    expect(screen.queryByText(/Reabrir/)).not.toBeInTheDocument()
   })
 
   it('segunda medição que falhou não vira número inventado', async () => {

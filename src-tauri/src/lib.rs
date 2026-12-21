@@ -314,7 +314,6 @@ pub fn run() {
             otimizacoes::comandos::get_consumidores_ram,
             otimizacoes::comandos::fechar_programas,
             otimizacoes::comandos::get_fase_ram,
-            otimizacoes::comandos::reabrir_programa,
             otimizacoes::comandos::get_diagnostico_memoria,
             otimizacoes::avancado::comandos::get_avancado,
             otimizacoes::avancado::comandos::planejar_avancado,

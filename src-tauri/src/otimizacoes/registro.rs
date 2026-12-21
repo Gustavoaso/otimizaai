@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS ram_fechamento_itens (
     bytes         INTEGER NOT NULL,
     resultado     TEXT NOT NULL,
     motivo        TEXT,
+    -- PREMISSA: coluna reaberto mantida sem uso (D-077) para não migrar o banco do usuário
     reaberto      INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_ram_itens_fechamento ON ram_fechamento_itens (fechamento_id);
@@ -385,7 +386,6 @@ pub struct ItemFechado {
     pub bytes: u64,
     pub resultado: ResultadoProcesso,
     pub motivo: Option<String>,
-    pub reaberto: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -407,22 +407,10 @@ fn ler_item(l: &rusqlite::Row) -> Result<ItemFechado> {
         bytes: l.get::<_, i64>(4)?.max(0) as u64,
         resultado: ResultadoProcesso::de_texto(&resultado),
         motivo: l.get(6)?,
-        reaberto: l.get::<_, i64>(7)? != 0,
     })
 }
 
-const COLUNAS_ITEM: &str = "id, pid, nome, exe, bytes, resultado, motivo, reaberto";
-
-pub fn item_fechado(db: &Db, id: i64) -> Result<Option<ItemFechado>> {
-    conexao(db)
-        .query_row(&format!("SELECT {COLUNAS_ITEM} FROM ram_fechamento_itens WHERE id = ?1"), params![id], ler_item)
-        .optional()
-}
-
-pub fn marcar_reaberto(db: &Db, id: i64) -> Result<()> {
-    conexao(db).execute("UPDATE ram_fechamento_itens SET reaberto = 1 WHERE id = ?1", params![id])?;
-    Ok(())
-}
+const COLUNAS_ITEM: &str = "id, pid, nome, exe, bytes, resultado, motivo";
 
 pub fn itens_do_fechamento(db: &Db, fechamento_id: i64) -> Result<Vec<ItemFechado>> {
     let mut stmt = conexao(db)
@@ -544,13 +532,11 @@ mod tests {
     }
 
     #[test]
-    fn marcar_fechado_e_reaberto_persistem() {
+    fn marcar_fechado_persiste() {
         let db = db();
-        let (_, ids) = iniciar_fechamento(&db, 5, 100, &[NovoFechado { pid: 7, nome: "x", exe: Some("/x"), bytes: 9 }]).unwrap();
+        let (f, ids) = iniciar_fechamento(&db, 5, 100, &[NovoFechado { pid: 7, nome: "x", exe: Some("/x"), bytes: 9 }]).unwrap();
         marcar_item_fechado(&db, ids[0], ResultadoProcesso::Fechado, None).unwrap();
-        marcar_reaberto(&db, ids[0]).unwrap();
-        let i = item_fechado(&db, ids[0]).unwrap().unwrap();
+        let i = &itens_do_fechamento(&db, f).unwrap()[0];
         assert_eq!(i.resultado, ResultadoProcesso::Fechado);
-        assert!(i.reaberto);
     }
 }

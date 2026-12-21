@@ -98,24 +98,24 @@ describe('perfil', () => {
 })
 
 describe('resultado do fechamento', () => {
-  it('junta os processos de um programa em uma linha e guarda o Reabrir do primeiro', () => {
+  it('junta os processos de um programa em uma linha', () => {
     const [chrome, discord, teams] = agruparResultados(RESULTADO_FECHAMENTO.itens)
-    expect(chrome).toMatchObject({ nome: 'Google Chrome', processos: 2, fechados: 2, bytes: 2_140_000_000, estado: 'fechado', reabrirId: 1 })
-    expect(discord).toMatchObject({ estado: 'fechado', reabrirId: 3 })
-    expect(teams).toMatchObject({ estado: 'acesso_negado', fechados: 0, motivo: 'Acesso negado pelo Windows; continua aberto', reabrirId: null })
+    expect(chrome).toMatchObject({ nome: 'Google Chrome', processos: 2, fechados: 2, bytes: 2_140_000_000, estado: 'fechado' })
+    expect(discord).toMatchObject({ estado: 'fechado' })
+    expect(teams).toMatchObject({ estado: 'acesso_negado', fechados: 0, motivo: 'Acesso negado pelo Windows; continua aberto' })
   })
 
   it('programa com parte dos processos fechada é "parcial"', () => {
-    const base: ItemResultadoRam = { item_id: 1, pid: 1, nome: 'a', nome_exibicao: 'A', exe: null, bytes: 10, resultado: 'fechado', motivo: null, reabrir_id: 9 }
-    const [p] = agruparResultados([base, { ...base, pid: 2, resultado: 'falhou', motivo: 'erro', reabrir_id: null }])
+    const base: ItemResultadoRam = { item_id: 1, pid: 1, nome: 'a', nome_exibicao: 'A', exe: null, bytes: 10, resultado: 'fechado', motivo: null }
+    const [p] = agruparResultados([base, { ...base, pid: 2, resultado: 'falhou', motivo: 'erro' }])
     expect(p).toMatchObject({ estado: 'parcial', fechados: 1, processos: 2, motivo: 'erro' })
     expect(agruparResultados([])).toEqual([])
   })
 
   it('mesmo nome com exe diferente não vira um programa só', () => {
-    const base: ItemResultadoRam = { item_id: 1, pid: 1, nome: 'node.exe', nome_exibicao: 'node', exe: 'C:\\a\\node.exe', bytes: 10, resultado: 'fechado', motivo: null, reabrir_id: 1 }
-    const programas = agruparResultados([base, { ...base, pid: 2, exe: 'C:\\b\\node.exe', reabrir_id: 2 }])
+    const base: ItemResultadoRam = { item_id: 1, pid: 1, nome: 'node.exe', nome_exibicao: 'node', exe: 'C:\\a\\node.exe', bytes: 10, resultado: 'fechado', motivo: null }
+    const programas = agruparResultados([base, { ...base, pid: 2, exe: 'C:\\b\\node.exe' }])
     expect(programas).toHaveLength(2)
-    expect(programas.map(p => p.reabrirId)).toEqual([1, 2])
+    expect(programas.map(p => p.nome)).toEqual(['node', 'node'])
   })
 })

@@ -1,12 +1,11 @@
 //! Liberar RAM (RN24, RN24a.4 a RN24a.6). A tela escolhe grupos da lista que o backend montou e
 //! manda só PIDs; antes de fechar, cada PID é revalidado (ainda é o mesmo processo e não é
-//! protegido). Fechar não tem Desfazer; "Reabrir" só reabre o que este app fechou.
+//! protegido). Fechar não tem Desfazer (D-077: sem "Reabrir").
 
 use super::registro::{self, NovoFechado, ResultadoProcesso, travar};
 use crate::historico::db::Db;
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
 use std::sync::Mutex;
 
 // PREMISSA: espera de 3 s entre fechar e medir a RAM livre de novo (RN24a.4, D-044)
@@ -48,8 +47,6 @@ pub trait Processos: Send + Sync {
     /// Encerramento forçado (D-044). `inicio` evita matar um processo novo que herdou o PID
     fn encerrar(&self, pid: u32, inicio: u64) -> Result<(), ErroEncerrar>;
     fn esperar(&self, segundos: u64);
-    /// Abre o programa de novo (só chamado depois de validar o caminho)
-    fn abrir(&self, exe: &str) -> Result<(), String>;
 }
 
 // ---- Protegidos (RN24a.5): lista fixa e fechada ----
@@ -290,8 +287,6 @@ pub struct ItemResultado {
     pub bytes: u64,
     pub resultado: ResultadoProcesso,
     pub motivo: Option<String>,
-    /// Item para "Reabrir": só no primeiro fechado de cada programa (não abre 12 Chromes)
-    pub reabrir_id: Option<i64>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -400,7 +395,6 @@ pub fn fechar(ctx: &ContextoFechar, vistos: &Visao, pids: &[u32]) -> Result<Resu
             bytes,
             resultado,
             motivo,
-            reabrir_id: None,
         });
     }
 
@@ -428,41 +422,8 @@ pub fn fechar(ctx: &ContextoFechar, vistos: &Visao, pids: &[u32]) -> Result<Resu
     }
     registro::concluir_fechamento(&travar(ctx.db), fechamento_id, livre_depois).map_err(erro_db)?;
 
-    // Reabrir: um item por programa fechado
-    let mut ja_com_reabrir: HashSet<Option<String>> = HashSet::new();
-    for i in itens.iter_mut().filter(|i| i.resultado == ResultadoProcesso::Fechado && i.exe.is_some()) {
-        if ja_com_reabrir.insert(i.exe.clone()) {
-            i.reabrir_id = i.item_id;
-        }
-    }
     let fechados = itens.iter().filter(|i| i.resultado == ResultadoProcesso::Fechado).count();
     Ok(ResultadoFechamento { fechamento_id, livre_antes, livre_depois, fechados, itens })
-}
-
-/// Reabre um programa que ESTE app fechou: o id é de um item do registro com resultado `fechado`,
-/// ainda não reaberto; o caminho precisa existir e continuar não protegido.
-pub fn reabrir(proc: &dyn Processos, db: &Mutex<Db>, ctx: &ContextoProtecao, item_id: i64) -> Result<(), String> {
-    let item = registro::item_fechado(&travar(db), item_id)
-        .map_err(erro_db)?
-        .ok_or("Esse fechamento não existe mais (o app guarda por 30 dias).")?;
-    if item.resultado != ResultadoProcesso::Fechado {
-        return Err("Só dá para reabrir o que o OtimizaAí fechou.".into());
-    }
-    if item.reaberto {
-        return Err("Esse programa já foi reaberto.".into());
-    }
-    let exe = item.exe.ok_or("O caminho do programa não foi guardado.")?;
-    if !Path::new(&exe).is_absolute() || !Path::new(&exe).is_file() {
-        return Err("O programa não está mais nesse caminho.".into());
-    }
-    // PID alto de propósito: `protecao` trata PID até 4 como sistema, e aqui só o caminho e o nome importam
-    let amostra = Proc { pid: u32::MAX, pai: None, nome: item.nome, exe: Some(exe.clone()), inicio: 0, bytes: 0 };
-    if protecao(&amostra, &HashSet::new(), ctx).is_some() {
-        return Err("Esse programa é protegido e não é aberto por aqui.".into());
-    }
-    proc.abrir(&exe).map_err(|e| format!("Não foi possível abrir o programa: {e}"))?;
-    registro::marcar_reaberto(&travar(db), item_id).map_err(erro_db)?;
-    Ok(())
 }
 
 // ---- Diagnóstico (só leitura) ----
@@ -559,25 +520,6 @@ impl Processos for ProcessosSysinfo {
     fn esperar(&self, segundos: u64) {
         std::thread::sleep(std::time::Duration::from_secs(segundos));
     }
-
-    fn abrir(&self, exe: &str) -> Result<(), String> {
-        let mut cmd = match bundle_do_exe(exe) {
-            // macOS: abre o .app, que é o que o usuário abriria
-            Some(app) => {
-                let mut c = std::process::Command::new("open");
-                c.arg(app);
-                c
-            }
-            None => std::process::Command::new(exe),
-        };
-        cmd.spawn().map(|_| ()).map_err(|e| e.to_string())
-    }
-}
-
-/// `/Applications/Foo.app/Contents/MacOS/foo` -> `/Applications/Foo.app`
-pub fn bundle_do_exe(exe: &str) -> Option<String> {
-    let i = exe.find(".app/")?;
-    Some(exe[..i + 4].to_string())
 }
 
 #[cfg(test)]
@@ -600,7 +542,6 @@ mod tests {
         teimosos: Mutex<HashSet<u32>>,
         encerrados: Mutex<Vec<u32>>,
         esperas: Mutex<Vec<u64>>,
-        abertos: Mutex<Vec<String>>,
         falhar_listar: Mutex<bool>,
     }
 
@@ -640,10 +581,6 @@ mod tests {
         }
         fn esperar(&self, s: u64) {
             self.esperas.lock().unwrap().push(s);
-        }
-        fn abrir(&self, exe: &str) -> Result<(), String> {
-            self.abertos.lock().unwrap().push(exe.into());
-            Ok(())
         }
     }
 
@@ -827,7 +764,6 @@ mod tests {
         assert!(r.itens[0].motivo.as_deref().unwrap().contains("negou"));
         assert_eq!(r.itens[1].resultado, ResultadoProcesso::Fechado);
         assert_eq!(r.fechados, 1);
-        assert!(r.itens[0].reabrir_id.is_none(), "reabrir só onde fechou");
     }
 
     #[test]
@@ -866,49 +802,6 @@ mod tests {
     }
 
     #[test]
-    fn reabrir_so_no_primeiro_fechado_de_cada_programa() {
-        let f = Falso::com(cenario(), &[4800, 6000]);
-        let (r, ..) = rodar(&f, &[10, 11, 12]);
-        let r = r.unwrap();
-        let com: Vec<u32> = r.itens.iter().filter(|i| i.reabrir_id.is_some()).map(|i| i.pid).collect();
-        assert_eq!(com, vec![10, 12], "um por programa: chrome (10) e Discord (12)");
-    }
-
-    #[test]
-    fn reabrir_valida_o_item_o_caminho_e_nao_repete() {
-        let exe = std::env::temp_dir().join("otimizaai-teste-reabrir-programa.exe");
-        std::fs::write(&exe, b"x").unwrap();
-        let exe_txt = exe.to_string_lossy().into_owned();
-        let f = Falso::default();
-        let (db, ctx) = (db(), ctx_prot());
-        let (_, ids) = registro::iniciar_fechamento(
-            &travar(&db),
-            1,
-            10,
-            &[
-                NovoFechado { pid: 1, nome: "meu.exe", exe: Some(&exe_txt), bytes: 1 },
-                NovoFechado { pid: 2, nome: "negado.exe", exe: Some(&exe_txt), bytes: 1 },
-                NovoFechado { pid: 3, nome: "dwm.exe", exe: Some("C:\\Windows\\dwm.exe"), bytes: 1 },
-            ],
-        )
-        .unwrap();
-        registro::marcar_item_fechado(&travar(&db), ids[0], ResultadoProcesso::Fechado, None).unwrap();
-        registro::marcar_item_fechado(&travar(&db), ids[1], ResultadoProcesso::AcessoNegado, None).unwrap();
-        registro::marcar_item_fechado(&travar(&db), ids[2], ResultadoProcesso::Fechado, None).unwrap();
-        assert!(reabrir(&f, &db, &ctx, ids[1]).is_err(), "não fechou: não reabre");
-        assert!(reabrir(&f, &db, &ctx, ids[2]).is_err(), "protegido: não reabre");
-        assert!(reabrir(&f, &db, &ctx, 9999).is_err());
-        assert!(f.abertos.lock().unwrap().is_empty());
-        reabrir(&f, &db, &ctx, ids[0]).unwrap();
-        assert_eq!(*f.abertos.lock().unwrap(), vec![exe_txt.clone()]);
-        assert!(reabrir(&f, &db, &ctx, ids[0]).is_err(), "já reaberto");
-        std::fs::remove_file(&exe).unwrap();
-        let (_, ids2) = registro::iniciar_fechamento(&travar(&db), 2, 10, &[NovoFechado { pid: 4, nome: "meu.exe", exe: Some(&exe_txt), bytes: 1 }]).unwrap();
-        registro::marcar_item_fechado(&travar(&db), ids2[0], ResultadoProcesso::Fechado, None).unwrap();
-        assert!(reabrir(&f, &db, &ctx, ids2[0]).unwrap_err().contains("não está mais"));
-    }
-
-    #[test]
     fn diagnostico_so_le_e_lista_os_maiores_sem_protegidos() {
         let f = Falso::com(cenario(), &[4800]);
         let d = diagnostico(&f, &ctx_prot()).unwrap();
@@ -917,12 +810,6 @@ mod tests {
         let nomes: Vec<_> = d.maiores.iter().map(|c| c.nome_exibicao.as_str()).collect();
         assert_eq!(nomes, ["Discord", "chrome"]);
         assert!(f.encerrados.lock().unwrap().is_empty());
-    }
-
-    #[test]
-    fn bundle_do_mac_vira_o_app() {
-        assert_eq!(bundle_do_exe("/Applications/Foo.app/Contents/MacOS/foo").as_deref(), Some("/Applications/Foo.app"));
-        assert_eq!(bundle_do_exe("/usr/local/bin/foo"), None);
     }
 
     #[test]

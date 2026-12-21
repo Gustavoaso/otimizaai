@@ -166,7 +166,6 @@ export interface ItemResultadoRam {
   bytes: number
   resultado: ResultadoProcesso
   motivo: string | null
-  reabrir_id: number | null
 }
 
 export interface ResultadoFechamento {
@@ -185,7 +184,6 @@ export interface ItemFechado {
   bytes: number
   resultado: ResultadoProcesso
   motivo: string | null
-  reaberto: boolean
 }
 
 export interface Fechamento {
@@ -294,7 +292,6 @@ export interface ProgramaResultado {
   bytes: number
   estado: EstadoPrograma
   motivo: string | null
-  reabrirId: number | null
 }
 
 /** Identidade de um grupo da lista: a mesma que o backend usa para agrupar (nome + exe + proteção) */
@@ -308,12 +305,11 @@ export function agruparResultados(itens: ItemResultadoRam[]): ProgramaResultado[
   for (const i of itens) {
     // Mesmo nome com exe diferente (duas instalações) são programas diferentes
     const chave = `${i.nome}|${i.exe ?? ''}`
-    const atual = mapa.get(chave) ?? { chave, nome: i.nome_exibicao, processos: 0, fechados: 0, bytes: 0, estado: 'fechado' as EstadoPrograma, motivo: null, reabrirId: null }
+    const atual = mapa.get(chave) ?? { chave, nome: i.nome_exibicao, processos: 0, fechados: 0, bytes: 0, estado: 'fechado' as EstadoPrograma, motivo: null }
     atual.processos += 1
     atual.bytes += i.bytes
     if (i.resultado === 'fechado') atual.fechados += 1
     else if (atual.motivo === null) atual.motivo = i.motivo
-    atual.reabrirId = atual.reabrirId ?? i.reabrir_id
     if (i.resultado !== 'fechado') atual.estado = i.resultado
     mapa.set(chave, atual)
   }
