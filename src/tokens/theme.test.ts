@@ -1,13 +1,12 @@
 import { describe, it, expect } from 'vitest'
 // @ts-expect-error sem @types/node no projeto (mesmo caso do vite.config.ts); o ?raw do Vite entrega o CSS vazio no Vitest
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { theme } from './theme'
 
 // O Vitest roda na raiz do projeto
 const css: string = readFileSync('src/styles/globals.css', 'utf8')
-const { escuro, claro, fixos } = theme.colors
+const { primitivos, escuro, claro } = theme.colors
 
-const kebab = (chave: string) => chave.replace(/[A-Z]/g, (letra) => `-${letra.toLowerCase()}`)
 const luz = (hex: string) => {
   const canal = (i: number) => {
     const c = parseInt(hex.slice(i, i + 2), 16) / 255
@@ -19,22 +18,40 @@ const contraste = (a: string, b: string) => {
   return (Math.max(luz(a), luz(b)) + 0.05) / (Math.min(luz(a), luz(b)) + 0.05)
 }
 
-// Valor de uma variável dentro do bloco do seletor dado
-function variavel(seletor: string, nome: string) {
-  const bloco = css.slice(css.indexOf(`${seletor} {`))
-  return new RegExp(`--${nome}: (#[0-9A-Fa-f]{6});`).exec(bloco.slice(0, bloco.indexOf('}')))?.[1]
+const marcaClaro = ":root[data-tema='claro'] {"
+const primitivosCss = css.slice(0, css.indexOf(marcaClaro))
+
+// Valor hex de uma variável semântica (--c-*), resolvendo o var(--p-*) para o primitivo.
+// O tema escuro fica antes do bloco do claro; o claro vai até o fecha-chaves.
+function papel(tema: 'escuro' | 'claro', nome: string) {
+  const trecho = tema === 'claro' ? css.slice(css.indexOf(marcaClaro)).split('}')[0] ?? '' : primitivosCss
+  const ref = new RegExp(`--c-${nome}: var\\(--p-([a-z0-9-]+)\\);`).exec(trecho)?.[1]
+  return ref ? new RegExp(`--p-${ref}: (#[0-9A-Fa-f]{6});`).exec(primitivosCss)?.[1] : undefined
 }
 
 describe('tokens de tema x globals.css', () => {
+  it.each(Object.entries(primitivos))('primitivo: %s', (chave, valor) => {
+    expect(new RegExp(`--p-${chave}: ${valor};`, 'i').test(css)).toBe(true)
+  })
   it.each(Object.entries(escuro))('escuro: %s', (chave, valor) => {
-    expect(variavel(':root', kebab(chave))?.toUpperCase()).toBe(valor.toUpperCase())
+    expect(papel('escuro', chave)?.toUpperCase()).toBe(valor.toUpperCase())
   })
   it.each(Object.entries(claro))('claro: %s', (chave, valor) => {
-    expect(variavel(":root[data-tema='claro']", kebab(chave))?.toUpperCase()).toBe(valor.toUpperCase())
+    expect(papel('claro', chave)?.toUpperCase()).toBe(valor.toUpperCase())
   })
-  it.each(Object.entries(fixos))('fixo nos dois temas: %s', (chave, valor) => {
-    expect(variavel(':root', kebab(chave))?.toUpperCase()).toBe(valor.toUpperCase())
-    expect(variavel(":root[data-tema='claro']", kebab(chave))).toBeUndefined()
+})
+
+describe('direção Instrumento (D-074)', () => {
+  it('fontes locais, sem CDN, sem Anton e sem o lima', () => {
+    expect(css).not.toMatch(/googleapis|gstatic|@import|Anton|Sora|JetBrains|C6F432/i)
+    expect(css).toContain("--font-body: 'IBM Plex Sans'")
+    expect(css).toContain("--font-mono: 'IBM Plex Mono'")
+    expect(css.match(/@font-face/g)).toHaveLength(5)
+  })
+  it('cada arquivo de fonte do @font-face existe', () => {
+    for (const [, arquivo] of css.matchAll(/url\('\.\.\/(assets\/fonts\/[^']+)'\)/g)) {
+      expect(() => readFileSync(`src/${arquivo}`)).not.toThrow()
+    }
   })
 })
 
@@ -42,22 +59,36 @@ describe('contraste (RN19)', () => {
   it.each([
     ['escuro', escuro],
     ['claro', claro],
-  ])('texto e cores de estado passam em 4,5:1 sobre o card no tema %s', (_nome, t) => {
-    for (const cor of [t.textPrimary, t.textSecondary, t.ok, t.warn, t.crit, t.info]) {
-      expect(contraste(cor, t.surface)).toBeGreaterThanOrEqual(4.5)
+  ])('texto, atenção e crítico passam em 4,5:1 nos fundos do tema %s', (_nome, t) => {
+    for (const fundo of [t.bg, t.side, t.surface, t.surface2]) {
+      for (const cor of [t.text, t.text2, t.text3, t.warn, t.crit]) {
+        expect(contraste(cor, fundo)).toBeGreaterThanOrEqual(4.5)
+      }
     }
-    expect(contraste(t.textSecondary, t.bg)).toBeGreaterThanOrEqual(4.5)
+    expect(contraste(t.warn, t.warnbg)).toBeGreaterThanOrEqual(4.5)
+    expect(contraste(t.crit, t.critbg)).toBeGreaterThanOrEqual(4.5)
+    expect(contraste(t.onbtn, t.btn)).toBeGreaterThanOrEqual(4.5)
+    expect(contraste(t.text, t.warnbg)).toBeGreaterThanOrEqual(4.5)
   })
 
-  it('a borda dos controles passa em 3:1 no tema claro (o escuro mantém o visual anterior)', () => {
-    expect(contraste(claro.controlBorder, claro.surface)).toBeGreaterThanOrEqual(3)
+  it.each([
+    ['escuro', escuro],
+    ['claro', claro],
+  ])('borda dos controles e série do gráfico passam em 3:1 sobre o card no tema %s', (_nome, t) => {
+    expect(contraste(t.ctl, t.surface)).toBeGreaterThanOrEqual(3)
+    expect(contraste(t.lv0, t.surface)).toBeGreaterThanOrEqual(3)
   })
+})
 
-  it('o lima não serve de texto no claro, mas serve no card escuro fixo', () => {
-    expect(contraste(fixos.accent, claro.surface)).toBeLessThan(3)
-    expect(contraste(fixos.accent, fixos.heroBg)).toBeGreaterThanOrEqual(4.5)
-    expect(contraste(fixos.onAccent, fixos.accent)).toBeGreaterThanOrEqual(4.5)
-    expect(contraste(fixos.heroWarn, fixos.heroBg)).toBeGreaterThanOrEqual(4.5)
-    expect(contraste(fixos.heroCrit, fixos.heroBg)).toBeGreaterThanOrEqual(4.5)
+describe('CSS de tela usa só tokens', () => {
+  // Hex fixo em `color:` some do tema: sobre --accent (botão escuro no claro) fica ilegível
+  const arquivos = (readdirSync('src', { recursive: true }) as string[]).filter((f) => f.endsWith('.module.css'))
+
+  it('encontra os CSS Modules', () => {
+    expect(arquivos.length).toBeGreaterThan(0)
+  })
+  it.each(arquivos)('%s: color sem hex fixo', (arquivo) => {
+    const fixos = readFileSync(`src/${arquivo}`, 'utf8').match(/(?<![-\w])color:\s*#[0-9a-fA-F]{3,8}\b/g)
+    expect(fixos ?? []).toEqual([])
   })
 })

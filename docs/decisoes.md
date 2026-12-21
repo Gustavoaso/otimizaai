@@ -476,3 +476,9 @@
 **Decisão:** ler a GPU AMD pela ADLX (biblioteca do driver Adrenalin, `amdadlx64.dll`) carregada em tempo de execução, igual à NVML (D-077), mas sem crate nova: `LoadLibraryExW`/`GetProcAddress` declarados à mão e as interfaces C++ (vtable) escritas como `#[repr(C)]` a partir dos headers oficiais da AMD. Módulo `coleta/adlx_leitor.rs` (RN14f, extensão AMD).
 **Descartado:** crate de bindings da ADLX (dependência nova); LibreHardwareMonitor (exige driver e administrador); ler pelo ADL antigo.
 **Afeta:** docs/regras-de-negocio.md (RN14a, RN14f) · AGENTS.md (Stack) · docs/arquitetura.md · src-tauri/src/coleta/{adlx_leitor,gpu,nvml_leitor,mod}.rs · src/hooks/motivos.ts
+
+## D-079 · 2026-12-21 · agente N1 · aprovada
+**Contexto:** etapa 1 da migração para a direção Instrumento (D-074).
+**Decisão:** tokens em 3 camadas (`--p-*`, `--c-*`, componente) com aliases dos nomes antigos até cada tela migrar; IBM Plex local (latin, woff2 do @fontsource copiados, sem dependência npm, licença OFL ao lado); `--ok` e `--info` neutros; novo papel `--c-ctl` para borda de controle (3:1); CSS de tela não usa hex fixo em `color:` (teste).
+**Descartado:** editar todos os CSS Modules já; latin-ext; manter verde e azul.
+**Afeta:** 7013b19, 5eeda45 · src/tokens/theme.ts, src/styles/globals.css, src/assets/fonts/, docs/visual.md

@@ -1,71 +1,97 @@
-// Tokens de cor por tema (RN19, D-032 "Console"). Os valores aparecem também em
-// styles/globals.css, que é quem a tela lê; tokens/theme.test.ts confere que os dois batem.
+// Tokens da direção "Instrumento" (D-074), em 3 camadas (docs/visual.md):
+// primitivos (`--p-*`) -> semânticos por tema (`--c-*`) -> de componente (`--card-*`, `--btn-*`).
+// Os valores aparecem também em styles/globals.css, que é quem a tela lê;
+// tokens/theme.test.ts confere que os dois batem e mede o contraste dos pares.
 
-// Área de conteúdo: muda com o tema
+// Camada 1: valores brutos, sem significado
+const primitivos = {
+  'gr-950': '#0E0F11',
+  'gr-900': '#16171A',
+  'gr-850': '#1D1F23',
+  'gr-750': '#2A2D32',
+  'gr-600': '#6B707A',
+  'gr-50': '#F1F2F4',
+  'gr-300': '#A3A8B1',
+  'gr-400': '#8D929B',
+  'gr-200': '#D9DCE1',
+  'gr-off': '#2F3238',
+  'amber-400': '#FFB224',
+  'amber-950': '#3A2A08',
+  'red-400': '#FF6459',
+  'red-950': '#42191A',
+  'pa-100': '#EDEEF0',
+  'pa-50': '#FFFFFF',
+  'pa-75': '#F3F4F6',
+  'pa-300': '#D2D5DB',
+  'pa-400': '#7C818B',
+  'pa-900': '#0F1114',
+  'pa-600': '#464B55',
+  'pa-500': '#565C67',
+  'pa-ink': '#1B1E23',
+  'pa-off': '#DCDFE4',
+  'amber-700': '#8F5400',
+  'amber-100': '#F8E7C6',
+  'red-700': '#B3261E',
+  'red-100': '#F8DAD7',
+} as const
+
+const p = primitivos
+
+// Camada 2: papéis por tema. Estado normal é neutro; cor só em atenção e crítico.
 const escuro = {
-  bg: '#050505',
-  surface: '#151515',
-  surfaceHover: '#1D1D1D',
-  border: '#262626',
-  divider: '#2C2C2C',
-  track: '#2E2E2E',
-  controlBorder: '#3A3A3A',
-  textPrimary: '#FFFFFF',
-  textSecondary: '#A1A1AA',
-  ok: '#4CAF50',
-  warn: '#FF9800',
-  crit: '#F44336',
-  info: '#2196F3',
+  bg: p['gr-950'],
+  side: p['gr-950'],
+  surface: p['gr-900'],
+  surface2: p['gr-850'],
+  line: p['gr-750'],
+  off: p['gr-off'],
+  ctl: p['gr-600'],
+  text: p['gr-50'],
+  text2: p['gr-300'],
+  text3: p['gr-400'],
+  btn: p['gr-50'],
+  onbtn: p['gr-950'],
+  lv0: p['gr-200'],
+  warn: p['amber-400'],
+  warnbg: p['amber-950'],
+  crit: p['red-400'],
+  critbg: p['red-950'],
 } as const
 
 const claro: Record<keyof typeof escuro, string> = {
-  bg: '#E9ECF2',
-  surface: '#FFFFFF',
-  surfaceHover: '#F1F3F8',
-  border: '#D3D8E3',
-  divider: '#E7EAF1',
-  track: '#DDE1EA',
-  controlBorder: '#7A8397',
-  textPrimary: '#05080F',
-  textSecondary: '#4B5263',
-  ok: '#1B7A31',
-  warn: '#9A5200',
-  crit: '#C2271D',
-  info: '#1565C0',
+  bg: p['pa-100'],
+  side: p['pa-100'],
+  surface: p['pa-50'],
+  surface2: p['pa-75'],
+  line: p['pa-300'],
+  off: p['pa-off'],
+  ctl: p['pa-400'],
+  text: p['pa-900'],
+  text2: p['pa-600'],
+  text3: p['pa-500'],
+  btn: p['pa-900'],
+  onbtn: p['pa-50'],
+  lv0: p['pa-ink'],
+  warn: p['amber-700'],
+  warnbg: p['amber-100'],
+  crit: p['red-700'],
+  critbg: p['red-100'],
 }
 
-// Sidebar e card do Health Score: escuros nos dois temas, então o lima segue valendo como texto
-const fixos = {
-  accent: '#C6F432',
-  onAccent: '#05080F',
-  sideBg: '#080C18',
-  sideBorder: '#1C2234',
-  sideHover: '#141B2E',
-  sideText: '#E6E9F2',
-  sideTextSecondary: '#8A92A6',
-  heroBg: '#080C18',
-  heroBorder: '#1C2234',
-  heroTrack: '#2A3148',
-  heroText: '#FFFFFF',
-  heroTextSecondary: '#B4BBCC',
-  // Aviso e Crítico sobre o card escuro do Health Score
-  heroWarn: '#F4A432',
-  heroCrit: '#F44336',
-} as const
-
 export const theme = {
-  colors: { escuro, claro, fixos },
+  colors: { primitivos, escuro, claro },
   fonts: {
-    display: "'Anton', Impact, sans-serif",
-    body: "'Sora', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif",
-    mono: "'JetBrains Mono', 'Cascadia Code', Consolas, monospace",
+    sans: "'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif",
+    mono: "'IBM Plex Mono', ui-monospace, Consolas, monospace",
   },
+  // Camada 3 (medidas): raios 6/10/14, espaçamento 4/8/12/16/24
+  radius: { sm: '6px', md: '10px', lg: '14px' },
   spacing: {
-    cardRadius: '12px',
+    cardRadius: '14px',
     cardPadding: '16px',
     cardGap: '12px',
-    sidebarWidth: '220px',
-    sidebarCollapsed: '56px',
+    sidebarWidth: '216px',
+    sidebarCollapsed: '58px',
     footerHeight: '48px',
   },
 } as const

@@ -7,7 +7,7 @@
 .lojaChip { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-secondary); border: 1px solid var(--border); border-radius: 8px; padding: 3px 8px; white-space: nowrap; }
 .desligado { opacity: 0.85; }
 .botaoDesligado { cursor: not-allowed; color: var(--text-secondary); border-style: dashed; }
-.botaoPrimario { background: var(--accent); border-color: var(--accent); color: #05080f; }
+.botaoPrimario { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .botaoPrimario:hover { background: var(--accent); filter: brightness(0.95); }
 .botaoPrimario:disabled { opacity: 0.5; cursor: not-allowed; }
 

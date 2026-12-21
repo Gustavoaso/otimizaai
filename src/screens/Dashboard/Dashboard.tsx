@@ -8,7 +8,7 @@ import { useHealthScore, type ResultadoHealth } from '../../hooks/useHealthScore
 import { CARREGANDO, INDISPONIVEL, leituraAtual, textoSemLeitura } from '../../hooks/leitura'
 import styles from './Dashboard.module.css'
 
-// O anel fica no card escuro fixo (RN19), por isso usa o lima e as cores --hero-*
+// O anel segue o tema (D-074): estado normal em tom neutro, atenção e crítico com cor e texto
 const COR_STATUS: Record<string, string> = {
   Ok: 'var(--accent)',
   Warn: 'var(--hero-warn)',

@@ -1,6 +1,6 @@
 # Identidade visual — OtimizaAí
 
-Direção "Instrumento" (D-074): monocromática, de precisão; a cor só aparece quando algo pede atenção. Referência: [mockup R2](mockups/redesign2-r2-2026-12-20.html) (tokens em 3 camadas no topo do arquivo). Este arquivo vence a skill onde diferir. Tokens em `src/tokens/theme.ts` (a migrar, ver roadmap).
+Direção "Instrumento" (D-074): monocromática, de precisão; a cor só aparece quando algo pede atenção. Referência: [mockup R2](mockups/redesign2-r2-2026-12-20.html) (tokens em 3 camadas no topo do arquivo). Este arquivo vence a skill onde diferir. Tokens em `src/tokens/theme.ts` (etapa 1 feita: tokens e fontes; telas a migrar, ver roadmap).
 
 - **Público:** usuário técnico avançado que quer dados reais, não enfeite.
 - **Personalidade:** Precision + Professional; denso mas respirando.
@@ -47,6 +47,7 @@ Raios 6 / 10 / 14 px (chip e item de menu / controle / card) · espaçamento 4, 
 
 - Ícones: Lucide. Logo: só o nome "OtimizaAí" em texto no topo da sidebar.
 - Estado nunca só por cor (RN13).
+- CSS de tela não usa hex fixo, só `var()` dos tokens. Texto sobre `--accent` usa `var(--on-accent)`; um teste em `src/tokens/theme.test.ts` falha se um `color:` levar hex.
 - Mockups da direção: `docs/mockups/redesign2-r2-2026-12-20.html`. Os mockups anteriores (`dashboard-a/b`, `detalhe-*`, `tema-claro-*`) mostram o visual antigo e servem só de histórico das telas.
 
 ## Exceções aprovadas

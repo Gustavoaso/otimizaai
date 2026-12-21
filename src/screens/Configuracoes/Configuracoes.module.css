@@ -144,13 +144,13 @@
 }
 
 .botaoPrimario {
-  /* Lima só como preenchimento: como texto não passa no tema claro */
+  /* Acento só como preenchimento (--accent): como texto não passa no tema claro */
   background: var(--accent);
   border-color: var(--accent);
   color: var(--on-accent);
 }
 
-/* Seletor de tema: o ativo leva preenchimento lima e o check, nunca só a cor (RN13) */
+/* Seletor de tema: o ativo leva preenchimento de acento e o check, nunca só a cor (RN13) */
 .segmentos {
   display: inline-flex;
   align-self: flex-start;
