@@ -483,8 +483,8 @@
 **Descartado:** editar todos os CSS Modules já; latin-ext; manter verde e azul.
 **Afeta:** 7013b19, 5eeda45 · src/tokens/theme.ts, src/styles/globals.css, src/assets/fonts/, docs/visual.md
 
-## D-080 · 2026-12-21 · dono · proposta
+## D-080 · 2026-12-21 · dono · aprovada
 **Contexto:** primeira versão do Modo mínimo de processos (RN24d, rascunho em `docs/mockups/modo-minimo-rascunho.txt`).
-**Decisão:** v1 = lista segura mais itens que o usuário marca (Xbox, Bluetooth, impressão, busca), vale após reiniciar. `SvcHostSplitDisable` fica fora até medir em VM Windows. Falta o dono aprovar o texto da RN24d antes de qualquer código.
+**Decisão:** v1 = lista segura mais itens que o usuário marca (Xbox, Bluetooth, impressão, busca), vale após reiniciar. `SvcHostSplitDisable` fica fora até medir em VM Windows. RN24d aprovada pelo dono e gravada em `regras-de-negocio.md`; código só em etapa própria.
 **Descartado:** só lista segura; medir antes; desistir do Modo mínimo.
-**Afeta:** docs/mockups/modo-minimo-rascunho.txt
+**Afeta:** docs/mockups/modo-minimo-rascunho.txt, docs/regras-de-negocio.md
