@@ -482,3 +482,9 @@
 **Decisão:** tokens em 3 camadas (`--p-*`, `--c-*`, componente) com aliases dos nomes antigos até cada tela migrar; IBM Plex local (latin, woff2 do @fontsource copiados, sem dependência npm, licença OFL ao lado); `--ok` e `--info` neutros; novo papel `--c-ctl` para borda de controle (3:1); CSS de tela não usa hex fixo em `color:` (teste).
 **Descartado:** editar todos os CSS Modules já; latin-ext; manter verde e azul.
 **Afeta:** 7013b19, 5eeda45 · src/tokens/theme.ts, src/styles/globals.css, src/assets/fonts/, docs/visual.md
+
+## D-080 · 2026-12-21 · dono · proposta
+**Contexto:** primeira versão do Modo mínimo de processos (RN24d, rascunho em `docs/mockups/modo-minimo-rascunho.txt`).
+**Decisão:** v1 = lista segura mais itens que o usuário marca (Xbox, Bluetooth, impressão, busca), vale após reiniciar. `SvcHostSplitDisable` fica fora até medir em VM Windows. Falta o dono aprovar o texto da RN24d antes de qualquer código.
+**Descartado:** só lista segura; medir antes; desistir do Modo mínimo.
+**Afeta:** docs/mockups/modo-minimo-rascunho.txt

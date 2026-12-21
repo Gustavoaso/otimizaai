@@ -9,4 +9,5 @@ Pesquisa: Atlas OS (github.com/Atlas-OS/Atlas, docs/services-startup-policy.md) 
 6. SvcHostSplitDisable (o que de fato derruba dezenas de svchost no Atlas): fora da v1 até medir em VM.
 7. Sem dependência nova: só registro via windows-registry (D-044). Parar o serviço na hora exigiria sc.exe ou crate nova (N3).
 
-DECIDIR: (1) aprovar RN de serviços; (2) Xbox/Bluetooth/Impressão/Busca como "depende" ou fora da v1; (3) incluir SvcHostSplitDisable depois de medir; (4) só registro (vale após reiniciar) ou parar na hora.
+DECIDIDO (D-080): v1 = lista segura + itens marcados pelo usuário (Xbox, Bluetooth, impressão, busca), vale após reiniciar; SvcHostSplitDisable fora da v1.
+PENDENTE: aprovar o texto da RN24d e passar para regras-de-negocio.md.
