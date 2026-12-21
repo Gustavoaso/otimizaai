@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct EntradaHealth {
-    pub cpu_uso: f32,
+    pub cpu_uso: Option<f32>, // None = sem leitura (RN14b): não pesa na nota, como a GPU
     pub cpu_temp: Option<f32>,
     pub gpu_uso: Option<f32>,
     pub ram_uso: f32,
@@ -38,7 +38,7 @@ fn score_temp(temp: Option<f32>) -> u32 {
 }
 
 pub fn calcular(entrada: &EntradaHealth) -> ResultadoHealth {
-    let cpu_score = score_uso(entrada.cpu_uso).min(score_temp(entrada.cpu_temp));
+    let cpu_score = entrada.cpu_uso.map(score_uso).unwrap_or(100).min(score_temp(entrada.cpu_temp));
     let gpu_score = entrada.gpu_uso.map(score_uso).unwrap_or(100);
     let ram_score = score_uso(entrada.ram_uso);
     let disco_score = {
@@ -61,7 +61,7 @@ mod tests {
     use super::*;
 
     fn entrada_ok() -> EntradaHealth {
-        EntradaHealth { cpu_uso: 50.0, cpu_temp: Some(60.0), gpu_uso: Some(40.0), ram_uso: 60.0, disco_uso: 50.0 }
+        EntradaHealth { cpu_uso: Some(50.0), cpu_temp: Some(60.0), gpu_uso: Some(40.0), ram_uso: 60.0, disco_uso: 50.0 }
     }
 
     #[test]
@@ -99,13 +99,13 @@ mod tests {
             calcular(&e).score
         };
         // Cada componente zerado tira exatamente o seu peso (30/20/25/15 sobre 90)
-        assert_eq!(com(|e| e.cpu_uso = 95.0), 67);
+        assert_eq!(com(|e| e.cpu_uso = Some(95.0)), 67);
         assert_eq!(com(|e| e.gpu_uso = Some(95.0)), 78);
         assert_eq!(com(|e| e.ram_uso = 95.0), 72);
         assert_eq!(com(|e| e.disco_uso = 96.0), 83);
         // Sem a nota fixa da rede, tudo crítico dá zero
         assert_eq!(com(|e| {
-            e.cpu_uso = 95.0;
+            e.cpu_uso = Some(95.0);
             e.gpu_uso = Some(95.0);
             e.ram_uso = 95.0;
             e.disco_uso = 96.0;

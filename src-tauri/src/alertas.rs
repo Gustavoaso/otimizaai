@@ -102,7 +102,7 @@ impl Alertas {
             .reduce(|maior, d| if d.total_gb > maior.total_gb { d } else { maior });
 
         [
-            self.cpu_uso.avaliar(com(CPU_USO, limiares.cpu_uso), Some(l.cpu.uso_total), agora),
+            self.cpu_uso.avaliar(com(CPU_USO, limiares.cpu_uso), l.cpu.uso_total, agora),
             self.cpu_temperatura.avaliar(com(CPU_TEMPERATURA, limiares.cpu_temperatura), l.cpu.temperatura_c, agora),
             self.gpu_temperatura.avaliar(com(GPU_TEMPERATURA, limiares.gpu_temperatura), l.gpu.temperatura_c, agora),
             self.ram_uso.avaliar(com(RAM_USO, limiares.ram_uso), Some(l.ram.uso_pct), agora),

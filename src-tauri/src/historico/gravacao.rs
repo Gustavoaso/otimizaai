@@ -178,7 +178,7 @@ fn pontos(l: &Leituras) -> Vec<(&'static str, f64)> {
     let mbps = |bytes_por_segundo: u64| bytes_por_segundo as f64 * 8.0 / 1_000_000.0;
 
     [
-        ("cpu_uso", Some(f64::from(l.cpu.uso_total))),
+        ("cpu_uso", l.cpu.uso_total.map(f64::from)),
         ("cpu_temp", l.cpu.temperatura_c.map(f64::from)),
         ("gpu_uso", l.gpu.uso_pct.map(f64::from)),
         ("gpu_temp", l.gpu.temperatura_c.map(f64::from)),
@@ -229,8 +229,11 @@ mod tests {
     fn leituras() -> Leituras {
         Leituras {
             cpu: MetricaCpu {
-                uso_total: 55.0,
+                uso_total: Some(55.0),
                 uso_por_nucleo: vec![55.0],
+                uso_motivo: None,
+                uso_detalhe_tecnico: None,
+                uso_fonte: "sysinfo".into(),
                 frequencia_mhz: 3200,
                 temperatura_c: Some(70.0),
                 temperatura_motivo: None,
@@ -240,6 +243,7 @@ mod tests {
             gpu: MetricaGpu {
                 uso_pct: Some(23.0),
                 uso_motivo: None,
+                uso_detalhe_tecnico: None,
                 temperatura_c: Some(61.0),
                 temperatura_motivo: None,
                 vram_usada_mb: None,
@@ -293,7 +297,7 @@ mod tests {
     #[test]
     fn falha_ao_notificar_nao_interrompe_nem_repete() {
         let mut l = leituras();
-        l.cpu.uso_total = 95.0;
+        l.cpu.uso_total = Some(95.0);
         l.ram.uso_pct = 95.0;
         let mut alertas = Alertas::default();
         let mut tentativas = Vec::new();
@@ -313,7 +317,7 @@ mod tests {
     #[test]
     fn notificacao_usa_o_limiar_editado() {
         let mut l = leituras();
-        l.cpu.uso_total = 65.0;
+        l.cpu.uso_total = Some(65.0);
         l.gpu.temperatura_c = Some(88.0);
         let mut textos = Vec::new();
         let mut enviar = |aviso: &Aviso| {
@@ -340,7 +344,7 @@ mod tests {
     #[test]
     fn panico_reinicia_a_coleta_apos_a_espera_sem_repetir_alerta() {
         let mut l = leituras();
-        l.cpu.uso_total = 95.0;
+        l.cpu.uso_total = Some(95.0);
         let alertas = Arc::new(Mutex::new(Alertas::default()));
         let enviados = Arc::new(Mutex::new(0));
         let mut execucoes = 0;

@@ -1,4 +1,4 @@
-use super::gpu_uso::LeitorUso;
+use super::gpu_uso;
 use super::sensor::{self, Sensor};
 use serde::{Deserialize, Serialize};
 use sysinfo::Components;
@@ -7,6 +7,7 @@ use sysinfo::Components;
 pub struct MetricaGpu {
     pub uso_pct: Option<f32>,        // 0–100, None se não disponível
     pub uso_motivo: Option<String>,  // por que o uso está None (ver gpu_uso.rs)
+    pub uso_detalhe_tecnico: Option<String>, // erro técnico do sistema, para a tela e o suporte
     pub temperatura_c: Option<f32>,
     pub temperatura_motivo: Option<String>, // por que a temperatura está None (ver sensor.rs)
     pub vram_usada_mb: Option<u64>,
@@ -14,22 +15,23 @@ pub struct MetricaGpu {
     pub nome: Option<String>,
 }
 
-pub fn coletar(components: &mut Components, uso_windows: &mut LeitorUso) -> MetricaGpu {
+pub fn coletar(components: &mut Components) -> MetricaGpu {
     // `sysinfo` não expõe uso nem nome: no macOS vêm do IOKit; no Windows, o uso vem do contador
     // GPUEngine (WMI, com cache); no Linux, nada
     #[cfg(target_os = "macos")]
-    let (uso_pct, nome, uso_motivo) = {
-        let _ = &uso_windows;
+    let (uso_pct, nome, uso_motivo, uso_detalhe) = {
         let leitura = super::gpu_macos::ler();
-        (leitura.uso_pct, leitura.nome, None)
+        (leitura.uso_pct, leitura.nome, None, None)
     };
     #[cfg(not(target_os = "macos"))]
-    let (uso_pct, nome, uso_motivo) = {
-        let leitura = uso_windows.ler();
-        (leitura.uso_pct, None, leitura.motivo)
+    let (uso_pct, nome, uso_motivo, uso_detalhe) = {
+        let leitura = gpu_uso::ler();
+        (leitura.uso_pct, None, leitura.motivo, leitura.detalhe)
     };
 
-    montar(components.iter_mut(), uso_pct, nome, uso_motivo)
+    let mut metrica = montar(components.iter_mut(), uso_pct, nome, uso_motivo);
+    metrica.uso_detalhe_tecnico = uso_detalhe;
+    metrica
 }
 
 /// Junta a leitura do sistema (uso e nome) com a do sensor de temperatura
@@ -44,6 +46,7 @@ fn montar<'a, S: Sensor + 'a>(
     MetricaGpu {
         uso_pct,
         uso_motivo: uso_motivo.map(String::from),
+        uso_detalhe_tecnico: None,
         temperatura_c,
         temperatura_motivo: motivo.map(String::from),
         vram_usada_mb: None,
@@ -61,7 +64,7 @@ mod tests {
     #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     #[test]
     fn coletar_le_uso_e_nome_reais_no_apple_silicon() {
-        let m = coletar(&mut Components::new(), &mut LeitorUso::default());
+        let m = coletar(&mut Components::new());
 
         let uso = m.uso_pct.expect("uso da GPU não lido");
         assert!((0.0..=100.0).contains(&uso), "uso fora da faixa: {uso}");

@@ -226,6 +226,10 @@ pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
             let caminho = historico::abertura::resolver_caminho(app.path().app_data_dir().ok());
+            // Log de erros técnicos das leituras, na mesma pasta do histórico
+            if let Some(pasta) = caminho.parent() {
+                coleta::registro::iniciar(pasta.to_path_buf());
+            }
             // Banco que não abre não derruba o app: segue em memória e a tela avisa (RN16)
             let (db, aviso) = historico::abertura::abrir_ou_memoria(&caminho)?;
             // Purga registros com mais de 24 h ao iniciar (#5)

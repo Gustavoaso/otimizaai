@@ -1,11 +1,16 @@
+use super::cpu_alternativa::{self, DecisorAlternativa, UsoWmi};
 use super::sensor::{self, Sensor};
+use super::wmi_leitor;
 use serde::{Deserialize, Serialize};
 use sysinfo::{Components, System};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MetricaCpu {
-    pub uso_total: f32,             // 0.0–100.0
-    pub uso_por_nucleo: Vec<f32>,   // um por núcleo lógico
+    pub uso_total: Option<f32>,     // 0.0–100.0; None = sem leitura (ver uso_motivo), nunca 0 inventado (RN14b)
+    pub uso_por_nucleo: Vec<f32>,   // um por núcleo lógico; vazio sem leitura
+    pub uso_motivo: Option<String>, // por que o uso está None (ver cpu_alternativa.rs)
+    pub uso_detalhe_tecnico: Option<String>, // erro técnico do sistema, para a tela e o suporte
+    pub uso_fonte: String,          // "sysinfo" ou "wmi" (alternativa, ver cpu_alternativa.rs)
     pub frequencia_mhz: u64,
     pub temperatura_c: Option<f32>, // None se o SO não expor
     pub temperatura_motivo: Option<String>, // por que está None (ver sensor.rs)
@@ -40,22 +45,47 @@ impl FonteCpu for System {
     }
 }
 
-pub fn coletar(sys: &mut System, components: &mut Components) -> MetricaCpu {
+/// Guarda entre as coletas a contagem de amostras zeradas (ver `cpu_alternativa`)
+#[derive(Default)]
+pub struct EstadoCpu {
+    decisor: DecisorAlternativa,
+}
+
+/// Liga/desliga a consulta WMI da CPU e devolve a última leitura dela
+fn consultar_wmi(pedir: bool) -> Option<Result<UsoWmi, String>> {
+    wmi_leitor::pedir_cpu(pedir);
+    if !pedir {
+        return None;
+    }
+    wmi_leitor::iniciar();
+    wmi_leitor::cpu()
+}
+
+pub fn coletar(sys: &mut System, components: &mut Components, estado: &mut EstadoCpu) -> MetricaCpu {
     // Busca sensor com nome relacionado à CPU — suporte varia por SO e hardware
-    ler(sys, components.iter_mut())
+    ler(sys, components.iter_mut(), estado, cfg!(windows), consultar_wmi)
 }
 
 fn ler<'a, S: Sensor + 'a>(
     fonte: &mut impl FonteCpu,
     sensores: impl IntoIterator<Item = &'a mut S>,
+    estado: &mut EstadoCpu,
+    alternativa_habilitada: bool,
+    wmi: impl FnOnce(bool) -> Option<Result<UsoWmi, String>>,
 ) -> MetricaCpu {
     fonte.atualizar();
     let nucleos = fonte.nucleos();
+    let uso_sysinfo: Vec<f32> = nucleos.iter().map(|(uso, _)| *uso).collect();
+    let usar_wmi = estado.decisor.observar(fonte.uso_total(), &uso_sysinfo, alternativa_habilitada);
+    let uso = cpu_alternativa::escolher((fonte.uso_total(), uso_sysinfo), usar_wmi, wmi(usar_wmi));
 
     let (temperatura_c, motivo) = sensor::temperatura(sensores, &["cpu", "package", "tdie"], cfg!(windows));
     MetricaCpu {
-        uso_total: fonte.uso_total(),
-        uso_por_nucleo: nucleos.iter().map(|(uso, _)| *uso).collect(),
+        uso_total: uso.total,
+        uso_por_nucleo: uso.nucleos,
+        uso_motivo: uso.motivo.map(String::from),
+        uso_detalhe_tecnico: uso.detalhe,
+        uso_fonte: uso.fonte.to_string(),
         frequencia_mhz: nucleos.first().map(|(_, mhz)| *mhz).unwrap_or(0),
         temperatura_c,
         temperatura_motivo: motivo.map(String::from),
@@ -83,7 +113,12 @@ mod tests {
         }
 
         fn uso_total(&self) -> f32 {
-            if self.atualizada { 42.0 } else { 0.0 }
+            // média dos núcleos, como o total do sistema
+            if self.atualizada && !self.nucleos.is_empty() {
+                self.nucleos.iter().map(|(uso, _)| uso).sum::<f32>() / self.nucleos.len() as f32
+            } else {
+                0.0
+            }
         }
 
         fn nucleos(&self) -> Vec<(f32, u64)> {
@@ -99,15 +134,20 @@ mod tests {
         CpuFalsa { nucleos: vec![(40.0, 3600), (44.0, 2400)], fisicos: Some(1), ..Default::default() }
     }
 
+    fn ler_sem_alternativa<'a>(fonte: &mut CpuFalsa, sensores: impl IntoIterator<Item = &'a mut SensorFalso>) -> MetricaCpu {
+        ler(fonte, sensores, &mut EstadoCpu::default(), false, |_| None)
+    }
+
     fn temperatura_de(sensores: &mut [SensorFalso]) -> Option<f32> {
-        ler(&mut cpu_falsa(), sensores).temperatura_c
+        ler_sem_alternativa(&mut cpu_falsa(), sensores).temperatura_c
     }
 
     #[test]
     fn converte_a_leitura_do_sistema() {
-        let m = ler(&mut cpu_falsa(), &mut [SensorFalso::new("CPU die", 65.0)]);
+        let m = ler_sem_alternativa(&mut cpu_falsa(), &mut [SensorFalso::new("CPU die", 65.0)]);
 
-        assert_eq!(m.uso_total, 42.0);
+        assert_eq!(m.uso_total, Some(42.0));
+        assert_eq!((m.uso_fonte.as_str(), m.uso_motivo), ("sysinfo", None));
         assert_eq!(m.uso_por_nucleo, vec![40.0, 44.0]);
         assert_eq!(m.frequencia_mhz, 3600);
         assert_eq!(m.temperatura_c, Some(65.0));
@@ -117,7 +157,7 @@ mod tests {
 
     #[test]
     fn sistema_sem_dados_vira_zero() {
-        let m = ler(&mut CpuFalsa::default(), &mut Vec::<SensorFalso>::new());
+        let m = ler_sem_alternativa(&mut CpuFalsa::default(), &mut Vec::<SensorFalso>::new());
 
         assert!(m.uso_por_nucleo.is_empty());
         assert_eq!(m.frequencia_mhz, 0);
@@ -148,12 +188,12 @@ mod tests {
     // No Windows o sysinfo só devolve "Computer": sem leitura, mas com motivo para a tela
     #[test]
     fn sensor_computer_do_windows_fica_sem_leitura_com_motivo() {
-        let m = ler(&mut cpu_falsa(), &mut [SensorFalso::new("Computer", 40.0)]);
+        let m = ler_sem_alternativa(&mut cpu_falsa(), &mut [SensorFalso::new("Computer", 40.0)]);
 
         assert_eq!(m.temperatura_c, None);
         let esperado = if cfg!(windows) { "sem_sensor_no_windows" } else { "sem_sensor" };
         assert_eq!(m.temperatura_motivo.as_deref(), Some(esperado));
-        assert_eq!(ler(&mut cpu_falsa(), &mut [SensorFalso::new("CPU die", 65.0)]).temperatura_motivo, None);
+        assert_eq!(ler_sem_alternativa(&mut cpu_falsa(), &mut [SensorFalso::new("CPU die", 65.0)]).temperatura_motivo, None);
     }
 
     #[test]
@@ -161,5 +201,70 @@ mod tests {
         for valor in [f32::NAN, f32::INFINITY] {
             assert_eq!(temperatura_de(&mut [SensorFalso::new("cpu", valor)]), None);
         }
+    }
+
+    // Reprodução do defeito do Windows do dono: o sysinfo entrega 0,0 em todos os núcleos para sempre
+    fn cpu_zerada() -> CpuFalsa {
+        CpuFalsa { nucleos: vec![(0.0, 3001); 16], fisicos: Some(8), ..Default::default() }
+    }
+
+    fn coletar_n_vezes(n: usize, wmi: Option<Result<UsoWmi, String>>) -> (MetricaCpu, Vec<bool>) {
+        let mut fonte = cpu_zerada();
+        let mut estado = EstadoCpu::default();
+        let mut pedidos = vec![];
+        let mut ultima = None;
+        for _ in 0..n {
+            let mut sensores: Vec<SensorFalso> = vec![];
+            ultima = Some(ler(&mut fonte, &mut sensores, &mut estado, true, |pedir| {
+                pedidos.push(pedir);
+                if pedir { wmi.clone() } else { None }
+            }));
+        }
+        (ultima.unwrap(), pedidos)
+    }
+
+    #[test]
+    fn zero_por_dez_amostras_so_pede_o_wmi_na_decima() {
+        let (m, pedidos) = coletar_n_vezes(9, None);
+        assert_eq!(m.uso_total, Some(0.0));
+        assert_eq!(m.uso_fonte, "sysinfo");
+        assert!(pedidos.iter().all(|p| !p));
+
+        let (m, pedidos) = coletar_n_vezes(10, None);
+        assert_eq!((m.uso_total, m.uso_fonte.as_str(), m.uso_motivo.as_deref()), (None, "wmi", Some("aguardando_leitura")));
+        assert_eq!(pedidos.iter().filter(|p| **p).count(), 1);
+    }
+
+    #[test]
+    fn com_a_leitura_do_wmi_publica_o_uso_e_a_origem() {
+        let wmi = UsoWmi { total: 9.0, nucleos: vec![8.0; 16] };
+        let (m, _) = coletar_n_vezes(10, Some(Ok(wmi)));
+        assert_eq!((m.uso_total, m.uso_fonte.as_str(), m.uso_motivo), (Some(9.0), "wmi", None));
+        assert_eq!(m.uso_por_nucleo, vec![8.0; 16]);
+        assert_eq!(m.num_nucleos_logicos, 16);
+        assert_eq!(m.frequencia_mhz, 3001);
+    }
+
+    #[test]
+    fn se_o_wmi_tambem_falha_fica_indisponivel_com_detalhe_e_nunca_zero() {
+        let (m, _) = coletar_n_vezes(12, Some(Err("consulta Processor: HRESULT Call failed with: 0x80041010".into())));
+        assert_eq!(m.uso_total, None);
+        assert!(m.uso_por_nucleo.is_empty());
+        assert_eq!(m.uso_motivo.as_deref(), Some("contador_cpu_indisponivel"));
+        assert_eq!(m.uso_detalhe_tecnico.as_deref(), Some("consulta Processor: HRESULT Call failed with: 0x80041010"));
+    }
+
+    #[test]
+    fn fora_do_windows_zero_continua_sendo_a_leitura_do_sistema() {
+        let mut fonte = cpu_zerada();
+        let mut estado = EstadoCpu::default();
+        let mut m = None;
+        for _ in 0..30 {
+            m = Some(ler(&mut fonte, Vec::<SensorFalso>::new().iter_mut(), &mut estado, false, |pedir| {
+                assert!(!pedir, "fora do Windows nunca consulta o WMI");
+                None
+            }));
+        }
+        assert_eq!(m.unwrap().uso_total, Some(0.0));
     }
 }

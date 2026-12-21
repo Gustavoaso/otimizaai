@@ -4,7 +4,6 @@
 use super::cpu::{self, MetricaCpu};
 use super::disco::{EstadoDisco, MetricaDisco};
 use super::gpu::{self, MetricaGpu};
-use super::gpu_uso::LeitorUso;
 use super::ram::{self, MetricaRam};
 use super::rede::{EstadoRede, MetricaRede};
 use sysinfo::{Components, System};
@@ -23,7 +22,7 @@ pub struct Coletor {
     components: Components,
     rede: EstadoRede,
     disco: EstadoDisco,
-    uso_gpu: LeitorUso,
+    cpu: cpu::EstadoCpu,
 }
 
 impl Coletor {
@@ -33,15 +32,15 @@ impl Coletor {
             components: Components::new_with_refreshed_list(),
             rede: EstadoRede::new(),
             disco: EstadoDisco::default(),
-            uso_gpu: LeitorUso::default(),
+            cpu: cpu::EstadoCpu::default(),
         }
     }
 
     /// Lê o hardware agora
     pub fn ler(&mut self) -> Leituras {
         Leituras {
-            cpu: cpu::coletar(&mut self.sys, &mut self.components),
-            gpu: gpu::coletar(&mut self.components, &mut self.uso_gpu),
+            cpu: cpu::coletar(&mut self.sys, &mut self.components, &mut self.cpu),
+            gpu: gpu::coletar(&mut self.components),
             ram: ram::coletar(&mut self.sys),
             discos: self.disco.coletar(),
             redes: self.rede.coletar(),

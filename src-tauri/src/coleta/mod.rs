@@ -1,5 +1,6 @@
 pub mod coletor;
 pub mod cpu;
+pub mod cpu_alternativa;
 pub mod disco;
 pub mod gpu;
 pub mod gpu_uso;
@@ -7,4 +8,6 @@ pub mod gpu_uso;
 pub(crate) mod gpu_macos;
 pub mod ram;
 pub mod rede;
+pub mod registro;
 mod sensor;
+pub mod wmi_leitor;

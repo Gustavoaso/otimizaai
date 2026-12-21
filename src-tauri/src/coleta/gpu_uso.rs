@@ -1,15 +1,15 @@
 //! Uso da GPU no Windows pelo contador `GPUEngine` (o mesmo do Gerenciador de Tarefas), via WMI.
-//! A agregação das linhas é pura e testada em qualquer sistema; só `ler_sistema` toca o Windows.
+//! A consulta roda na thread de `wmi_leitor`; aqui ficam a agregação das linhas (pura e testada em
+//! qualquer sistema) e a leitura do último resultado.
 
+#[cfg(windows)]
+use super::wmi_leitor;
 use std::collections::HashMap;
-use std::time::{Duration, Instant};
 
 pub const CONTADOR_INDISPONIVEL: &str = "contador_indisponivel";
 pub const SEM_DADOS: &str = "sem_dados";
 pub const SEM_LEITURA_NO_SISTEMA: &str = "sem_leitura_neste_sistema";
-
-/// PREMISSA: a consulta WMI custa mais que a coleta de 1 s (RN11); 2,5 s com cache é o limite provisório
-const INTERVALO_CONSULTA: Duration = Duration::from_millis(2500);
+pub const AGUARDANDO_LEITURA: &str = "aguardando_leitura";
 
 /// Uma linha do contador: `Name` (ex. "pid_4321_luid_0x00000000_0x0000A1B2_phys_0_eng_3_engtype_3D")
 /// e `UtilizationPercentage`
@@ -19,25 +19,32 @@ pub struct LinhaEngine {
     pub utilizacao: u64,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct LeituraUso {
     pub uso_pct: Option<f32>,
     pub motivo: Option<&'static str>,
+    /// Texto técnico do erro do sistema (HRESULT, mensagem), para a tela e o log
+    pub detalhe: Option<String>,
 }
 
-/// (adaptador, tipo do engine) a partir do `Name`; `None` se o nome não tem o formato esperado
-fn separar_nome(nome: &str) -> Option<(&str, &str)> {
+/// (adaptador, número do engine, tipo do engine em minúsculo) a partir do `Name`; `None` se o nome
+/// não tem o formato esperado. O Windows grava o tipo ora como "3D", ora como "3d"
+fn separar_nome(nome: &str) -> Option<(String, String, String)> {
     let inicio = nome.find("luid_")?;
     let fim = nome.find("_eng_")?;
-    let tipo = &nome[nome.find("engtype_")? + "engtype_".len()..];
-    (fim > inicio && !tipo.is_empty()).then(|| (&nome[inicio..fim], tipo))
+    let pos_tipo = nome.find("_engtype_")?;
+    let tipo = &nome[pos_tipo + "_engtype_".len()..];
+    let engine = nome.get(fim + "_eng_".len()..pos_tipo)?;
+    (fim > inicio && !tipo.is_empty() && !engine.is_empty())
+        .then(|| (nome[inicio..fim].to_lowercase(), engine.to_string(), tipo.to_lowercase()))
 }
 
-/// Como o Gerenciador de Tarefas: soma os processos por adaptador e tipo de engine (3D, Copy,
-/// VideoDecode...) e vale o tipo mais ocupado. Com mais de um adaptador vale o mais ocupado
-/// (PREMISSA: o app mostra uma GPU só e o contador não diz qual é a principal). Limitado a 100
+/// Como o Gerenciador de Tarefas: soma os processos de cada engine (adaptador + número + tipo) e
+/// vale o engine mais ocupado, no máximo 100. Engines diferentes (`eng_0`, `eng_1`) nunca se somam:
+/// são unidades de hardware distintas. Com mais de um adaptador vale o mais ocupado
+/// (PREMISSA: o app mostra uma GPU só e o contador não diz qual é a principal)
 pub fn agregar(linhas: &[LinhaEngine]) -> Option<f32> {
-    let mut somas: HashMap<(&str, &str), u64> = HashMap::new();
+    let mut somas: HashMap<(String, String, String), u64> = HashMap::new();
     for l in linhas {
         if let Some(chave) = separar_nome(&l.nome) {
             *somas.entry(chave).or_default() += l.utilizacao;
@@ -46,65 +53,34 @@ pub fn agregar(linhas: &[LinhaEngine]) -> Option<f32> {
     somas.into_values().max().map(|m| m.min(100) as f32)
 }
 
+/// Linhas cruas do WMI (`Name`, `UtilizationPercentage`) → linhas válidas. Valor nulo não é zero:
+/// a linha é descartada, assim como a que veio sem nome
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn linhas_validas(cruas: Vec<(Option<String>, Option<u64>)>) -> Vec<LinhaEngine> {
+    cruas.into_iter().filter_map(|(nome, utilizacao)| Some(LinhaEngine { nome: nome?, utilizacao: utilizacao? })).collect()
+}
+
 pub fn interpretar(lida: Result<Vec<LinhaEngine>, String>) -> LeituraUso {
     match lida {
-        Err(_) => LeituraUso { uso_pct: None, motivo: Some(CONTADOR_INDISPONIVEL) },
+        Err(erro) => LeituraUso { uso_pct: None, motivo: Some(CONTADOR_INDISPONIVEL), detalhe: Some(erro) },
         Ok(linhas) => match agregar(&linhas) {
-            Some(uso) => LeituraUso { uso_pct: Some(uso), motivo: None },
-            None => LeituraUso { uso_pct: None, motivo: Some(SEM_DADOS) },
+            Some(uso) => LeituraUso { uso_pct: Some(uso), motivo: None, detalhe: None },
+            None => LeituraUso { uso_pct: None, motivo: Some(SEM_DADOS), detalhe: None },
         },
     }
 }
 
+/// Último resultado da thread WMI; nos primeiros instantes ela ainda não respondeu
 #[cfg(windows)]
-fn ler_sistema() -> LeituraUso {
-    use serde::Deserialize;
-    #[derive(Deserialize)]
-    #[serde(rename_all = "PascalCase")]
-    struct Engine {
-        name: Option<String>,
-        utilization_percentage: Option<u64>,
-    }
-    let lida: Result<Vec<Engine>, String> = wmi::WMIConnection::new()
-        .and_then(|con| {
-            con.raw_query(
-                "SELECT Name, UtilizationPercentage FROM Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine",
-            )
-        })
-        .map_err(|e| e.to_string());
-    interpretar(lida.map(|v| {
-        v.into_iter()
-            .filter_map(|e| Some(LinhaEngine { nome: e.name?, utilizacao: e.utilization_percentage.unwrap_or(0) }))
-            .collect()
-    }))
+pub fn ler() -> LeituraUso {
+    wmi_leitor::iniciar();
+    wmi_leitor::gpu().unwrap_or(LeituraUso { uso_pct: None, motivo: Some(AGUARDANDO_LEITURA), detalhe: None })
 }
 
 #[cfg(not(windows))]
-fn ler_sistema() -> LeituraUso {
-    LeituraUso { uso_pct: None, motivo: Some(SEM_LEITURA_NO_SISTEMA) }
-}
-
-/// Guarda a última leitura para consultar o sistema só a cada `INTERVALO_CONSULTA`
-#[derive(Default)]
-pub struct LeitorUso {
-    ultima: Option<(Instant, LeituraUso)>,
-}
-
-impl LeitorUso {
-    pub fn ler(&mut self) -> LeituraUso {
-        self.ler_em(Instant::now(), ler_sistema)
-    }
-
-    fn ler_em(&mut self, agora: Instant, consultar: impl FnOnce() -> LeituraUso) -> LeituraUso {
-        if let Some((quando, leitura)) = self.ultima {
-            if agora.saturating_duration_since(quando) < INTERVALO_CONSULTA {
-                return leitura;
-            }
-        }
-        let leitura = consultar();
-        self.ultima = Some((agora, leitura));
-        leitura
-    }
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub fn ler() -> LeituraUso {
+    LeituraUso { uso_pct: None, motivo: Some(SEM_LEITURA_NO_SISTEMA), detalhe: None }
 }
 
 #[cfg(test)]
@@ -123,21 +99,37 @@ mod tests {
     }
 
     #[test]
-    fn soma_os_processos_e_vale_o_tipo_de_engine_mais_ocupado() {
+    fn soma_os_processos_do_mesmo_engine_e_vale_o_engine_mais_ocupado() {
         let linhas = [
             linha(&nome(100, A, 0, "3D"), 30),
             linha(&nome(200, A, 0, "3D"), 25),
             linha(&nome(200, A, 5, "Copy"), 10),
             linha(&nome(300, A, 3, "VideoDecode"), 40),
         ];
-        // 3D = 55 vence VideoDecode = 40 e Copy = 10; os tipos não se somam entre si
+        // engine 3D (eng_0) = 55 vence VideoDecode = 40 e Copy = 10
         assert_eq!(agregar(&linhas), Some(55.0));
     }
 
     #[test]
-    fn engines_do_mesmo_tipo_somam_mesmo_com_numeros_de_engine_diferentes() {
+    fn engines_do_mesmo_tipo_com_numeros_diferentes_nao_se_somam() {
         let linhas = [linha(&nome(1, A, 0, "3D"), 20), linha(&nome(1, A, 1, "3D"), 15)];
-        assert_eq!(agregar(&linhas), Some(35.0));
+        // eng_0 = 20 e eng_1 = 15 são unidades distintas: vale 20, não 35
+        assert_eq!(agregar(&linhas), Some(20.0));
+        let com_processos = [
+            linha(&nome(1, A, 0, "3D"), 20),
+            linha(&nome(2, A, 0, "3D"), 5),
+            linha(&nome(1, A, 1, "3D"), 22),
+        ];
+        assert_eq!(agregar(&com_processos), Some(25.0));
+    }
+
+    #[test]
+    fn tipo_em_maiusculo_e_minusculo_e_o_mesmo_engine() {
+        // Instâncias reais de um Windows pt-BR vêm com "engtype_3d"
+        let linhas = [linha(&nome(1, A, 0, "3D"), 30), linha(&nome(2, A, 0, "3d"), 20)];
+        assert_eq!(agregar(&linhas), Some(50.0));
+        let real = "pid_10128_luid_0x00000000_0x0000e2e8_phys_0_eng_0_engtype_3d";
+        assert_eq!(agregar(&[linha(real, 7)]), Some(7.0));
     }
 
     #[test]
@@ -160,34 +152,37 @@ mod tests {
     }
 
     #[test]
+    fn utilizacao_nula_descarta_a_linha_em_vez_de_virar_zero() {
+        let validas = linhas_validas(vec![
+            (Some(nome(1, A, 0, "3D")), None),
+            (Some(nome(2, A, 0, "3D")), Some(12)),
+            (None, Some(50)),
+        ]);
+        assert_eq!(validas, vec![linha(&nome(2, A, 0, "3D"), 12)]);
+        // só linhas nulas: sem dados, nunca 0%
+        assert_eq!(agregar(&linhas_validas(vec![(Some(nome(1, A, 0, "3D")), None)])), None);
+    }
+
+    #[test]
     fn gpu_parada_e_zero_e_nao_ausente() {
         assert_eq!(agregar(&[linha(&nome(1, A, 0, "3D"), 0)]), Some(0.0));
     }
 
     #[test]
-    fn interpretar_da_o_motivo_quando_nao_ha_leitura() {
-        assert_eq!(interpretar(Err("sem acesso".into())).motivo, Some(CONTADOR_INDISPONIVEL));
+    fn interpretar_da_o_motivo_e_o_detalhe_tecnico_quando_nao_ha_leitura() {
+        let erro = interpretar(Err("consulta GPUEngine: HRESULT Call failed with: 0x80041010".into()));
+        assert_eq!((erro.uso_pct, erro.motivo), (None, Some(CONTADOR_INDISPONIVEL)));
+        assert_eq!(erro.detalhe.as_deref(), Some("consulta GPUEngine: HRESULT Call failed with: 0x80041010"));
         assert_eq!(interpretar(Ok(vec![])).motivo, Some(SEM_DADOS));
         let boa = interpretar(Ok(vec![linha(&nome(1, A, 0, "3D"), 12)]));
-        assert_eq!((boa.uso_pct, boa.motivo), (Some(12.0), None));
+        assert_eq!((boa.uso_pct, boa.motivo, boa.detalhe), (Some(12.0), None, None));
     }
 
     #[test]
-    fn consulta_o_sistema_so_depois_do_intervalo() {
-        let inicio = Instant::now();
-        let mut leitor = LeitorUso::default();
-        let mut consultas = 0;
-        let mut ler = |leitor: &mut LeitorUso, depois_ms: u64| {
-            leitor.ler_em(inicio + Duration::from_millis(depois_ms), || {
-                consultas += 1;
-                LeituraUso { uso_pct: Some(consultas as f32), motivo: None }
-            })
-        };
-
-        assert_eq!(ler(&mut leitor, 0).uso_pct, Some(1.0));
-        assert_eq!(ler(&mut leitor, 1000).uso_pct, Some(1.0));
-        assert_eq!(ler(&mut leitor, 2000).uso_pct, Some(1.0));
-        assert_eq!(ler(&mut leitor, 2500).uso_pct, Some(2.0));
-        assert_eq!(ler(&mut leitor, 3500).uso_pct, Some(2.0));
+    fn sem_windows_a_leitura_vem_com_motivo() {
+        if cfg!(not(windows)) {
+            let l = ler();
+            assert_eq!((l.uso_pct, l.motivo), (None, Some(SEM_LEITURA_NO_SISTEMA)));
+        }
     }
 }
