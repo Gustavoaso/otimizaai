@@ -1,3 +1,4 @@
+pub mod adlx_leitor;
 pub mod coletor;
 pub mod cpu;
 pub mod cpu_alternativa;

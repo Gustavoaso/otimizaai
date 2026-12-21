@@ -1,5 +1,5 @@
 // Textos dos motivos que o Rust devolve quando uma leitura não existe
-// (coleta/sensor.rs, coleta/nvml_leitor.rs e coleta/gpu_uso.rs). Motivo desconhecido ou ausente cai no texto genérico.
+// (coleta/sensor.rs, coleta/nvml_leitor.rs, coleta/adlx_leitor.rs e coleta/gpu_uso.rs). Motivo desconhecido ou ausente cai no texto genérico.
 
 export function textoSemTemperatura(componente: 'CPU' | 'GPU', motivo?: string | null): string {
   switch (motivo) {
@@ -10,7 +10,7 @@ export function textoSemTemperatura(componente: 'CPU' | 'GPU', motivo?: string |
     case 'leitura_invalida':
       return `Indisponível: o sensor da ${componente} respondeu sem um valor válido.`
     case 'sem_nvidia':
-      return 'Leitura de temperatura só em placas NVIDIA; esta placa/driver não expõe.'
+      return 'Leitura de temperatura só em placas NVIDIA e AMD; esta placa/driver não expõe.'
     case 'aguardando_leitura':
       return `Lendo a temperatura da ${componente}…`
     case 'leitura_velha':

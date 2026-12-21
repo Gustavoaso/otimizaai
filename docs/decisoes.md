@@ -470,3 +470,9 @@
 **Decisão:** (1) dependência nova `nvml-wrapper` (versão fixada, só Windows, carrega `nvml.dll` em tempo de execução; temperatura, uso e VRAM da GPU NVIDIA, sem administrador; AMD/Intel seguem "indisponível neste hardware"); (2) speed test com 4 conexões paralelas, aquecimento descartado e janela de cerca de 10 s, o que muda o teto de dados da D-061 e o aviso da RN08a (consentimento explícito a cada teste continua); (3) a função "Reabrir" da Liberar RAM é removida por inteiro (botão, chip, notas, aviso da confirmação, comando Rust, regra).
 **Descartado:** manter o botão Reabrir com só os textos removidos; LibreHardwareMonitor embutido (exige driver e administrador).
 **Afeta:** docs/regras-de-negocio.md (RN08a, Liberar RAM) · AGENTS.md (Stack) · src-tauri/Cargo.toml
+
+## D-078 · 2026-12-21 · dono · aprovada
+**Contexto:** no Windows do dono (placa AMD) os contadores PDH/WMI falham (0x80041017) e a tela da GPU mostra tudo "Indisponível".
+**Decisão:** ler a GPU AMD pela ADLX (biblioteca do driver Adrenalin, `amdadlx64.dll`) carregada em tempo de execução, igual à NVML (D-077), mas sem crate nova: `LoadLibraryExW`/`GetProcAddress` declarados à mão e as interfaces C++ (vtable) escritas como `#[repr(C)]` a partir dos headers oficiais da AMD. Módulo `coleta/adlx_leitor.rs` (RN14f, extensão AMD).
+**Descartado:** crate de bindings da ADLX (dependência nova); LibreHardwareMonitor (exige driver e administrador); ler pelo ADL antigo.
+**Afeta:** docs/regras-de-negocio.md (RN14a, RN14f) · AGENTS.md (Stack) · docs/arquitetura.md · src-tauri/src/coleta/{adlx_leitor,gpu,nvml_leitor,mod}.rs · src/hooks/motivos.ts

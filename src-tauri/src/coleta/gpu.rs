@@ -1,3 +1,4 @@
+use super::adlx_leitor;
 use super::gpu_uso;
 use super::nvml_leitor::{self, Leitura};
 use super::sensor::{self, Sensor};
@@ -33,8 +34,27 @@ pub fn coletar(components: &mut Components) -> MetricaGpu {
     let mut metrica = montar(components.iter_mut(), uso_pct, nome, uso_motivo);
     metrica.uso_detalhe_tecnico = uso_detalhe;
     // No Windows a NVML (placa NVIDIA) é a fonte primária; sem ela a leitura acima segue (RN14f)
-    aplicar_nvml(&mut metrica, nvml_leitor::ler());
+    let nvml = nvml_leitor::ler();
+    let nvml_entregou = matches!(nvml, Some(Leitura::Dados(_)));
+    aplicar_nvml(&mut metrica, nvml);
+    // Sem dados da NVML, a ADLX (placa AMD) vale como fonte; com os dois, a NVML manda (RN14f, D-078)
+    if !nvml_entregou {
+        aplicar_adlx(&mut metrica, adlx_leitor::ler());
+        if metrica.nome.is_none() {
+            metrica.nome = adlx_leitor::nome_alternativo();
+        }
+    }
     metrica
+}
+
+/// Mesma regra da NVML para a ADLX, com uma diferença: placa AMD ausente (`sem_amd`) não mexe em nada, porque
+/// o motivo da temperatura já veio da NVML. Já "aguardando" e "velha" da ADLX valem, para a tela não dizer
+/// "sem NVIDIA" a quem tem AMD e ainda está esperando a primeira leitura
+fn aplicar_adlx(metrica: &mut MetricaGpu, leitura: Option<Leitura>) {
+    match leitura {
+        Some(Leitura::Sem { motivo, .. }) if motivo == adlx_leitor::SEM_AMD => {}
+        outra => aplicar_nvml(metrica, outra),
+    }
 }
 
 /// Sobrepõe a leitura da NVML à base (WMI para o uso, sensor para a temperatura). Campo que a NVML
@@ -161,6 +181,28 @@ mod tests {
             assert_eq!(m.temperatura_motivo.as_deref(), Some(esperado));
             assert_eq!((m.uso_pct, m.temperatura_c, m.vram_total_mb, m.nome.clone()), (Some(9.0), None, None, None));
         }
+    }
+
+    #[test]
+    fn adlx_entra_como_a_nvml_e_so_o_sem_amd_nao_explica_nada() {
+        let mut m = base();
+        aplicar_adlx(&mut m, Some(Leitura::Dados(dados())));
+        assert_eq!((m.uso_pct, m.temperatura_c, m.vram_total_mb), (Some(31.0), Some(66.0), Some(12288)));
+
+        // sem placa AMD: o motivo que a NVML deixou continua
+        let mut m = base();
+        m.temperatura_motivo = Some("sem_nvidia".into());
+        aplicar_adlx(&mut m, Some(Leitura::Sem { motivo: "sem_amd", detalhe: Some("x".into()) }));
+        assert_eq!(m.temperatura_motivo.as_deref(), Some("sem_nvidia"));
+
+        // AMD ainda lendo pela primeira vez: a tela diz que está lendo, não "sem NVIDIA"
+        aplicar_adlx(&mut m, Some(Leitura::Sem { motivo: "aguardando_leitura", detalhe: None }));
+        assert_eq!(m.temperatura_motivo.as_deref(), Some("aguardando_leitura"));
+
+        // fora do Windows (None) nada muda
+        let antes = m.temperatura_motivo.clone();
+        aplicar_adlx(&mut m, None);
+        assert_eq!(m.temperatura_motivo, antes);
     }
 
     #[test]

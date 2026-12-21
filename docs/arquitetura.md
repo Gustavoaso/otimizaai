@@ -15,7 +15,7 @@ src/                 UI
   hooks/             useMetrica{Cpu,Gpu,Ram,Disco,Rede}, ProvedorMetricas, leitura (carregando/indisponível), useHistorico, useSerieHistorica, useHealthScore, diagnostico (regras puras de achados, RN28) + diagnostico-limiares (premissas) + useDiagnostico
   tokens/theme.ts    tokens visuais (ver visual.md)
 src-tauri/src/
-  coleta/            cpu, gpu, ram, disco, rede (uma coleta por módulo); coletor = leitor único e última amostra; gpu_macos = leitura pelo IOKit; nvml_leitor = GPU NVIDIA no Windows (RN14f; thread própria, cache de 10 s, mapeamento puro)
+  coleta/            cpu, gpu, ram, disco, rede (uma coleta por módulo); coletor = leitor único e última amostra; gpu_macos = leitura pelo IOKit; nvml_leitor = GPU NVIDIA no Windows (RN14f; thread própria, cache de 10 s, mapeamento puro); adlx_leitor = GPU AMD no Windows pela ADLX (RN14f, D-078; mesma forma)
   historico/         db.rs = SQLite; gravacao.rs = tarefa de coleta, gravação e purga
   health.rs          cálculo do Health Score
   jogos/             Vai rodar? (RN26): niveis (tabela CPU/GPU), catalogo (jogos), comparar (semáforo, puro), hardware (leitura: sysinfo, WMI no Windows), comandos
@@ -51,6 +51,7 @@ src-tauri/tests/fixtures/    dados fictícios (1440 pontos, 1/min, 24 h)
 ## Limitações atuais
 
 - GPU no Windows (D-077): `nvml_leitor` lê temperatura, uso, VRAM e nome pela NVML (`nvml-wrapper`, `nvml.dll` carregada em tempo de execução, só placa NVIDIA, sem administrador) numa thread própria; `gpu::coletar` só lê o último resultado guardado e o aplica sobre a leitura base (WMI para o uso, RN14b). Sem NVIDIA, a temperatura fica `None` com motivo `sem_nvidia`.
+- GPU AMD no Windows (D-078): `adlx_leitor` carrega `amdadlx64.dll` por `LoadLibraryExW`, abre uma sessão ADLX numa thread própria (como o `nvml_leitor`) e lê nome, uso, temperatura e VRAM; `gpu::coletar` só a usa quando a NVML não entregou dados. O FFI (vtables `#[repr(C)]` copiadas dos headers da AMD) fica em `cfg(windows)`; a interpretação dos valores é pura e testada em qualquer sistema.
 - GPU: no macOS, uso e nome vêm do IOKit (`IOAccelerator`: `PerformanceStatistics."Device Utilization %"` e `model`), sem abrir processo (RN11); nos demais sistemas ficam `None`. VRAM e clocks ficam `None` (memória unificada não é VRAM).
 - S.M.A.R.T. é derivado do % de uso (Crit ≥ 95, Warn ≥ 80). Real na Fase 4, como a GPU fora do macOS.
 - Temperatura via `sysinfo::Components`, melhor esforço; ausente vira "Indisponível" no Dashboard, no rodapé e nas telas de detalhe.

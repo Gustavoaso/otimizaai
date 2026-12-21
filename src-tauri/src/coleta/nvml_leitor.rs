@@ -15,7 +15,7 @@ use std::time::Instant;
 pub const SEM_NVIDIA: &str = "sem_nvidia";
 
 /// PREMISSA: acima disto o valor do sensor não é temperatura de chip, é leitura quebrada
-const TEMPERATURA_MAXIMA_C: u32 = 150;
+pub(super) const TEMPERATURA_MAXIMA_C: u32 = 150;
 /// PREMISSA: 1 MB = 1 MiB, a mesma conta da VRAM do registro (RN14c)
 const BYTES_POR_MB: u64 = 1024 * 1024;
 
@@ -58,7 +58,7 @@ pub fn ler() -> Option<Leitura> {
 /// Leitura guardada (se houver) → o que a coleta usa: sem nada guardado ainda é "aguardando";
 /// passou da validade vira "velha", nunca o último valor como se fosse o atual (RN15)
 #[cfg_attr(not(windows), allow(dead_code))]
-fn resolver(guardada: Option<Result<Leitura, u64>>) -> Leitura {
+pub(super) fn resolver(guardada: Option<Result<Leitura, u64>>) -> Leitura {
     match guardada {
         None => Leitura::Sem { motivo: AGUARDANDO_LEITURA, detalhe: None },
         Some(Err(segundos)) => Leitura::Sem {

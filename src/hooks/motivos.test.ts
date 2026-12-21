@@ -10,7 +10,7 @@ describe('textos de leitura ausente', () => {
 
   it('GPU sem NVIDIA tem o texto combinado, sem repetir "Indisponível"', () => {
     expect(textoSemTemperatura('GPU', 'sem_nvidia')).toBe(
-      'Leitura de temperatura só em placas NVIDIA; esta placa/driver não expõe.',
+      'Leitura de temperatura só em placas NVIDIA e AMD; esta placa/driver não expõe.',
     )
   })
 
