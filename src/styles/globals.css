@@ -1,86 +1,194 @@
-@import url('https://fonts.googleapis.com/css2?family=Anton&family=Sora:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
-
-:root {
-  /* Cores da área de conteúdo: escuro (padrão). Espelham tokens/theme.ts */
-  --bg: #050505;
-  --surface: #151515;
-  --surface-hover: #1D1D1D;
-  --border: #262626;
-  --divider: #2C2C2C;
-  --track: #2E2E2E;
-  --control-border: #3A3A3A;
-  --text-primary: #FFFFFF;
-  --text-secondary: #A1A1AA;
-  --ok: #4CAF50;
-  --warn: #FF9800;
-  --crit: #F44336;
-  --info: #2196F3;
-
-  /* Iguais nos dois temas: acento, sidebar e card do Health Score (escuros fixos) */
-  --accent: #C6F432;
-  --on-accent: #05080F;
-  --side-bg: #080C18;
-  --side-border: #1C2234;
-  --side-hover: #141B2E;
-  --side-text: #E6E9F2;
-  --side-text-secondary: #8A92A6;
-  --hero-bg: #080C18;
-  --hero-border: #1C2234;
-  --hero-track: #2A3148;
-  --hero-text: #FFFFFF;
-  --hero-text-secondary: #B4BBCC;
-  --hero-warn: #F4A432;
-  --hero-crit: #F44336;
-
-  /* Apoio de estado e acento (Explorar disco). Não são tema-hex: tokens/theme.ts não os espelha.
-     --accent-text é o lima só onde o fundo é escuro; no claro vira tinta (ver tema claro) */
-  --accent-text: var(--accent);
-  --accent-soft: rgba(198, 244, 50, 0.07);
-  --ok-bg: rgba(76, 175, 80, 0.14);
-  --warn-bg: rgba(255, 152, 0, 0.14);
-  --crit-bg: rgba(244, 67, 54, 0.14);
-  --info-bg: rgba(33, 150, 243, 0.14);
-
-  /* Tipografia */
-  --font-display: 'Anton', Impact, sans-serif;
-  --font-body: 'Sora', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
-
-  /* Espaçamento */
-  --card-radius: 12px;
-  --card-padding: 16px;
-  --card-gap: 12px;
-  --sidebar-width: 220px;
-  --sidebar-collapsed: 56px;
-  --footer-height: 48px;
+/* Fontes empacotadas no app, sem CDN (D-074). Licença OFL em assets/fonts/LICENCA-OFL.txt */
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/ibm-plex-sans-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../assets/fonts/ibm-plex-sans-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../assets/fonts/ibm-plex-sans-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/ibm-plex-mono-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../assets/fonts/ibm-plex-mono-latin-500-normal.woff2') format('woff2');
 }
 
-/* Tema claro (RN19): só a área de conteúdo troca. O lima nunca vira texto aqui (1,28:1) */
+/* Camada 1: primitivos. Espelham tokens/theme.ts */
+:root {
+  --p-gr-950: #0E0F11;
+  --p-gr-900: #16171A;
+  --p-gr-850: #1D1F23;
+  --p-gr-750: #2A2D32;
+  --p-gr-600: #6B707A;
+  --p-gr-50: #F1F2F4;
+  --p-gr-300: #A3A8B1;
+  --p-gr-400: #8D929B;
+  --p-gr-200: #D9DCE1;
+  --p-gr-off: #2F3238;
+  --p-amber-400: #FFB224;
+  --p-amber-950: #3A2A08;
+  --p-red-400: #FF6459;
+  --p-red-950: #42191A;
+  --p-pa-100: #EDEEF0;
+  --p-pa-50: #FFFFFF;
+  --p-pa-75: #F3F4F6;
+  --p-pa-300: #D2D5DB;
+  --p-pa-400: #7C818B;
+  --p-pa-900: #0F1114;
+  --p-pa-600: #464B55;
+  --p-pa-500: #565C67;
+  --p-pa-ink: #1B1E23;
+  --p-pa-off: #DCDFE4;
+  --p-amber-700: #8F5400;
+  --p-amber-100: #F8E7C6;
+  --p-red-700: #B3261E;
+  --p-red-100: #F8DAD7;
+}
+
+/* Camada 2: papéis semânticos, tema escuro (padrão) */
+:root {
+  --c-bg: var(--p-gr-950);
+  --c-side: var(--p-gr-950);
+  --c-surface: var(--p-gr-900);
+  --c-surface2: var(--p-gr-850);
+  --c-line: var(--p-gr-750);
+  --c-off: var(--p-gr-off);
+  --c-ctl: var(--p-gr-600);
+  --c-text: var(--p-gr-50);
+  --c-text2: var(--p-gr-300);
+  --c-text3: var(--p-gr-400);
+  --c-btn: var(--p-gr-50);
+  --c-onbtn: var(--p-gr-950);
+  --c-lv0: var(--p-gr-200);
+  --c-warn: var(--p-amber-400);
+  --c-warnbg: var(--p-amber-950);
+  --c-crit: var(--p-red-400);
+  --c-critbg: var(--p-red-950);
+  --g0: 0.32;
+}
+
+/* Tema claro (RN19): só troca o que os papéis apontam */
 :root[data-tema='claro'] {
-  --bg: #E9ECF2;
-  --surface: #FFFFFF;
-  --surface-hover: #F1F3F8;
-  --border: #D3D8E3;
-  --divider: #E7EAF1;
-  --track: #DDE1EA;
-  --control-border: #7A8397;
-  --text-primary: #05080F;
-  --text-secondary: #4B5263;
-  --ok: #1B7A31;
-  --warn: #9A5200;
-  --crit: #C2271D;
-  --info: #1565C0;
-  --accent-text: #05080F;
-  --accent-soft: rgba(5, 8, 15, 0.04);
-  --ok-bg: rgba(27, 122, 49, 0.1);
-  --warn-bg: rgba(154, 82, 0, 0.1);
-  --crit-bg: rgba(194, 39, 29, 0.09);
-  --info-bg: rgba(21, 101, 192, 0.09);
+  --c-bg: var(--p-pa-100);
+  --c-side: var(--p-pa-100);
+  --c-surface: var(--p-pa-50);
+  --c-surface2: var(--p-pa-75);
+  --c-line: var(--p-pa-300);
+  --c-off: var(--p-pa-off);
+  --c-ctl: var(--p-pa-400);
+  --c-text: var(--p-pa-900);
+  --c-text2: var(--p-pa-600);
+  --c-text3: var(--p-pa-500);
+  --c-btn: var(--p-pa-900);
+  --c-onbtn: var(--p-pa-50);
+  --c-lv0: var(--p-pa-ink);
+  --c-warn: var(--p-amber-700);
+  --c-warnbg: var(--p-amber-100);
+  --c-crit: var(--p-red-700);
+  --c-critbg: var(--p-red-100);
+  --g0: 0.22;
   color-scheme: light;
 }
 
 :root[data-tema='escuro'] {
   color-scheme: dark;
+}
+
+/* Camada 3: componente e medidas */
+:root {
+  --card-bg: var(--c-surface);
+  --card-bd: var(--c-line);
+  --card-r: var(--r-lg);
+  --card-p: var(--sp-4);
+  --btn-bg: var(--c-btn);
+  --btn-fg: var(--c-onbtn);
+  --chip-r: var(--r-sm);
+
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+
+  --font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+
+  --card-radius: var(--r-lg);
+  --card-padding: var(--sp-4);
+  --card-gap: var(--sp-3);
+  --sidebar-width: 216px;
+  --sidebar-collapsed: 58px;
+  --footer-height: 48px;
+}
+
+/* Aliases dos nomes antigos usados pelos CSS Modules das telas (migram nas etapas seguintes).
+   Estado normal é neutro: ok e info não têm cor própria; só warn e crit são coloridos. */
+:root {
+  --bg: var(--c-bg);
+  --surface: var(--c-surface);
+  --surface-hover: var(--c-surface2);
+  --border: var(--c-line);
+  --divider: var(--c-line);
+  --track: var(--c-off);
+  --control-border: var(--c-ctl);
+  --text-primary: var(--c-text);
+  --text-secondary: var(--c-text2);
+  --ok: var(--c-text2);
+  --info: var(--c-text2);
+  --warn: var(--c-warn);
+  --crit: var(--c-crit);
+  --ok-bg: var(--c-surface2);
+  --info-bg: var(--c-surface2);
+  --warn-bg: var(--c-warnbg);
+  --crit-bg: var(--c-critbg);
+
+  /* O antigo acento lima vira o botão primário monocromático */
+  --accent: var(--c-btn);
+  --on-accent: var(--c-onbtn);
+  --accent-text: var(--c-text);
+  --accent-soft: color-mix(in srgb, var(--c-text) 6%, transparent);
+
+  /* Sidebar e card do Health Score agora seguem o tema */
+  --side-bg: var(--c-side);
+  --side-border: var(--c-line);
+  --side-hover: var(--c-surface2);
+  --side-text: var(--c-text);
+  --side-text-secondary: var(--c-text2);
+  --hero-bg: var(--c-surface);
+  --hero-border: var(--c-line);
+  --hero-track: var(--c-off);
+  --hero-text: var(--c-text);
+  --hero-text-secondary: var(--c-text2);
+  --hero-warn: var(--c-warn);
+  --hero-crit: var(--c-crit);
+
+  /* Sem fonte de exibição: os títulos usam a Plex Sans */
+  --font-display: var(--font-body);
 }
 
 *,
