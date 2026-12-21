@@ -38,6 +38,9 @@ fn score_temp(temp: Option<f32>) -> u32 {
 }
 
 pub fn calcular(entrada: &EntradaHealth) -> ResultadoHealth {
+    // Componente sem nenhuma leitura não entra na média (RN04): os pesos dos demais são renormalizados
+    let cpu_lida = entrada.cpu_uso.is_some() || entrada.cpu_temp.is_some();
+    let gpu_lida = entrada.gpu_uso.is_some();
     let cpu_score = entrada.cpu_uso.map(score_uso).unwrap_or(100).min(score_temp(entrada.cpu_temp));
     let gpu_score = entrada.gpu_uso.map(score_uso).unwrap_or(100);
     let ram_score = score_uso(entrada.ram_uso);
@@ -45,9 +48,11 @@ pub fn calcular(entrada: &EntradaHealth) -> ResultadoHealth {
         let s = if entrada.disco_uso > 95.0 { 0 } else if entrada.disco_uso > 80.0 { 50 } else { 100 };
         s
     };
-    // RN04: pesos 30/20/25/15 divididos por 0,90 (a rede fica fora da nota)
-    let soma = cpu_score * 30 + gpu_score * 20 + ram_score * 25 + disco_score * 15;
-    let score = (soma as f32 / 90.0).round() as u32;
+    // RN04: pesos 30/20/25/15 divididos pela soma dos pesos com leitura (90 com todos; a rede fica fora)
+    let (peso_cpu, peso_gpu) = (if cpu_lida { 30 } else { 0 }, if gpu_lida { 20 } else { 0 });
+    let soma = cpu_score * peso_cpu + gpu_score * peso_gpu + ram_score * 25 + disco_score * 15;
+    let pesos = peso_cpu + peso_gpu + 25 + 15;
+    let score = (soma as f32 / pesos as f32).round() as u32;
 
     let status = if score >= 80 { StatusHealth::Ok }
         else if score >= 50 { StatusHealth::Warn }
@@ -110,6 +115,22 @@ mod tests {
             e.ram_uso = 95.0;
             e.disco_uso = 96.0;
         }), 0);
+    }
+
+    #[test]
+    fn componente_sem_leitura_sai_da_media_e_os_pesos_se_renormalizam() {
+        let mut e = entrada_ok();
+        e.ram_uso = 95.0; // RAM zera: 25 dos 90
+        e.cpu_uso = None;
+        e.cpu_temp = None;
+        // sem CPU: pesos 20+25+15 = 60; RAM crítica tira 25/60 = 41,7 pontos
+        assert_eq!(calcular(&e).score, 58);
+        e.gpu_uso = None;
+        // sem CPU e GPU: 25+15 = 40; RAM crítica tira 25/40
+        assert_eq!(calcular(&e).score, 38);
+        // só a temperatura da CPU basta para a CPU contar
+        e.cpu_temp = Some(90.0);
+        assert_eq!(calcular(&e).cpu_score, 0);
     }
 
     #[test]

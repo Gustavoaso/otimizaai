@@ -9,6 +9,8 @@ use std::collections::HashMap;
 pub const CONTADOR_INDISPONIVEL: &str = "contador_indisponivel";
 pub const SEM_DADOS: &str = "sem_dados";
 pub const SEM_LEITURA_NO_SISTEMA: &str = "sem_leitura_neste_sistema";
+/// A thread WMI parou de atualizar (travou ou morreu): a última leitura não vale mais
+pub const LEITURA_VELHA: &str = "leitura_velha";
 pub const AGUARDANDO_LEITURA: &str = "aguardando_leitura";
 
 /// Uma linha do contador: `Name` (ex. "pid_4321_luid_0x00000000_0x0000A1B2_phys_0_eng_3_engtype_3D")

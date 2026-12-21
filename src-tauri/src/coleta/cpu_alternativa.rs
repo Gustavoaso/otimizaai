@@ -43,6 +43,8 @@ pub struct UsoWmi {
 /// Linhas (`Name`, `PercentProcessorTime`) → uso. Os nomes são "0", "1"... e "_Total". Linha sem
 /// valor é descartada (não vira 0). Sem nenhum núcleo, ou com buraco na numeração, é erro
 pub fn interpretar(linhas: &[(String, Option<u64>)]) -> Result<UsoWmi, String> {
+    // PREMISSA: até 64 processadores lógicos; acima disso o Windows usa grupos e os nomes viram "0,1" etc.,
+    // que caem no erro de numeração incompleta (indisponível, nunca valor inventado)
     let mut total = None;
     let mut por_indice: Vec<(usize, f32)> = Vec::new();
     for (nome, valor) in linhas {

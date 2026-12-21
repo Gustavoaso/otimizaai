@@ -80,6 +80,13 @@ describe('Dashboard: só mostra o que foi lido', () => {
     vi.clearAllMocks()
   })
 
+  it('CPU sem uso e sem temperatura fica sem leitura, nunca com o selo "Normal"', async () => {
+    const cpu = { ...(RESPOSTAS['get_metricas_cpu'] as object), uso_total: null, uso_por_nucleo: [], temperatura_c: null }
+    await abrir({ get_metricas_cpu: cpu })
+    expect(card('CPU')).toHaveTextContent('Indisponível')
+    expect(card('CPU')).not.toHaveTextContent('Normal')
+  })
+
   it('antes da primeira leitura diz "carregando", sem número nem curva', () => {
     invokeMock.mockImplementation(() => new Promise(() => {}))
     render(

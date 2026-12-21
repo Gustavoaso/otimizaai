@@ -140,7 +140,9 @@ export function Dashboard() {
     : []
   const cpuStatus: StatusMetrica = !metricaCpu
     ? 'sem-leitura'
-    : (['crit', 'warn'] as const).find((nivel) => niveisCpu.includes(nivel)) ?? 'ok'
+    : (['crit', 'warn'] as const).find((nivel) => niveisCpu.includes(nivel)) ??
+      // Sem uso e sem temperatura não há estado a mostrar: nunca "Normal" por falta de dado (RN13)
+      (niveisCpu.some((nivel) => nivel !== null) ? 'ok' : 'sem-leitura')
 
   // GPU não tem limiar de uso: o estado vem da temperatura, se houver
   const gpuStatus: StatusMetrica =

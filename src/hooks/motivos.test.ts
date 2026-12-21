@@ -18,9 +18,9 @@ describe('textos de leitura ausente', () => {
   it('cada motivo do Rust tem texto próprio', () => {
     const textos = new Set([
       ...['sem_sensor_no_windows', 'sem_sensor', 'leitura_invalida'].map(m => textoSemTemperatura('CPU', m)),
-      ...['contador_indisponivel', 'sem_dados', 'sem_leitura_neste_sistema', 'aguardando_leitura'].map(textoSemUsoGpu),
+      ...['contador_indisponivel', 'sem_dados', 'sem_leitura_neste_sistema', 'aguardando_leitura', 'leitura_velha'].map(textoSemUsoGpu),
     ])
-    expect(textos.size).toBe(7)
+    expect(textos.size).toBe(8)
   })
 
   it('CPU: cada motivo tem texto e o desconhecido cai no genérico', () => {

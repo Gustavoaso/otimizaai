@@ -31,6 +31,8 @@ export function textoSemUsoGpu(motivo?: string | null): string {
       return 'Indisponível: o Windows não entregou o contador de uso da GPU.'
     case 'aguardando_leitura':
       return 'Lendo o contador de uso da GPU…'
+    case 'leitura_velha':
+      return 'Indisponível: o Windows parou de atualizar o contador de uso da GPU.'
     case 'sem_dados':
       return 'Indisponível: o contador de uso da GPU veio vazio; o driver pode não expô-lo.'
     case 'sem_leitura_neste_sistema':
