@@ -108,7 +108,30 @@ describe('telas de detalhe', () => {
     }
     await abrir(<DetalheGpu />, { get_metricas_gpu: gpu })
     expect(screen.getByText(/não entregou o contador de uso da GPU/)).toBeInTheDocument()
+    expect(screen.queryByText(/Detalhe técnico/)).not.toBeInTheDocument()
     expect(screen.getByText(/o Windows não expõe a temperatura da GPU/)).toBeInTheDocument()
+  })
+
+  it('CPU: sem leitura do uso mostra Indisponível com motivo e detalhe técnico, nunca 0%', async () => {
+    const cpu = {
+      ...(RESPOSTAS['get_metricas_cpu'] as object),
+      uso_total: null,
+      uso_por_nucleo: [],
+      uso_motivo: 'contador_cpu_indisponivel',
+      uso_detalhe_tecnico: 'consulta Processor: HRESULT Call failed with: 0x80041010',
+      uso_fonte: 'wmi',
+    }
+    await abrir(<DetalheCpu />, { get_metricas_cpu: cpu })
+    expect(dado('Uso total')).toBe('Uso totalIndisponível')
+    expect(screen.getAllByText(/nem pela leitura alternativa/).length).toBeGreaterThan(0)
+    expect(screen.getByText(/Detalhe técnico: consulta Processor: HRESULT Call failed with: 0x80041010/)).toBeInTheDocument()
+  })
+
+  it('CPU: com a leitura alternativa (WMI) avisa a origem do uso', async () => {
+    const cpu = { ...(RESPOSTAS['get_metricas_cpu'] as object), uso_fonte: 'wmi' }
+    await abrir(<DetalheCpu />, { get_metricas_cpu: cpu })
+    expect(dado('Uso total')).toBe('Uso total55%Normal')
+    expect(screen.getByText(/leitura alternativa do Windows \(WMI\)/)).toBeInTheDocument()
   })
 
   it('CPU: a partir de 85 °C mostra o alerta da RN03', async () => {
@@ -130,6 +153,16 @@ describe('telas de detalhe', () => {
     )
     await act(() => vi.advanceTimersByTimeAsync(0))
     expect(screen.getByRole('alert')).toHaveTextContent('CPU em 80°C — acima do limite configurado de 75°C')
+  })
+
+  it('GPU: mostra o texto técnico do erro sob a frase do motivo', async () => {
+    const gpu = {
+      ...(RESPOSTAS['get_metricas_gpu'] as object),
+      uso_motivo: 'contador_indisponivel',
+      uso_detalhe_tecnico: 'consulta GPUEngine: HRESULT Call failed with: 0x80041010',
+    }
+    await abrir(<DetalheGpu />, { get_metricas_gpu: gpu })
+    expect(screen.getByText('Detalhe técnico: consulta GPUEngine: HRESULT Call failed with: 0x80041010')).toBeInTheDocument()
   })
 
   it('GPU: sem dados do sistema, tudo indisponível', async () => {

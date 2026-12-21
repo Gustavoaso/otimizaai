@@ -1,4 +1,4 @@
-import { Alerta, COR_NIVEL, FaixaDados, Nota, Secao, TelaDetalhe } from '../../components/Detalhe/Detalhe'
+import { Alerta, COR_NIVEL, DetalheTecnico, FaixaDados, Nota, Secao, TelaDetalhe } from '../../components/Detalhe/Detalhe'
 import { GraficoHistorico } from '../../components/GraficoHistorico/GraficoHistorico'
 import { useMetricas } from '../../hooks/metricas'
 import { useLimiares } from '../../hooks/limiares'
@@ -41,6 +41,7 @@ export function DetalheGpu() {
               cor="var(--info)"
               indisponivel={uso === null ? textoSemUsoGpu(metrica.uso_motivo) : undefined}
             />
+            {uso === null && <DetalheTecnico texto={metrica.uso_detalhe_tecnico} />}
             <GraficoHistorico
               titulo="Temperatura"
               tipo="gpu_temp"

@@ -188,7 +188,7 @@ export function Dashboard() {
       <div className={styles.grid}>
         <MetricCard
           label="CPU"
-          value={metricaCpu ? `${metricaCpu.uso_total.toFixed(0)}%` : semCpu}
+          value={metricaCpu ? (metricaCpu.uso_total === null ? INDISPONIVEL : `${metricaCpu.uso_total.toFixed(0)}%`) : semCpu}
           status={cpuStatus}
           icon={<Cpu size={16} strokeWidth={1.5} />}
           chartData={metricaCpu ? cpu.historico : []}

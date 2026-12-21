@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { textoSemTemperatura, textoSemUsoGpu } from './motivos'
+import { textoSemTemperatura, textoSemUsoCpu, textoSemUsoGpu } from './motivos'
 
 describe('textos de leitura ausente', () => {
   it('explica o sensor que o Windows não expõe', () => {
@@ -18,8 +18,14 @@ describe('textos de leitura ausente', () => {
   it('cada motivo do Rust tem texto próprio', () => {
     const textos = new Set([
       ...['sem_sensor_no_windows', 'sem_sensor', 'leitura_invalida'].map(m => textoSemTemperatura('CPU', m)),
-      ...['contador_indisponivel', 'sem_dados', 'sem_leitura_neste_sistema'].map(textoSemUsoGpu),
+      ...['contador_indisponivel', 'sem_dados', 'sem_leitura_neste_sistema', 'aguardando_leitura'].map(textoSemUsoGpu),
     ])
-    expect(textos.size).toBe(6)
+    expect(textos.size).toBe(7)
+  })
+
+  it('CPU: cada motivo tem texto e o desconhecido cai no genérico', () => {
+    const textos = new Set(['contador_cpu_indisponivel', 'aguardando_leitura', null].map(textoSemUsoCpu))
+    expect(textos.size).toBe(3)
+    expect(textoSemUsoCpu('outro')).toMatch(/não conseguiu ler o uso da CPU/)
   })
 })

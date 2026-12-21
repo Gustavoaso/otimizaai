@@ -106,6 +106,12 @@ export function Alerta({ texto }: { texto: string | null }) {
   ) : null
 }
 
+/** Erro técnico do sistema, em fonte mono pequena, para quem precisa diagnosticar (RN14d) */
+export function DetalheTecnico({ texto }: { texto?: string | null | undefined }) {
+  if (!texto) return null
+  return <p className={styles.detalheTecnico}>Detalhe técnico: {texto}</p>
+}
+
 export function Nota({ children }: { children: ReactNode }) {
   return <p className={styles.nota}>{children}</p>
 }

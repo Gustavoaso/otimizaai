@@ -2,8 +2,11 @@ import { invoke } from '@tauri-apps/api/core'
 import { useEffect, useRef, useState } from 'react'
 
 export interface MetricaCpu {
-  uso_total: number
+  uso_total: number | null // null sem leitura: o motivo vem em uso_motivo (nunca 0 inventado)
   uso_por_nucleo: number[]
+  uso_motivo?: string | null
+  uso_detalhe_tecnico?: string | null
+  uso_fonte?: string
   frequencia_mhz: number
   temperatura_c: number | null
   temperatura_motivo?: string | null
@@ -31,7 +34,8 @@ export function useMetricaCpu(intervalo = 1000) {
         setErro(false)
         const temp = m.temperatura_c
         setHistoricoTemp(prev => (temp == null ? [] : [...prev.slice(-(HISTORICO_MAX - 1)), temp]))
-        setHistorico(prev => [...prev.slice(-(HISTORICO_MAX - 1)), m.uso_total])
+        // Sem leitura não há ponto: a curva recomeça depois
+        setHistorico(prev => (m.uso_total == null ? [] : [...prev.slice(-(HISTORICO_MAX - 1)), m.uso_total]))
       } catch {
         setErro(true)
         // null marca a coleta sem dado: a curva do card é interrompida ali

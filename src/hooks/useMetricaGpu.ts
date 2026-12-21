@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 export interface MetricaGpu {
   uso_pct: number | null
   uso_motivo?: string | null
+  uso_detalhe_tecnico?: string | null
   temperatura_c: number | null
   temperatura_motivo?: string | null
   vram_usada_mb: number | null

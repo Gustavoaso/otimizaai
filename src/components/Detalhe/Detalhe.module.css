@@ -103,3 +103,11 @@
   font-size: 12px;
   color: var(--text-secondary);
 }
+
+/* Texto técnico do erro do sistema (HRESULT etc.), sob a frase do motivo */
+.detalheTecnico {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}

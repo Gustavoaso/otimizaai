@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import { useMetricas } from '../../hooks/metricas'
 import { usePlataforma } from '../../hooks/usePlataforma'
-import { leituraAtual, textoSemLeitura } from '../../hooks/leitura'
+import { INDISPONIVEL, leituraAtual, textoSemLeitura } from '../../hooks/leitura'
 import styles from './Sidebar.module.css'
 
 interface NavItem {
@@ -87,7 +87,7 @@ function RodapeMetricas() {
   const itens = [
     { rotulo: 'CPU T', valor: formatar(metricaCpu?.temperatura_c, '°C', semCpu) },
     { rotulo: 'GPU T', valor: formatar(metricaGpu?.temperatura_c, '°C', semGpu) },
-    { rotulo: 'CPU %', valor: formatar(metricaCpu?.uso_total, '%', semCpu) },
+    { rotulo: 'CPU %', valor: formatar(metricaCpu?.uso_total, '%', metricaCpu ? INDISPONIVEL : semCpu) },
     { rotulo: 'GPU %', valor: formatar(metricaGpu?.uso_pct, '%', semGpu) },
   ]
 

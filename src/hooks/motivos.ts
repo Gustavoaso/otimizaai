@@ -14,10 +14,23 @@ export function textoSemTemperatura(componente: 'CPU' | 'GPU', motivo?: string |
   }
 }
 
+export function textoSemUsoCpu(motivo?: string | null): string {
+  switch (motivo) {
+    case 'contador_cpu_indisponivel':
+      return 'Indisponível: o Windows não entregou o uso da CPU nem pela leitura alternativa (WMI).'
+    case 'aguardando_leitura':
+      return 'Lendo o uso da CPU pela leitura alternativa (WMI)…'
+    default:
+      return 'Indisponível: o app não conseguiu ler o uso da CPU.'
+  }
+}
+
 export function textoSemUsoGpu(motivo?: string | null): string {
   switch (motivo) {
     case 'contador_indisponivel':
       return 'Indisponível: o Windows não entregou o contador de uso da GPU.'
+    case 'aguardando_leitura':
+      return 'Lendo o contador de uso da GPU…'
     case 'sem_dados':
       return 'Indisponível: o contador de uso da GPU veio vazio; o driver pode não expô-lo.'
     case 'sem_leitura_neste_sistema':

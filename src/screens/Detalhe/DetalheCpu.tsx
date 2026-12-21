@@ -1,8 +1,8 @@
-import { Alerta, COR_NIVEL, FaixaDados, ROTULO_NIVEL, Secao, Nota, TelaDetalhe } from '../../components/Detalhe/Detalhe'
+import { Alerta, COR_NIVEL, DetalheTecnico, FaixaDados, ROTULO_NIVEL, Secao, Nota, TelaDetalhe } from '../../components/Detalhe/Detalhe'
 import { GraficoHistorico } from '../../components/GraficoHistorico/GraficoHistorico'
 import { useMetricas } from '../../hooks/metricas'
 import { useLimiares } from '../../hooks/limiares'
-import { textoSemTemperatura } from '../../hooks/motivos'
+import { textoSemTemperatura, textoSemUsoCpu } from '../../hooks/motivos'
 import { alertaTermico, nivelDe } from '../../components/Detalhe/regras-detalhe'
 import styles from './DetalheCpu.module.css'
 
@@ -22,7 +22,7 @@ export function DetalheCpu() {
             <Alerta texto={alertaTermico('CPU', temperatura, limiares.cpuTemperatura)} />
             <FaixaDados
               dados={[
-                { rotulo: 'Uso total', valor: `${metrica.uso_total.toFixed(0)}%`, nivel: nivelUso },
+                { rotulo: 'Uso total', valor: metrica.uso_total === null ? null : `${metrica.uso_total.toFixed(0)}%`, nivel: nivelUso },
                 {
                   rotulo: 'Temperatura',
                   valor: temperatura === null ? null : `${temperatura.toFixed(0)} °C`,
@@ -48,7 +48,12 @@ export function DetalheCpu() {
               unidade="%"
               maximo={100}
               cor={COR_NIVEL[nivelUso ?? 'ok']}
+              indisponivel={metrica.uso_total === null ? textoSemUsoCpu(metrica.uso_motivo) : undefined}
             />
+            {metrica.uso_total === null && <DetalheTecnico texto={metrica.uso_detalhe_tecnico} />}
+            {metrica.uso_fonte === 'wmi' && metrica.uso_total !== null && (
+              <Nota>O uso da CPU vem da leitura alternativa do Windows (WMI): a leitura padrão não respondeu neste computador.</Nota>
+            )}
             <GraficoHistorico
               titulo="Temperatura"
               tipo="cpu_temp"
@@ -59,7 +64,7 @@ export function DetalheCpu() {
             />
             <Secao titulo="Uso por núcleo">
               {metrica.uso_por_nucleo.length === 0 ? (
-                <Nota>Indisponível: o sistema não informa o uso por núcleo.</Nota>
+                <Nota>{metrica.uso_total === null ? textoSemUsoCpu(metrica.uso_motivo) : 'Indisponível: o sistema não informa o uso por núcleo.'}</Nota>
               ) : (
                 <ul className={styles.nucleos}>
                   {metrica.uso_por_nucleo.map((uso, indice) => {
