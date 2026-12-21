@@ -458,3 +458,9 @@
 **Decisão:** com mais de um adaptador de GPU vale o mais ocupado (o app mostra uma GPU só); a consulta `GPUEngine` roda a cada 2,5 s (limite provisório pela RN11); a regra de interface virtual ficou em Rust (`rede::principal`, sem histerese, para o histórico) e em TS (`redePrincipal.ts`, com histerese). Premissas a confirmar no Windows real.
 **Descartado:** levar a histerese para o Rust; reaproveitar 4095 MB como marcador de VRAM truncada (virou o campo `vram_truncada`).
 **Afeta:** 2dbc91d, a18185a, bed93e5 · src-tauri/src/coleta/, src-tauri/src/jogos/hardware.rs, src/hooks/redePrincipal.ts
+
+## D-076 · 2026-12-21 · agente N1 · aprovada
+**Contexto:** Windows real do dono: uso da CPU cravado em 0% em todos os núcleos e uso da GPU sem leitura com erro WMI engolido.
+**Decisão:** `uso_total` da CPU virou `Option<f32>` (sem leitura nunca é 0%); leitura WMI em thread própria (`wmi_leitor.rs`) com conexão reaproveitada, validade de 10 s (`leitura_velha`) e `catch_unwind`; CPU alternativa por WMI após 10 amostras zeradas; Health Score renormaliza os pesos de CPU/GPU sem leitura (RN04); log próprio `otimizaai.log` (rotação em 256 KB, sem crate de log). Limites provisórios a confirmar: 10 amostras, 2,5 s, 256 KB.
+**Descartado:** manter f32 com campo de aviso (gravaria 0 no histórico); `log`/`tracing` (dependência nova); somar engines diferentes da GPU; tratar sem leitura como 100 no Health.
+**Afeta:** f8f76ae, 6ad6b77, 3b813bb · src-tauri/src/coleta/{wmi_leitor,cpu,cpu_alternativa,gpu_uso,registro}.rs, src-tauri/src/health.rs, docs/regras-de-negocio.md (RN04, RN14b/d/e)
