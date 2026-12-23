@@ -26,6 +26,7 @@ use limiares::Limiares;
 use explorar::comandos::EstadoExplorar;
 use limpeza::comandos::EstadoLimpeza;
 use otimizacoes::avancado::comandos::EstadoAvancado;
+use otimizacoes::modo_minimo::comandos::EstadoModoMinimo;
 use otimizacoes::comandos::EstadoOtimizacoes;
 use tema::Tema;
 use std::sync::{Arc, Mutex};
@@ -218,6 +219,10 @@ pub fn run() {
     if let Some(codigo) = otimizacoes::avancado::elevacao::tratar_se_elevado(&argumentos, otimizacoes::avancado::registro_da_maquina().as_ref()) {
         std::process::exit(codigo);
     }
+    // Aberto como processo elevado do Modo mínimo (RN24d): muda o Start dos serviços pedidos e sai
+    if let Some(codigo) = otimizacoes::modo_minimo::elevacao::tratar_se_elevado(&argumentos, otimizacoes::avancado::registro_da_maquina().as_ref()) {
+        std::process::exit(codigo);
+    }
     // Aberto como processo elevado do DNS (RN24c.2): troca, conta 60 s e sai, sem abrir janela
     let canal_dns = dns::elevado::Canal::do_sistema();
     if let Some(codigo) = dns::elevado::tratar_se_elevado(&argumentos, dns::leitor_do_sistema().as_ref(), dns::aplicador_do_sistema().as_ref(), &canal_dns, &dns::interfaces::TempoReal) {
@@ -244,6 +249,7 @@ pub fn run() {
             app.manage(EstadoLimpeza::default());
             app.manage(EstadoOtimizacoes::default());
             app.manage(EstadoAvancado::default());
+            app.manage(EstadoModoMinimo::default());
             app.manage(dns::servico::EstadoDns::default());
             app.manage(jogos::benchmark::EstadoBenchmark::default());
             app.manage(rede_ativa::comandos::EstadoRedeAtiva::default());
@@ -320,6 +326,12 @@ pub fn run() {
             otimizacoes::avancado::comandos::confirmar_plano_avancado,
             otimizacoes::avancado::comandos::executar_plano_avancado,
             otimizacoes::avancado::comandos::get_fase_avancado,
+            otimizacoes::modo_minimo::comandos::get_modo_minimo,
+            otimizacoes::modo_minimo::comandos::planejar_modo_minimo,
+            otimizacoes::modo_minimo::comandos::planejar_desfazer_modo_minimo,
+            otimizacoes::modo_minimo::comandos::confirmar_plano_modo_minimo,
+            otimizacoes::modo_minimo::comandos::executar_plano_modo_minimo,
+            otimizacoes::modo_minimo::comandos::get_fase_modo_minimo,
             drivers::comandos::get_drivers,
             pagefile::comandos::get_pagefile,
             rede_ativa::comandos::testar_ping,

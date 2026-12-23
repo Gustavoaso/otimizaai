@@ -488,3 +488,9 @@
 **Decisão:** v1 = lista segura mais itens que o usuário marca (Xbox, Bluetooth, impressão, busca), vale após reiniciar. `SvcHostSplitDisable` fica fora até medir em VM Windows. RN24d aprovada pelo dono e gravada em `regras-de-negocio.md`; código só em etapa própria.
 **Descartado:** só lista segura; medir antes; desistir do Modo mínimo.
 **Afeta:** docs/mockups/modo-minimo-rascunho.txt, docs/regras-de-negocio.md
+
+## D-081 · 2026-12-23 · agente N2 · premissa
+**Contexto:** backend do Modo mínimo (RN24d).
+**Decisão:** perfis lidos como "Seguro mais todo o 'depende do uso', menos o que a frase manda manter" (Jogo mantém só Xbox; Trabalho mantém impressão e Bluetooth); nomes e `Start` dos serviços ficam como `// PREMISSA:` até conferir em VM Windows 10 e 11. Desfazer único por lote, um só UAC; confirmação exigida também no backend.
+**Descartado:** Desfazer por item; confiar só na caixa da tela.
+**Afeta:** 52d31cc · src-tauri/src/otimizacoes/modo_minimo/

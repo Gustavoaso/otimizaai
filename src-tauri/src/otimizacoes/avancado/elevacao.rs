@@ -181,7 +181,7 @@ pub trait Elevador: Send + Sync {
 }
 
 /// Só estes caracteres atravessam para o PowerShell: os argumentos da lista fechada já os respeitam
-fn argumento_seguro(a: &str) -> bool {
+pub(crate) fn argumento_seguro(a: &str) -> bool {
     !a.is_empty() && a.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'-' | b'_' | b','))
 }
 
