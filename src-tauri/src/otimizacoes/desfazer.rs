@@ -40,6 +40,7 @@ fn restaurar(ctx: &Contexto, r: &Registro) -> Result<(), String> {
         TipoRegistro::Inicializacao => inicializacao::restaurar(ctx.ini, r),
         // Escreve em HKLM: só o Desfazer do Avançado, que pede administrador (RN24b.4)
         TipoRegistro::Avancado | TipoRegistro::Dns => Err("Este item é da seção Avançado: desfaça por lá (pede administrador).".into()),
+        TipoRegistro::ModoMinimo => Err("Este item é do Modo mínimo: desfaça por lá (pede administrador).".into()),
     }
 }
 

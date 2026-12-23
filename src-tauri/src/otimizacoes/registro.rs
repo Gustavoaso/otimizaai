@@ -71,6 +71,8 @@ pub enum TipoRegistro {
     Avancado,
     /// DNS de um adaptador (RN24c.2): `alvo` é o GUID do adaptador, desfeito só com administrador
     Dns,
+    /// Item do Modo mínimo (RN24d): `Start` e `DelayedAutoStart` anteriores dos serviços, desfeito só com administrador
+    ModoMinimo,
 }
 
 impl TipoRegistro {
@@ -80,6 +82,7 @@ impl TipoRegistro {
             TipoRegistro::Inicializacao => "inicializacao",
             TipoRegistro::Avancado => "avancado",
             TipoRegistro::Dns => "dns",
+            TipoRegistro::ModoMinimo => "modo_minimo",
         }
     }
     fn de_texto(t: &str) -> Option<Self> {
@@ -88,6 +91,7 @@ impl TipoRegistro {
             "inicializacao" => Some(TipoRegistro::Inicializacao),
             "avancado" => Some(TipoRegistro::Avancado),
             "dns" => Some(TipoRegistro::Dns),
+            "modo_minimo" => Some(TipoRegistro::ModoMinimo),
             _ => None,
         }
     }
