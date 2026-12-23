@@ -282,8 +282,9 @@ fn escritas_de_start(reg: &dyn RegistroMaquina, pedido: &PedidoMinimo) -> Result
         (Acao::Desfazer, Some(anteriores)) if anteriores.len() == nomes.len() && anteriores.iter().flatten().all(valor_valido) => {
             for (nome, a) in nomes.into_iter().zip(anteriores) {
                 let Some(a) = a else { continue };
+                // Serviço que sumiu do Windows: não há o que restaurar, e os outros seguem
                 if ler_atual(reg, nome)?.is_none() {
-                    return Err(format!("O serviço {nome} não existe mais."));
+                    continue;
                 }
                 v.push(Escrita { nome, valores: vec![("Start", Some(a.start)), ("DelayedAutoStart", a.delayed)] });
             }
@@ -313,8 +314,9 @@ fn escritas_de_juntar(reg: &dyn RegistroMaquina, acao: Acao, j: &Juntar) -> Resu
         (Acao::Desfazer, Some(anteriores)) if anteriores.len() == nomes.len() && anteriores.iter().flatten().all(split_valido) => {
             for (nome, a) in nomes.into_iter().zip(anteriores) {
                 let Some(a) = a else { continue };
+                // Serviço que sumiu do Windows: nada a restaurar
                 if ler_atual(reg, nome)?.is_none() {
-                    return Err(format!("O serviço {nome} não existe mais."));
+                    continue;
                 }
                 v.push(Escrita { nome, valores: vec![(SPLIT_NOME, *a)] });
             }
@@ -627,6 +629,32 @@ mod tests {
         executar_pedido(&reg, &PedidoMinimo::desfazer_juntando(&[], vec![], Some(j), ID).unwrap()).unwrap();
         assert_eq!(split(&reg, "Spooler"), None, "não existia: foi apagado");
         assert_eq!(split(&reg, "PrintWorkFlowUserSvc"), Some(0));
+    }
+
+    #[test]
+    fn desfazer_pula_servico_que_nao_existe_mais_e_restaura_os_outros() {
+        let reg = RegistroFalso::default();
+        def_start(&reg, "Fax", 4, None);
+        // DiagTrack sumiu do Windows
+        let p = PedidoMinimo::desfazer(
+            &[ItemMinimo::Fax, ItemMinimo::DiagTrack],
+            vec![Some(Valor { start: 3, delayed: None }), Some(Valor { start: 2, delayed: None })],
+            ID,
+        )
+        .unwrap();
+        executar_pedido(&reg, &p).unwrap();
+        assert_eq!((start(&reg, "Fax"), start(&reg, "DiagTrack")), (Some(3), None), "não recria a chave");
+    }
+
+    #[test]
+    fn desfazer_do_juntar_pula_servico_que_nao_existe_mais() {
+        let reg = RegistroFalso::default();
+        def_start(&reg, "PrintWorkFlowUserSvc", 3, None);
+        reg.definir(&caminho_servico("PrintWorkFlowUserSvc"), SPLIT_NOME, 1);
+        // Spooler sumiu
+        let j = Juntar { itens: vec![ItemMinimo::Impressao], anteriores: Some(vec![Some(None), Some(Some(0))]) };
+        executar_pedido(&reg, &PedidoMinimo::desfazer_juntando(&[], vec![], Some(j), ID).unwrap()).unwrap();
+        assert_eq!((split(&reg, "Spooler"), split(&reg, "PrintWorkFlowUserSvc")), (None, Some(0)));
     }
 
     #[test]

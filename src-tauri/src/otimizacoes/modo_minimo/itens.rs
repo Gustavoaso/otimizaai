@@ -247,8 +247,10 @@ impl Perfil {
     // Bluetooth mantidos". Lido como: o perfil marca o grupo Seguro e todo o "depende do uso",
     // menos o que a frase manda manter. Sem essa leitura, os dois perfis seriam iguais ao padrão.
     // Os itens que entraram com a D-082 (ALCANCE_ATLAS) ficam fora dos perfis: o usuário marca à mão
-    // (caminho conservador: o perfil não passa a desligar Bluetooth de controle ou a rede local).
-    // Confirmar com: dono
+    // (caminho conservador: o perfil não passa a desligar esses itens). Exceção: o item Bluetooth não
+    // está no ALCANCE_ATLAS e o perfil Jogo o desliga (só o Xbox fica), com BTAGService, BthAvctpSvc e
+    // BluetoothUserService, o que pode cortar controle Bluetooth.
+    // PREMISSA: Jogo pode desligar o Bluetooth, inclusive o de controle. Confirmar com: dono
     fn mantidos(self) -> &'static [ItemMinimo] {
         match self {
             Perfil::Jogo => &[ItemMinimo::Xbox],
