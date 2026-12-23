@@ -200,6 +200,18 @@ pub fn montar_script(exe: &str, argumentos: &[String]) -> Result<String, String>
 
 /// Igual, para qualquer marca de processo elevado (o DNS tem a sua) e a sua lista de caracteres seguros
 pub fn montar_script_de(marca: &str, exe: &str, argumentos: &[String], seguro: fn(&str) -> bool) -> Result<String, String> {
+    montar(marca, exe, argumentos, seguro, false)
+}
+
+/// Igual, mas sai com 10 + o código de saída do processo elevado (10 = rodou bem), para o chamador
+/// dizer o motivo da falha. 223 e 1 continuam sendo UAC cancelado e falha ao iniciar
+// PREMISSA: com -PassThru -Wait, `$p.ExitCode` traz o código do processo elevado (conferir na VM).
+// Se vier vazio, sai 10: a releitura do registro continua decidindo se deu certo
+pub fn montar_script_com_codigo(marca: &str, exe: &str, argumentos: &[String], seguro: fn(&str) -> bool) -> Result<String, String> {
+    montar(marca, exe, argumentos, seguro, true)
+}
+
+fn montar(marca: &str, exe: &str, argumentos: &[String], seguro: fn(&str) -> bool, repassar_codigo: bool) -> Result<String, String> {
     if exe.is_empty() || exe.contains('\0') || exe.contains('\n') || exe.contains('\r') {
         return Err("Caminho do programa inválido.".into());
     }
@@ -211,8 +223,9 @@ pub fn montar_script_de(marca: &str, exe: &str, argumentos: &[String], seguro: f
         return Err("Argumento com caracteres não permitidos.".into());
     }
     let lista = argumentos.join(" ");
+    let (antes, depois) = if repassar_codigo { ("$p = ", " -PassThru -ErrorAction Stop; exit (10 + $p.ExitCode)") } else { ("", " -ErrorAction Stop") };
     Ok(format!(
-        "try {{ Start-Process -FilePath '{}' -ArgumentList '{}' -Verb RunAs -Wait -ErrorAction Stop }} catch {{ $e = $_.Exception; while ($e.InnerException) {{ $e = $e.InnerException }}; if ($e.NativeErrorCode -eq 1223) {{ exit 223 }} else {{ exit 1 }} }}",
+        "try {{ {antes}Start-Process -FilePath '{}' -ArgumentList '{}' -Verb RunAs -Wait{depois} }} catch {{ $e = $_.Exception; while ($e.InnerException) {{ $e = $e.InnerException }}; if ($e.NativeErrorCode -eq 1223) {{ exit 223 }} else {{ exit 1 }} }}",
         escapar_aspas_simples(exe),
         lista
     ))

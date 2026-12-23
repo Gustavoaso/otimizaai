@@ -235,6 +235,17 @@ pub fn ultimo_desfazivel_de(db: &Db, tipo: TipoRegistro, alvo: &str) -> Result<O
     Ok(r.flatten())
 }
 
+/// Todos os registros ainda desfazíveis de um alvo, do mais novo para o mais antigo (o Modo mínimo
+/// restaura tudo o que o app mexeu no item, não só a última vez)
+pub fn desfaziveis_de(db: &Db, tipo: TipoRegistro, alvo: &str) -> Result<Vec<Registro>> {
+    let mut stmt = conexao(db).prepare(&format!(
+        "SELECT {COLUNAS} FROM otimizacoes_registro
+         WHERE tipo = ?1 AND alvo = ?2 AND estado IN ('pendente', 'aplicado') ORDER BY id DESC"
+    ))?;
+    let linhas = stmt.query_map(params![tipo.texto(), alvo], ler)?.collect::<Result<Vec<_>>>()?;
+    Ok(linhas.into_iter().flatten().collect())
+}
+
 /// Guarda em que boot um item "vale após reiniciar" foi aplicado
 pub fn gravar_boot(db: &Db, registro_id: i64, boot_em: i64) -> Result<()> {
     conexao(db).execute("INSERT OR REPLACE INTO otimizacoes_avancado (registro_id, boot_em) VALUES (?1, ?2)", params![registro_id, boot_em])?;
@@ -486,6 +497,23 @@ mod tests {
         assert_eq!(ultimo_desfazivel(&db, "dicas").unwrap().unwrap().id, a);
         marcar(&db, a, EstadoRegistro::Falhou).unwrap();
         assert!(ultimo_desfazivel(&db, "dicas").unwrap().is_none());
+    }
+
+    #[test]
+    fn desfaziveis_de_traz_todos_do_alvo_do_mais_novo_ao_mais_antigo() {
+        let db = db();
+        let a = gravar(&db, 1, None, TipoRegistro::ModoMinimo, "xbox", "[]").unwrap();
+        let b = gravar(&db, 2, None, TipoRegistro::ModoMinimo, "xbox", "[]").unwrap();
+        let c = gravar(&db, 3, None, TipoRegistro::ModoMinimo, "xbox", "[]").unwrap();
+        gravar(&db, 4, None, TipoRegistro::ModoMinimo, "fax", "[]").unwrap();
+        gravar(&db, 5, None, TipoRegistro::Ajuste, "xbox", "[]").unwrap();
+        marcar(&db, a, EstadoRegistro::Aplicado).unwrap();
+        marcar(&db, b, EstadoRegistro::Falhou).unwrap();
+        let ids: Vec<i64> = desfaziveis_de(&db, TipoRegistro::ModoMinimo, "xbox").unwrap().iter().map(|r| r.id).collect();
+        assert_eq!(ids, vec![c, a]);
+        marcar(&db, c, EstadoRegistro::Desfeito).unwrap();
+        marcar(&db, a, EstadoRegistro::Desfeito).unwrap();
+        assert!(desfaziveis_de(&db, TipoRegistro::ModoMinimo, "xbox").unwrap().is_empty());
     }
 
     #[test]

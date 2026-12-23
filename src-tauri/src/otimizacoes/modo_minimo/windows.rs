@@ -3,8 +3,8 @@
 //! as regras estão em `itens`, `elevacao` e `servico`. Nunca foi compilado nem rodado no Linux:
 //! precisa de conferência numa VM Windows (RN24d.7).
 
-use super::elevacao::{ElevadorMinimo, MARCA_ELEVADO, PedidoMinimo};
-use crate::otimizacoes::avancado::elevacao::{ResultadoElevacao, argumento_seguro, montar_script_de};
+use super::elevacao::{ElevadorMinimo, MARCA_ELEVADO, PedidoMinimo, interpretar_codigo};
+use crate::otimizacoes::avancado::elevacao::{ResultadoElevacao, argumento_seguro, montar_script_com_codigo};
 use std::os::windows::process::CommandExt;
 
 /// Não abre janela de console para o PowerShell
@@ -19,7 +19,7 @@ impl ElevadorMinimo for ElevadorPowerShell {
             Ok(e) => e,
             Err(e) => return ResultadoElevacao::NaoIniciou(format!("Não foi possível achar o programa: {e}")),
         };
-        let script = match montar_script_de(MARCA_ELEVADO, &exe.to_string_lossy(), &pedido.argumentos(), argumento_seguro) {
+        let script = match montar_script_com_codigo(MARCA_ELEVADO, &exe.to_string_lossy(), &pedido.argumentos(), argumento_seguro) {
             Ok(s) => s,
             Err(e) => return ResultadoElevacao::NaoIniciou(e),
         };
@@ -28,13 +28,8 @@ impl ElevadorMinimo for ElevadorPowerShell {
         let raiz = std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into());
         let powershell = format!("{raiz}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe");
         match std::process::Command::new(powershell).args(["-NoProfile", "-NonInteractive", "-Command", &script]).creation_flags(CREATE_NO_WINDOW).output() {
-            // 223 = o usuário cancelou o UAC (mesmo contrato do Avançado); 0 = o processo elevado rodou até o fim
-            Ok(saida) => match saida.status.code() {
-                Some(223) => ResultadoElevacao::Negado,
-                Some(0) => ResultadoElevacao::Executado { erro: None },
-                Some(c) => ResultadoElevacao::NaoIniciou(format!("O PowerShell terminou com o código {c}.")),
-                None => ResultadoElevacao::NaoIniciou("O PowerShell foi encerrado antes de terminar.".into()),
-            },
+            // 223 = o usuário cancelou o UAC (mesmo contrato do Avançado); 10 + o código do processo elevado
+            Ok(saida) => interpretar_codigo(saida.status.code()),
             Err(e) => ResultadoElevacao::NaoIniciou(format!("Não foi possível abrir o PowerShell: {e}")),
         }
     }

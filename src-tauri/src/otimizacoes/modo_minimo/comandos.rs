@@ -42,10 +42,11 @@ pub async fn get_modo_minimo(app: AppHandle) -> Result<ListaModoMinimo, String> 
     em_segundo_plano(move || Ok(com_contexto(&app, servico::listar))).await
 }
 
-/// Plano da lista escolhida: o que será desligado e o que se perde (a confirmação mostra isto)
+/// Plano da lista escolhida: o que será desligado e o que se perde (a confirmação mostra isto).
+/// `juntar_svchost` = o ajuste `SvcHostSplitDisable` marcado (RN24d.6); ausente = desmarcado
 #[tauri::command]
-pub async fn planejar_modo_minimo(app: AppHandle, itens: Vec<ItemMinimo>) -> Result<PlanoVisivel, String> {
-    em_segundo_plano(move || com_contexto(&app, |c| servico::planejar_aplicar(c, &itens))).await
+pub async fn planejar_modo_minimo(app: AppHandle, itens: Vec<ItemMinimo>, juntar_svchost: Option<bool>) -> Result<PlanoVisivel, String> {
+    em_segundo_plano(move || com_contexto(&app, |c| servico::planejar_aplicar(c, &itens, juntar_svchost.unwrap_or(false)))).await
 }
 
 /// Plano do Desfazer: restaura tudo o que o Modo mínimo aplicou
