@@ -1,11 +1,17 @@
 import { AlertTriangle, History, Undo2 } from 'lucide-react'
 import type { Carga } from '../../hooks/useOtimizacoes'
-import { formatarQuando, type LoteOtimizacao } from '../../hooks/otimizacoes'
+import { formatarQuando, type LoteOtimizacao, type RegistroOtimizacao } from '../../hooks/otimizacoes'
+import { tituloAlvoModoMinimo } from '../../hooks/modoMinimo'
 import { Centro } from './Centro'
 import { Chip } from './Chips'
 import styles from './Otimizacoes.module.css'
 
-const ORIGEM: Record<string, string> = { inicializacao: 'Apps de inicialização' }
+const ORIGEM: Record<string, string> = { inicializacao: 'Apps de inicialização', modo_minimo: 'Modo mínimo' }
+
+function nomeItem(i: RegistroOtimizacao, titulos: Record<string, string>): string {
+  if (i.tipo === 'modo_minimo') return tituloAlvoModoMinimo(i.alvo)
+  return titulos[i.alvo] ?? i.alvo
+}
 
 function nomeOrigem(origem: string, titulosPerfil: Record<string, string>): string {
   if (origem.startsWith('perfil:')) return `Perfil ${titulosPerfil[origem.slice(7)] ?? origem.slice(7)}`
@@ -18,9 +24,11 @@ interface Props {
   titulosPerfil: Record<string, string>
   ocupado: boolean
   onDesfazerLote: (loteId: number) => void
+  /** O Desfazer do Modo mínimo pede administrador e mora na aba dele (o backend recusa pelo histórico) */
+  onAbrirModoMinimo: () => void
 }
 
-export function AbaHistorico({ carga, titulos, titulosPerfil, ocupado, onDesfazerLote }: Props) {
+export function AbaHistorico({ carga, titulos, titulosPerfil, ocupado, onDesfazerLote, onAbrirModoMinimo }: Props) {
   if (carga.tipo === 'carregando') {
     return <Centro papel="status" icone={<History size={24} strokeWidth={1.5} aria-hidden="true" />} titulo="Lendo o histórico…" />
   }
@@ -43,7 +51,12 @@ export function AbaHistorico({ carga, titulos, titulosPerfil, ocupado, onDesfaze
                   {l.apps_antes !== null && l.apps_depois !== null && ` · apps na inicialização: ${l.apps_antes} para ${l.apps_depois}`}
                 </div>
               </div>
-              {l.pode_desfazer ? (
+              {l.pode_desfazer && l.itens.some(i => i.tipo === 'modo_minimo') ? (
+                <button type="button" className={styles.botao} onClick={onAbrirModoMinimo}>
+                  <Undo2 size={14} aria-hidden="true" />
+                  Desfazer no Modo mínimo
+                </button>
+              ) : l.pode_desfazer ? (
                 <button type="button" className={styles.botao} disabled={ocupado} aria-label={`Desfazer o lote de ${formatarQuando(l.criado_em)}`} onClick={() => onDesfazerLote(l.id)}>
                   <Undo2 size={14} aria-hidden="true" />
                   Desfazer
@@ -58,7 +71,7 @@ export function AbaHistorico({ carga, titulos, titulosPerfil, ocupado, onDesfaze
                   <Chip tom={i.estado === 'aplicado' ? 'ok' : i.estado === 'falhou' ? 'critico' : i.estado === 'pendente' ? 'aviso' : 'neutro'}>
                     {i.estado === 'aplicado' ? 'Aplicado' : i.estado === 'falhou' ? 'Falhou' : i.estado === 'pendente' ? 'Pendente' : 'Desfeito'}
                   </Chip>
-                  {titulos[i.alvo] ?? i.alvo}
+                  {nomeItem(i, titulos)}
                 </li>
               ))}
             </ul>

@@ -13,6 +13,8 @@ src/                 UI
   components/        Sidebar, Header, MetricCard, Detalhe (e regras), AreaSvg, GraficoHistorico
   screens/           Dashboard, Configuracoes, Detalhe (CPU, GPU, RAM, Disco, Rede), Otimizacoes (Otimizações e Liberar RAM, RN24a), Diagnostico (RN28)
   hooks/             useMetrica{Cpu,Gpu,Ram,Disco,Rede}, ProvedorMetricas, leitura (carregando/indisponível), useHistorico, useSerieHistorica, useHealthScore, diagnostico (regras puras de achados, RN28) + diagnostico-limiares (premissas) + useDiagnostico
+  screens/Otimizacoes/AbaModoMinimo + hooks/modoMinimo (tipos espelhados de servico.rs e regras puras: padrão, perfis, o que pode marcar) + useModoMinimo: aba "Modo mínimo" (RN24d), lê na 1ª abertura; Aplicar e Desfazer sempre planejar → caixa (foco em Cancelar) → confirmar → executar (UAC); só diz "aplicado" com o resultado do backend
+                     O histórico mostra os registros `modo_minimo` com nome legível; o Desfazer desses lotes leva à aba do Modo mínimo (o backend recusa desfazer pelo histórico)
   tokens/theme.ts    tokens visuais (ver visual.md)
 src-tauri/src/
   coleta/            cpu, gpu, ram, disco, rede (uma coleta por módulo); coletor = leitor único e última amostra; gpu_macos = leitura pelo IOKit; nvml_leitor = GPU NVIDIA no Windows (RN14f; thread própria, cache de 10 s, mapeamento puro); adlx_leitor = GPU AMD no Windows pela ADLX (RN14f, D-078; mesma forma)

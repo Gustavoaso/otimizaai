@@ -112,7 +112,8 @@ export interface RegistroOtimizacao {
   id: number
   lote_id: number | null
   criado_em: number
-  tipo: 'ajuste' | 'inicializacao'
+  /** Os mesmos de `TipoRegistro` em src-tauri/src/otimizacoes/registro.rs */
+  tipo: 'ajuste' | 'inicializacao' | 'avancado' | 'dns' | 'modo_minimo'
   alvo: string
   estado: EstadoRegistro
 }
