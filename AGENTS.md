@@ -11,6 +11,8 @@ Fluxo `novo-projeto`. Documentação em `docs/`: [regras-de-negocio.md](docs/reg
 ## Git
 Branch de trabalho: `dev`. Toda alteração, inclusive de documentação: commit no `dev` e depois `git push origin dev dev:main` (envia o `dev` e atualiza a `main`), sem perguntar e sem forçar. Se uma trava pedir aprovação, aguardar o dono.
 
+**Entrega para teste no Windows (decisão do dono, 2026-12-23):** ao concluir o que foi pedido, sem o dono precisar agir: publicar no GitHub (`dev` e `main`), disparar `gh workflow run build-windows.yml --ref dev`, esperar terminar (`gh run watch`) e mandar ao dono o link clicável da execução (artefato `otimizaai-windows`, com o `.exe` e o instalador). Se o build falhar, mandar o link e o erro. Só vale para trabalho concluído e aprovado; não publica nada além do `dev`/`main` do repositório.
+
 ## Stack
 
 - **Serviço de coleta:** Rust (stable), crate `sysinfo` (cross-platform), `rusqlite` (SQLite), IPC via Tauri commands/events
