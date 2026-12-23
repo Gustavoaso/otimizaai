@@ -500,3 +500,9 @@
 **Decisão:** lista "depende do uso" ampliada pela política do Atlas e `SvcHostSplitDisable` entra na v1 (reverte o item 6 da D-080); a lista "Nunca" segue fora da tela e do Rust; sem promessa de número de processos.
 **Descartado:** incluir itens "Nunca"; manter a v1 pequena.
 **Afeta:** docs/regras-de-negocio.md (RN24d)
+
+## D-083 · 2026-12-23 · dono · aprovada
+**Contexto:** perfil Jogo do Modo mínimo desliga o Bluetooth de controle (BTAGService, BthAvctpSvc, BluetoothUserService).
+**Decisão:** perfis Jogo e Trabalho ficam como estão (premissa D-081 confirmada); o usuário pode marcar ou desmarcar qualquer item.
+**Descartado:** Jogo manter o Bluetooth.
+**Afeta:** src-tauri/src/otimizacoes/modo_minimo/itens.rs
