@@ -334,7 +334,7 @@ pub fn planejar_aplicar(ctx: &Contexto, itens: &[ItemMinimo], juntar: bool) -> R
     let alvo = conferir_aplicar(ctx, itens, juntar)?;
     let a_juntar = alvo.nomes_juntar();
     let plano = guardar_plano(ctx, Acao::Aplicar, alvo.itens_desligar(), !alvo.juntar.is_empty(), a_juntar.clone());
-    let do_juntar = (!alvo.juntar.is_empty()).then(|| JuntarDoPlano { titulo: itens::JUNTAR.titulo, perde: Some(itens::JUNTAR.perde), servicos: a_juntar });
+    let do_juntar = (!alvo.juntar.is_empty()).then_some(JuntarDoPlano { titulo: itens::JUNTAR.titulo, perde: Some(itens::JUNTAR.perde), servicos: a_juntar });
     let do_plano = alvo
         .desligar
         .into_iter()
