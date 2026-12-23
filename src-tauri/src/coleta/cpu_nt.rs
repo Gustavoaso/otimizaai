@@ -39,7 +39,7 @@ mod windows_impl {
     use std::sync::Mutex;
 
     #[link(name = "ntdll")]
-    extern "system" {
+    unsafe extern "system" {
         fn NtQuerySystemInformation(classe: u32, buffer: *mut u8, tamanho: u32, retorno: *mut u32) -> i32;
     }
 
