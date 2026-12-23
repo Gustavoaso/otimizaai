@@ -1,14 +1,16 @@
-//! Processo elevado do Modo mínimo (RN24d, RN27, D-035, D-080). O programa se reabre pelo PowerShell
-//! com `--modo-minimo-elevado` e 4 argumentos de lista fechada: ação, ids dos itens, valores
-//! anteriores (só no Desfazer) e id do plano. Nenhum nome de serviço, caminho ou valor livre
-//! atravessa a linha de comando: o nome vem da `Definicao` do item e cada valor é conferido contra
-//! o máximo. Muda SÓ o `Start` do serviço (e, no Desfazer, o `DelayedAutoStart`); não para o
-//! serviço e não usa `sc.exe`. Quem decide se deu certo é o processo normal, relendo o registro.
+//! Processo elevado do Modo mínimo (RN24d, RN27, D-035, D-080, D-082). O programa se reabre pelo
+//! PowerShell com `--modo-minimo-elevado` e 4 argumentos de lista fechada (ação, ids dos itens,
+//! valores anteriores só no Desfazer, id do plano), mais 2 quando o pedido junta serviços no mesmo
+//! `svchost.exe` (ids dos itens a juntar e, no Desfazer, os valores anteriores). Nenhum nome de
+//! serviço, caminho ou valor livre atravessa a linha de comando: o nome vem da `Definicao` do item e
+//! cada valor é conferido contra o máximo. Muda SÓ o `Start` do serviço (no Desfazer, também o
+//! `DelayedAutoStart`) e o `SvcHostSplitDisable`; não para o serviço e não usa `sc.exe`. Quem decide
+//! se deu certo é o processo normal, relendo o registro.
 
 // O pedido por PowerShell só é montado no Windows; nos outros sistemas as peças ficam só nos testes
 #![cfg_attr(not(windows), allow(dead_code))]
 
-use super::itens::{self, DELAYED_MAXIMO, ItemMinimo, START_DESATIVADO, START_MAXIMO, caminho_servico};
+use super::itens::{self, DELAYED_MAXIMO, ItemMinimo, SPLIT_JUNTAR, SPLIT_MAXIMO, SPLIT_NOME, START_DESATIVADO, START_MAXIMO, caminho_servico};
 use crate::otimizacoes::avancado::elevacao::{ResultadoElevacao, id_valido};
 use crate::otimizacoes::avancado::itens::{Acao, RegistroMaquina};
 
@@ -22,21 +24,30 @@ pub struct Valor {
     pub delayed: Option<u32>,
 }
 
+/// Juntar no mesmo `svchost.exe` (RN24d.6): itens cujos serviços ligados recebem `SvcHostSplitDisable`
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Juntar {
+    /// Sem repetição, na ordem canônica; no Aplicar, nunca um item que o mesmo pedido desliga
+    pub itens: Vec<ItemMinimo>,
+    /// Só no Desfazer: um por serviço dos itens (na ordem deles). `None` = não mexer;
+    /// `Some(None)` = apagar (o valor não existia); `Some(Some(v))` = gravar `v`
+    pub anteriores: Option<Vec<Option<Option<u32>>>>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PedidoMinimo {
     pub acao: Acao,
-    /// Sem repetição, na ordem canônica
+    /// Itens cujo `Start` muda; sem repetição, na ordem canônica. Pode ser vazio se houver `juntar`
     pub itens: Vec<ItemMinimo>,
     /// Só no Desfazer: um por serviço dos itens (na ordem deles); `None` = não mexer
     pub anteriores: Option<Vec<Option<Valor>>>,
+    pub juntar: Option<Juntar>,
     pub id: String,
 }
 
-fn canonicos(itens: &[ItemMinimo]) -> Result<Vec<ItemMinimo>, String> {
+/// Ordem canônica, sem repetição; lista vazia é aceita aqui (quem chama decide)
+fn canonicos_ou_vazio(itens: &[ItemMinimo]) -> Result<Vec<ItemMinimo>, String> {
     let lista: Vec<ItemMinimo> = ItemMinimo::TODOS.into_iter().filter(|i| itens.contains(i)).collect();
-    if lista.is_empty() {
-        return Err("Nenhum item no pedido.".into());
-    }
     if lista.len() != itens.len() {
         return Err("Item repetido no pedido.".into());
     }
@@ -51,34 +62,83 @@ fn valor_valido(v: &Valor) -> bool {
     v.start <= START_MAXIMO && v.delayed.is_none_or(|d| d <= DELAYED_MAXIMO)
 }
 
+fn split_valido(v: &Option<u32>) -> bool {
+    v.is_none_or(|x| x <= SPLIT_MAXIMO)
+}
+
 impl PedidoMinimo {
     pub fn aplicar(itens: &[ItemMinimo], id: &str) -> Result<Self, String> {
-        if !id_valido(id) {
-            return Err("Identificador de plano inválido.".into());
-        }
-        Ok(PedidoMinimo { acao: Acao::Aplicar, itens: canonicos(itens)?, anteriores: None, id: id.to_string() })
+        PedidoMinimo::aplicar_juntando(itens, &[], id)
+    }
+
+    /// Desliga `itens` e junta os serviços ligados de `juntar` no mesmo `svchost.exe`
+    pub fn aplicar_juntando(itens: &[ItemMinimo], juntar: &[ItemMinimo], id: &str) -> Result<Self, String> {
+        let juntar = (!juntar.is_empty()).then(|| Juntar { itens: juntar.to_vec(), anteriores: None });
+        PedidoMinimo::montar(Acao::Aplicar, itens, None, juntar, id)
     }
 
     pub fn desfazer(itens: &[ItemMinimo], anteriores: Vec<Option<Valor>>, id: &str) -> Result<Self, String> {
+        PedidoMinimo::montar(Acao::Desfazer, itens, Some(anteriores), None, id)
+    }
+
+    /// Desfaz o `Start` de `itens` e o `SvcHostSplitDisable` de `juntar` num só UAC
+    pub fn desfazer_juntando(itens: &[ItemMinimo], anteriores: Vec<Option<Valor>>, juntar: Option<Juntar>, id: &str) -> Result<Self, String> {
+        PedidoMinimo::montar(Acao::Desfazer, itens, Some(anteriores), juntar, id)
+    }
+
+    fn montar(acao: Acao, itens: &[ItemMinimo], anteriores: Option<Vec<Option<Valor>>>, juntar: Option<Juntar>, id: &str) -> Result<Self, String> {
         if !id_valido(id) {
             return Err("Identificador de plano inválido.".into());
         }
-        let itens = canonicos(itens)?;
-        if anteriores.len() != total_servicos(&itens) {
-            return Err("A quantidade de valores não combina com os itens.".into());
+        let itens = canonicos_ou_vazio(itens)?;
+        let juntar = match juntar {
+            None => None,
+            Some(j) => {
+                let lista = canonicos_ou_vazio(&j.itens)?;
+                if lista.is_empty() {
+                    return Err("Nenhum item a juntar no pedido.".into());
+                }
+                // Juntar serviço que vai ser desativado não tem efeito. No Desfazer pode haver os dois:
+                // o item foi juntado num plano e desligado em outro, e os dois valores voltam
+                if acao == Acao::Aplicar && lista.iter().any(|i| itens.contains(i)) {
+                    return Err("Um item não pode ser desligado e juntado no mesmo pedido.".into());
+                }
+                match (acao, &j.anteriores) {
+                    (Acao::Aplicar, None) => {}
+                    (Acao::Desfazer, Some(v)) if v.len() == total_servicos(&lista) && v.iter().flatten().all(split_valido) => {}
+                    (Acao::Desfazer, Some(_)) => return Err("Os valores a juntar não combinam com os itens.".into()),
+                    _ => return Err("Pedido incoerente.".into()),
+                }
+                Some(Juntar { itens: lista, anteriores: j.anteriores })
+            }
+        };
+        if itens.is_empty() && juntar.is_none() {
+            return Err("Nenhum item no pedido.".into());
         }
-        if !anteriores.iter().flatten().all(valor_valido) {
-            return Err("Há um valor anterior fora do esperado; o app não mexe nele.".into());
+        if let Some(v) = &anteriores {
+            if v.len() != total_servicos(&itens) {
+                return Err("A quantidade de valores não combina com os itens.".into());
+            }
+            if !v.iter().flatten().all(valor_valido) {
+                return Err("Há um valor anterior fora do esperado; o app não mexe nele.".into());
+            }
         }
-        Ok(PedidoMinimo { acao: Acao::Desfazer, itens, anteriores: Some(anteriores), id: id.to_string() })
+        if (acao == Acao::Aplicar) == anteriores.is_some() {
+            return Err("Pedido incoerente.".into());
+        }
+        Ok(PedidoMinimo { acao, itens, anteriores, juntar, id: id.to_string() })
     }
 
-    /// `--modo-minimo-elevado <acao> <itens> <valores> <id>`. `valores` é `-` no Aplicar ou uma lista
-    /// como `3,-,2d1` (`-` = não mexer; `2d1` = Start 2 e DelayedAutoStart 1)
+    /// `--modo-minimo-elevado <acao> <itens> <valores> <id> [<itens a juntar> <valores a juntar>]`.
+    /// `itens` é `-` quando só junta. `valores` é `-` no Aplicar ou uma lista como `3,-,2d1`
+    /// (`-` = não mexer; `2d1` = Start 2 e DelayedAutoStart 1). `valores a juntar` é `-` no Aplicar
+    /// ou uma lista como `-,sem,0` (`sem` = apagar o valor, que não existia)
     pub fn argumentos(&self) -> Vec<String> {
-        let itens = self.itens.iter().map(|i| i.texto()).collect::<Vec<_>>().join(",");
+        let itens = if self.itens.is_empty() { "-".to_string() } else { lista_de_itens(&self.itens) };
         let valores = match &self.anteriores {
             None => "-".to_string(),
+            // Desfazer só do juntar: nenhum `Start` a restaurar
+            Some(v) if v.is_empty() => "-".to_string(),
             Some(v) => v
                 .iter()
                 .map(|x| match x {
@@ -89,27 +149,68 @@ impl PedidoMinimo {
                 .collect::<Vec<_>>()
                 .join(","),
         };
-        vec![MARCA_ELEVADO.into(), self.acao.texto().into(), itens, valores, self.id.clone()]
+        let mut args = vec![MARCA_ELEVADO.into(), self.acao.texto().into(), itens, valores, self.id.clone()];
+        if let Some(j) = &self.juntar {
+            let valores = match &j.anteriores {
+                None => "-".to_string(),
+                Some(v) => v
+                    .iter()
+                    .map(|x| match x {
+                        None => "-".to_string(),
+                        Some(None) => "sem".to_string(),
+                        Some(Some(n)) => n.to_string(),
+                    })
+                    .collect::<Vec<_>>()
+                    .join(","),
+            };
+            args.push(lista_de_itens(&j.itens));
+            args.push(valores);
+        }
+        args
     }
 
-    /// Lê e valida os 4 argumentos depois da marca; qualquer coisa fora do formato é recusada
+    /// Lê e valida os 4 (ou 6) argumentos depois da marca; qualquer coisa fora do formato é recusada
     pub fn de_argumentos(args: &[String]) -> Result<Self, String> {
-        let [acao, itens, valores, id] = args else { return Err("Quantidade de argumentos inválida.".into()) };
+        let (acao, itens, valores, id, extra) = match args {
+            [a, i, v, id] => (a, i, v, id, None),
+            [a, i, v, id, ji, jv] => (a, i, v, id, Some((ji, jv))),
+            _ => return Err("Quantidade de argumentos inválida.".into()),
+        };
         let acao = Acao::de_texto(acao).ok_or("Ação desconhecida.")?;
-        let itens = itens.split(',').map(|t| ItemMinimo::de_texto(t).ok_or("Item desconhecido.")).collect::<Result<Vec<_>, _>>()?;
+        let itens = if itens == "-" { vec![] } else { ler_itens(itens)? };
+        let juntar = match extra {
+            None => None,
+            Some((ji, jv)) => {
+                let anteriores = match acao {
+                    Acao::Aplicar if jv == "-" => None,
+                    Acao::Aplicar => return Err("Aplicar não recebe valores.".into()),
+                    Acao::Desfazer => Some(jv.split(',').map(ler_split).collect::<Result<Vec<_>, _>>()?),
+                };
+                Some(Juntar { itens: ler_itens(ji)?, anteriores })
+            }
+        };
         match acao {
             Acao::Aplicar => {
                 if valores != "-" {
                     return Err("Aplicar não recebe valores.".into());
                 }
-                PedidoMinimo::aplicar(&itens, id)
+                PedidoMinimo::montar(Acao::Aplicar, &itens, None, juntar, id)
             }
             Acao::Desfazer => {
-                let anteriores = valores.split(',').map(ler_valor).collect::<Result<Vec<_>, _>>()?;
-                PedidoMinimo::desfazer(&itens, anteriores, id)
+                // Sem itens de `Start` (só desfaz o juntar), os valores são `-`
+                let anteriores = if itens.is_empty() && valores == "-" { vec![] } else { valores.split(',').map(ler_valor).collect::<Result<Vec<_>, _>>()? };
+                PedidoMinimo::montar(Acao::Desfazer, &itens, Some(anteriores), juntar, id)
             }
         }
     }
+}
+
+fn lista_de_itens(itens: &[ItemMinimo]) -> String {
+    itens.iter().map(|i| i.texto()).collect::<Vec<_>>().join(",")
+}
+
+fn ler_itens(t: &str) -> Result<Vec<ItemMinimo>, String> {
+    t.split(',').map(|x| ItemMinimo::de_texto(x).ok_or_else(|| "Item desconhecido.".to_string())).collect()
 }
 
 /// Só dígitos: sem sinal, espaço ou prefixo
@@ -130,11 +231,18 @@ fn ler_valor(t: &str) -> Result<Option<Valor>, String> {
     }
 }
 
-/// Um serviço a escrever: `delayed` `None` = não mexe; `Some(None)` = apaga; `Some(Some(v))` = grava
+fn ler_split(t: &str) -> Result<Option<Option<u32>>, String> {
+    match t {
+        "-" => Ok(None),
+        "sem" => Ok(Some(None)),
+        _ => Ok(Some(Some(numero(t)?))),
+    }
+}
+
+/// Um serviço a escrever: cada par é (nome do valor, `Some` = grava, `None` = apaga), na ordem
 struct Escrita {
     nome: &'static str,
-    start: u32,
-    delayed: Option<Option<u32>>,
+    valores: Vec<(&'static str, Option<u32>)>,
 }
 
 fn ler_atual(reg: &dyn RegistroMaquina, nome: &str) -> Result<Option<(u32, Option<u32>)>, String> {
@@ -147,47 +255,90 @@ fn ler_atual(reg: &dyn RegistroMaquina, nome: &str) -> Result<Option<(u32, Optio
 
 fn escrever_um(reg: &dyn RegistroMaquina, e: &Escrita) -> Result<(), String> {
     let caminho = caminho_servico(e.nome);
-    reg.escrever(&caminho, "Start", Some(e.start))?;
-    if let Some(d) = e.delayed {
-        reg.escrever(&caminho, "DelayedAutoStart", d)?;
+    for (valor, v) in &e.valores {
+        reg.escrever(&caminho, valor, *v)?;
     }
     Ok(())
 }
 
-/// Executa o pedido no processo elevado. Se uma escrita falhar, devolve os serviços que já mexeu
-pub fn executar_pedido(reg: &dyn RegistroMaquina, pedido: &PedidoMinimo) -> Result<(), String> {
-    let nomes: Vec<&'static str> = pedido.itens.iter().flat_map(|i| itens::definicao(*i).servicos.iter().copied()).collect();
-    let escritas: Vec<Escrita> = match (&pedido.acao, &pedido.anteriores) {
+fn nomes_de(itens: &[ItemMinimo]) -> Vec<&'static str> {
+    itens.iter().flat_map(|i| itens::definicao(*i).servicos.iter().copied()).collect()
+}
+
+fn escritas_de_start(reg: &dyn RegistroMaquina, pedido: &PedidoMinimo) -> Result<Vec<Escrita>, String> {
+    let nomes = nomes_de(&pedido.itens);
+    let mut v = vec![];
+    match (&pedido.acao, &pedido.anteriores) {
         (Acao::Aplicar, None) => {
-            let mut v = vec![];
             for nome in nomes {
                 // Serviço que não existe nesta edição do Windows: não cria a chave
                 let Some((start, delayed)) = ler_atual(reg, nome)? else { continue };
                 if start > START_MAXIMO || delayed.is_some_and(|d| d > DELAYED_MAXIMO) {
                     return Err(format!("O valor atual de {nome} está fora do esperado; o app não mexe nele."));
                 }
-                v.push(Escrita { nome, start: START_DESATIVADO, delayed: None });
+                v.push(Escrita { nome, valores: vec![("Start", Some(START_DESATIVADO))] });
             }
-            v
         }
         (Acao::Desfazer, Some(anteriores)) if anteriores.len() == nomes.len() && anteriores.iter().flatten().all(valor_valido) => {
-            let mut v = vec![];
             for (nome, a) in nomes.into_iter().zip(anteriores) {
                 let Some(a) = a else { continue };
                 if ler_atual(reg, nome)?.is_none() {
                     return Err(format!("O serviço {nome} não existe mais."));
                 }
-                v.push(Escrita { nome, start: a.start, delayed: Some(a.delayed) });
+                v.push(Escrita { nome, valores: vec![("Start", Some(a.start)), ("DelayedAutoStart", a.delayed)] });
             }
-            v
         }
         _ => return Err("Pedido incoerente.".into()),
-    };
+    }
+    Ok(v)
+}
+
+fn escritas_de_juntar(reg: &dyn RegistroMaquina, acao: Acao, j: &Juntar) -> Result<Vec<Escrita>, String> {
+    let nomes = nomes_de(&j.itens);
+    let mut v = vec![];
+    match (acao, &j.anteriores) {
+        (Acao::Aplicar, None) => {
+            for nome in nomes {
+                // Só o que existe e continua ligado: serviço desativado não roda (RN24d.6)
+                let Some((start, _)) = ler_atual(reg, nome)? else { continue };
+                let atual = reg.ler(&caminho_servico(nome), SPLIT_NOME)?;
+                if start > START_MAXIMO || !split_valido(&atual) {
+                    return Err(format!("O valor atual de {nome} está fora do esperado; o app não mexe nele."));
+                }
+                if start != START_DESATIVADO {
+                    v.push(Escrita { nome, valores: vec![(SPLIT_NOME, Some(SPLIT_JUNTAR))] });
+                }
+            }
+        }
+        (Acao::Desfazer, Some(anteriores)) if anteriores.len() == nomes.len() && anteriores.iter().flatten().all(split_valido) => {
+            for (nome, a) in nomes.into_iter().zip(anteriores) {
+                let Some(a) = a else { continue };
+                if ler_atual(reg, nome)?.is_none() {
+                    return Err(format!("O serviço {nome} não existe mais."));
+                }
+                v.push(Escrita { nome, valores: vec![(SPLIT_NOME, *a)] });
+            }
+        }
+        _ => return Err("Pedido incoerente.".into()),
+    }
+    Ok(v)
+}
+
+/// Executa o pedido no processo elevado. Se uma escrita falhar, devolve os valores que já mexeu
+pub fn executar_pedido(reg: &dyn RegistroMaquina, pedido: &PedidoMinimo) -> Result<(), String> {
+    let mut escritas = if pedido.itens.is_empty() { vec![] } else { escritas_de_start(reg, pedido)? };
+    if let Some(j) = &pedido.juntar {
+        escritas.extend(escritas_de_juntar(reg, pedido.acao, j)?);
+    }
     // Valor de cada serviço antes de escrever, para devolver se algo falhar no meio
     let mut feitos: Vec<Escrita> = vec![];
     for e in &escritas {
-        let antes = ler_atual(reg, e.nome)?.ok_or_else(|| format!("O serviço {} não existe mais.", e.nome))?;
-        let desfazer_este = Escrita { nome: e.nome, start: antes.0, delayed: Some(antes.1) };
+        if ler_atual(reg, e.nome)?.is_none() {
+            return Err(format!("O serviço {} não existe mais.", e.nome));
+        }
+        let caminho = caminho_servico(e.nome);
+        let antes = e.valores.iter().map(|(valor, _)| Ok((*valor, reg.ler(&caminho, valor)?))).collect::<Result<Vec<_>, String>>()?;
+        let desfazer_este = Escrita { nome: e.nome, valores: antes };
         if let Err(erro) = escrever_um(reg, e) {
             let _ = escrever_um(reg, &desfazer_este);
             for f in feitos.iter().rev() {
@@ -211,6 +362,19 @@ pub fn tratar_se_elevado(args: &[String], reg: &dyn RegistroMaquina) -> Option<i
         Err(_) => return Some(2),
     };
     Some(if executar_pedido(reg, &pedido).is_ok() { 0 } else { 1 })
+}
+
+/// Lê o código de saída do script de `montar_script_com_codigo` (10 + o código do processo
+/// elevado). Dá à tela o motivo da falha; quem decide se deu certo continua sendo a releitura
+pub fn interpretar_codigo(codigo: Option<i32>) -> ResultadoElevacao {
+    match codigo {
+        Some(223) => ResultadoElevacao::Negado,
+        Some(10) => ResultadoElevacao::Executado { erro: None },
+        Some(11) => ResultadoElevacao::Executado { erro: Some("O processo com administrador não conseguiu gravar no registro (código 1)".into()) },
+        Some(12) => ResultadoElevacao::Executado { erro: Some("O processo com administrador recusou o pedido por estar fora do formato (código 2)".into()) },
+        Some(c) => ResultadoElevacao::NaoIniciou(format!("O PowerShell terminou com o código {c}.")),
+        None => ResultadoElevacao::NaoIniciou("O PowerShell foi encerrado antes de terminar.".into()),
+    }
 }
 
 // ---- Quem pede a elevação ----
@@ -276,7 +440,7 @@ pub mod teste {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::otimizacoes::avancado::elevacao::montar_script_de;
+    use crate::otimizacoes::avancado::elevacao::{argumento_seguro, montar_script_com_codigo, montar_script_de};
     use crate::otimizacoes::avancado::itens::teste::RegistroFalso;
 
     const ID: &str = "0123456789abcdef0123456789abcdef";
@@ -300,6 +464,10 @@ mod tests {
         reg.valor(&caminho_servico(nome), "DelayedAutoStart")
     }
 
+    fn split(reg: &RegistroFalso, nome: &str) -> Option<u32> {
+        reg.valor(&caminho_servico(nome), SPLIT_NOME)
+    }
+
     #[test]
     fn linha_de_comando_ida_e_volta() {
         let a = PedidoMinimo::aplicar(&[ItemMinimo::DiagTrack, ItemMinimo::Fax], ID).unwrap();
@@ -314,6 +482,25 @@ mod tests {
         .unwrap();
         assert_eq!(d.argumentos()[3], "2d1,-,3,-,-");
         assert_eq!(PedidoMinimo::de_argumentos(&d.argumentos()[1..]).unwrap(), d);
+    }
+
+    #[test]
+    fn linha_de_comando_com_juntar_ida_e_volta() {
+        let a = PedidoMinimo::aplicar_juntando(&[ItemMinimo::Fax], &[ItemMinimo::Bluetooth, ItemMinimo::Impressao], ID).unwrap();
+        assert_eq!(a.argumentos(), vec!["--modo-minimo-elevado", "aplicar", "fax", "-", ID, "impressao,bluetooth", "-"]);
+        assert_eq!(PedidoMinimo::de_argumentos(&a.argumentos()[1..]).unwrap(), a);
+        // Só juntar, sem desligar nada
+        let so = PedidoMinimo::aplicar_juntando(&[], &[ItemMinimo::Impressao], ID).unwrap();
+        assert_eq!(so.argumentos()[2], "-");
+        assert_eq!(PedidoMinimo::de_argumentos(&so.argumentos()[1..]).unwrap(), so);
+        let j = Juntar { itens: vec![ItemMinimo::Impressao], anteriores: Some(vec![Some(None), Some(Some(0))]) };
+        let d = PedidoMinimo::desfazer_juntando(&[], vec![], Some(j), ID).unwrap();
+        assert_eq!(&d.argumentos()[2..], &["-", "-", ID, "impressao", "sem,0"]);
+        assert_eq!(PedidoMinimo::de_argumentos(&d.argumentos()[1..]).unwrap(), d);
+        // Todos os argumentos passam pelo filtro de caracteres do PowerShell
+        for p in [a, so, d] {
+            assert!(montar_script_com_codigo(MARCA_ELEVADO, "C:\\app.exe", &p.argumentos(), argumento_seguro).is_ok());
+        }
     }
 
     #[test]
@@ -336,6 +523,32 @@ mod tests {
             texto(&["desfazer", "fax", "99999999999", ID]),
             texto(&["desfazer", "fax", "3,3", ID]),
             texto(&["desfazer", "fax", "", ID]),
+            // Só "-" sem juntar: nada a fazer
+            texto(&["aplicar", "-", "-", ID]),
+            texto(&["desfazer", "-", "-", ID]),
+        ] {
+            assert!(PedidoMinimo::de_argumentos(&ruim).is_err(), "{ruim:?}");
+        }
+    }
+
+    #[test]
+    fn linha_de_comando_do_juntar_recusa_o_que_nao_e_da_lista() {
+        assert!(PedidoMinimo::de_argumentos(&texto(&["aplicar", "-", "-", ID, "impressao", "-"])).is_ok());
+        for ruim in [
+            texto(&["aplicar", "-", "-", ID, "windefend", "-"]),
+            texto(&["aplicar", "-", "-", ID, "Spooler", "-"]),
+            texto(&["aplicar", "-", "-", ID, "-", "-"]),
+            texto(&["aplicar", "-", "-", ID, "", "-"]),
+            texto(&["aplicar", "-", "-", ID, "impressao,impressao", "-"]),
+            texto(&["aplicar", "-", "-", ID, "impressao", "1"]),
+            texto(&["aplicar", "-", "-", ID, "impressao"]),
+            // O mesmo item desligado e juntado
+            texto(&["aplicar", "impressao", "-", ID, "impressao", "-"]),
+            texto(&["desfazer", "-", "-", ID, "impressao", "2,-"]),
+            texto(&["desfazer", "-", "-", ID, "impressao", "-"]),
+            texto(&["desfazer", "-", "-", ID, "impressao", "sem,-,-"]),
+            texto(&["desfazer", "-", "-", ID, "impressao", "nada,-"]),
+            texto(&["desfazer", "-", "-", ID, "impressao", "-1,-"]),
         ] {
             assert!(PedidoMinimo::de_argumentos(&ruim).is_err(), "{ruim:?}");
         }
@@ -345,9 +558,31 @@ mod tests {
     fn script_do_powershell_aceita_a_linha_de_comando_do_pedido() {
         let d = PedidoMinimo::desfazer(&[ItemMinimo::Xbox], vec![Some(Valor { start: 2, delayed: Some(1) }), None, None, None], ID).unwrap();
         for p in [PedidoMinimo::aplicar(&ItemMinimo::TODOS, ID).unwrap(), d] {
-            let s = montar_script_de(MARCA_ELEVADO, "C:\\app.exe", &p.argumentos(), crate::otimizacoes::avancado::elevacao::argumento_seguro).unwrap();
+            let s = montar_script_de(MARCA_ELEVADO, "C:\\app.exe", &p.argumentos(), argumento_seguro).unwrap();
             assert!(s.contains("--modo-minimo-elevado"));
         }
+    }
+
+    #[test]
+    fn script_com_codigo_repassa_a_saida_do_processo_elevado() {
+        let p = PedidoMinimo::aplicar(&[ItemMinimo::Fax], ID).unwrap();
+        let s = montar_script_com_codigo(MARCA_ELEVADO, "C:\\app.exe", &p.argumentos(), argumento_seguro).unwrap();
+        assert!(s.contains("-PassThru") && s.contains("exit (10 + $p.ExitCode)") && s.contains("exit 223"), "{s}");
+        // O script dos outros fluxos não muda
+        let antigo = montar_script_de(MARCA_ELEVADO, "C:\\app.exe", &p.argumentos(), argumento_seguro).unwrap();
+        assert!(!antigo.contains("PassThru"));
+    }
+
+    #[test]
+    fn codigo_de_saida_vira_motivo_legivel() {
+        assert_eq!(interpretar_codigo(Some(223)), ResultadoElevacao::Negado);
+        assert_eq!(interpretar_codigo(Some(10)), ResultadoElevacao::Executado { erro: None });
+        let ResultadoElevacao::Executado { erro: Some(e) } = interpretar_codigo(Some(11)) else { panic!("11") };
+        assert!(e.contains("não conseguiu gravar") && e.contains("código 1"), "{e}");
+        let ResultadoElevacao::Executado { erro: Some(e) } = interpretar_codigo(Some(12)) else { panic!("12") };
+        assert!(e.contains("código 2"), "{e}");
+        assert!(matches!(interpretar_codigo(Some(1)), ResultadoElevacao::NaoIniciou(_)));
+        assert!(matches!(interpretar_codigo(None), ResultadoElevacao::NaoIniciou(_)));
     }
 
     #[test]
@@ -362,6 +597,46 @@ mod tests {
         assert_eq!(start(&reg, "RetailDemo"), None, "não cria a chave de um serviço que não existe");
         // Nada fora dos itens pedidos
         assert_eq!(*reg.escritas.lock().unwrap(), 2);
+    }
+
+    #[test]
+    fn juntar_grava_so_nos_servicos_ligados_dos_itens_e_nada_mais() {
+        let reg = RegistroFalso::default();
+        def_start(&reg, "Spooler", 2, None);
+        def_start(&reg, "PrintWorkFlowUserSvc", 4, None);
+        def_start(&reg, "bthserv", 3, None);
+        def_start(&reg, "Fax", 3, None);
+        let p = PedidoMinimo::aplicar_juntando(&[ItemMinimo::Fax], &[ItemMinimo::Impressao, ItemMinimo::Bluetooth], ID).unwrap();
+        executar_pedido(&reg, &p).unwrap();
+        assert_eq!((split(&reg, "Spooler"), split(&reg, "bthserv")), (Some(1), Some(1)));
+        assert_eq!(split(&reg, "PrintWorkFlowUserSvc"), None, "desativado não roda: não junta");
+        assert_eq!(split(&reg, "BTAGService"), None, "não cria a chave de serviço que não existe");
+        assert_eq!((start(&reg, "Fax"), split(&reg, "Fax")), (Some(4), None), "o item desligado não é juntado");
+        assert_eq!(start(&reg, "Spooler"), Some(2), "juntar não mexe no Start");
+        assert_eq!(*reg.escritas.lock().unwrap(), 3);
+    }
+
+    #[test]
+    fn desfazer_do_juntar_restaura_ou_apaga() {
+        let reg = RegistroFalso::default();
+        def_start(&reg, "Spooler", 2, None);
+        def_start(&reg, "PrintWorkFlowUserSvc", 3, None);
+        reg.definir(&caminho_servico("Spooler"), SPLIT_NOME, 1);
+        reg.definir(&caminho_servico("PrintWorkFlowUserSvc"), SPLIT_NOME, 1);
+        let j = Juntar { itens: vec![ItemMinimo::Impressao], anteriores: Some(vec![Some(None), Some(Some(0))]) };
+        executar_pedido(&reg, &PedidoMinimo::desfazer_juntando(&[], vec![], Some(j), ID).unwrap()).unwrap();
+        assert_eq!(split(&reg, "Spooler"), None, "não existia: foi apagado");
+        assert_eq!(split(&reg, "PrintWorkFlowUserSvc"), Some(0));
+    }
+
+    #[test]
+    fn juntar_recusa_valor_atual_fora_do_esperado() {
+        let reg = RegistroFalso::default();
+        def_start(&reg, "Spooler", 2, None);
+        reg.definir(&caminho_servico("Spooler"), SPLIT_NOME, 7);
+        let p = PedidoMinimo::aplicar_juntando(&[], &[ItemMinimo::Impressao], ID).unwrap();
+        assert!(executar_pedido(&reg, &p).is_err());
+        assert_eq!(split(&reg, "Spooler"), Some(7));
     }
 
     #[test]
@@ -411,6 +686,18 @@ mod tests {
         // O Fax já tinha sido desligado e foi devolvido, com o DelayedAutoStart de antes
         assert_eq!((start(&reg.dentro, "Fax"), delayed(&reg.dentro, "Fax")), (Some(3), Some(0)));
         assert_eq!((start(&reg.dentro, "DiagTrack"), delayed(&reg.dentro, "DiagTrack")), (Some(2), Some(1)));
+    }
+
+    #[test]
+    fn falha_no_juntar_devolve_tambem_o_start_ja_desligado() {
+        let reg = NegaServico { dentro: RegistroFalso::default(), nega: "bthserv" };
+        def_start(&reg.dentro, "Fax", 3, None);
+        def_start(&reg.dentro, "Spooler", 2, None);
+        def_start(&reg.dentro, "bthserv", 3, None);
+        let p = PedidoMinimo::aplicar_juntando(&[ItemMinimo::Fax], &[ItemMinimo::Impressao, ItemMinimo::Bluetooth], ID).unwrap();
+        assert!(executar_pedido(&reg, &p).unwrap_err().contains("bthserv"));
+        assert_eq!(start(&reg.dentro, "Fax"), Some(3));
+        assert_eq!((split(&reg.dentro, "Spooler"), split(&reg.dentro, "bthserv")), (None, None));
     }
 
     #[test]

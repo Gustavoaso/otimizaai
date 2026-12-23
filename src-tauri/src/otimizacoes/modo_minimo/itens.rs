@@ -1,7 +1,8 @@
-//! Lista fechada do Modo mínimo (RN24d, D-080): serviços do Windows que podem passar a "Desativado"
-//! (`Start` = 4 no registro). Só o que está aqui existe: o grupo "Nunca" (Defender, firewall,
-//! Windows Update, anticheat, drivers de vídeo, áudio, Themes) não tem item, e a tela só manda os
-//! ids deste enum, nunca um nome de serviço (D-035, RN27). Nada aqui escreve.
+//! Lista fechada do Modo mínimo (RN24d, D-080, D-082): serviços do Windows que podem passar a
+//! "Desativado" (`Start` = 4 no registro) e o ajuste que os junta no mesmo `svchost.exe`
+//! (`SvcHostSplitDisable`). Só o que está aqui existe: o grupo "Nunca" (Defender, firewall,
+//! Windows Update, anticheat, drivers de vídeo, áudio, Themes e os essenciais do sistema) não tem
+//! item, e a tela só manda os ids deste enum, nunca um nome de serviço (D-035, RN27). Nada aqui escreve.
 
 use crate::otimizacoes::avancado::itens::RegistroMaquina;
 use serde::{Deserialize, Serialize};
@@ -11,6 +12,15 @@ use serde::{Deserialize, Serialize};
 // não de conferência neste projeto (RN24d.7). Conferir numa VM com Windows 10 e 11 (inclusive Home):
 // há serviços que não existem em todas as edições (o app ignora o que não existe).
 // Confirmar com: dono
+
+// Fonte da ampliação (D-082), conferida em 2026-12-23 no repositório Atlas-OS/Atlas (main, b0b090c):
+// `docs/services-startup-policy.md` e os toggles em `package/Executables/AtlasModules/Toggles`
+// (Location: lfsvc e MapsBroker; disable-pca: PcaSvc; disallow-data-collection: DiagTrack;
+// Printing: Spooler e PrintWorkFlowUserSvc; SuperFetch: SysMain; LanmanWorkstation: LanmanServer
+// e LanmanWorkstation; NetworkDiscovery: fdPHost, FDResPub, lmhosts e SSDPSRV; Bluetooth:
+// bthserv, BTAGService, BthAvctpSvc e BluetoothUserService). Ficaram de fora, de propósito, os
+// drivers que esses toggles também desligam (BTHUSB, mrxsmb, srv2, KSecPkg, NetBT, rdyboost...):
+// a RN24d fala de serviços, e driver de filtro desligado sem o resto do toggle pode impedir o boot.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -26,11 +36,14 @@ pub enum ItemMinimo {
     Bluetooth,
     Xbox,
     TabletInput,
+    PreCarregamento,
+    Compartilhamento,
+    DescobertaRede,
 }
 
 impl ItemMinimo {
     /// Ordem canônica (a da tela e a da linha de comando do processo elevado)
-    pub const TODOS: [ItemMinimo; 11] = [
+    pub const TODOS: [ItemMinimo; 14] = [
         ItemMinimo::Fax,
         ItemMinimo::RetailDemo,
         ItemMinimo::DiagTrack,
@@ -42,6 +55,9 @@ impl ItemMinimo {
         ItemMinimo::Bluetooth,
         ItemMinimo::Xbox,
         ItemMinimo::TabletInput,
+        ItemMinimo::PreCarregamento,
+        ItemMinimo::Compartilhamento,
+        ItemMinimo::DescobertaRede,
     ];
 
     /// Texto gravado no registro de otimizações e na linha de comando (nunca muda)
@@ -58,6 +74,9 @@ impl ItemMinimo {
             ItemMinimo::Bluetooth => "bluetooth",
             ItemMinimo::Xbox => "xbox",
             ItemMinimo::TabletInput => "tablet_input",
+            ItemMinimo::PreCarregamento => "pre_carregamento",
+            ItemMinimo::Compartilhamento => "compartilhamento",
+            ItemMinimo::DescobertaRede => "descoberta_rede",
         }
     }
 
@@ -87,7 +106,7 @@ pub struct Definicao {
     pub servicos: &'static [&'static str],
 }
 
-pub static DEFINICOES: [Definicao; 11] = [
+pub static DEFINICOES: [Definicao; 14] = [
     Definicao { item: ItemMinimo::Fax, grupo: Grupo::Seguro, titulo: "Fax", descricao: "Serviço de fax do Windows.", perde: "Enviar e receber fax pelo Windows.", servicos: &["Fax"] },
     Definicao {
         item: ItemMinimo::RetailDemo,
@@ -135,7 +154,7 @@ pub static DEFINICOES: [Definicao; 11] = [
         titulo: "Impressão",
         descricao: "Fila de impressão do Windows (Spooler).",
         perde: "Não dá para imprimir, nem em impressora virtual de PDF, até religar.",
-        servicos: &["Spooler"],
+        servicos: &["Spooler", "PrintWorkFlowUserSvc"],
     },
     Definicao {
         item: ItemMinimo::Busca,
@@ -151,7 +170,7 @@ pub static DEFINICOES: [Definicao; 11] = [
         titulo: "Bluetooth",
         descricao: "Serviço de suporte a Bluetooth.",
         perde: "Fones, controles e mouses por Bluetooth deixam de conectar.",
-        servicos: &["bthserv"],
+        servicos: &["bthserv", "BTAGService", "BthAvctpSvc", "BluetoothUserService"],
     },
     Definicao {
         item: ItemMinimo::Xbox,
@@ -168,6 +187,30 @@ pub static DEFINICOES: [Definicao; 11] = [
         descricao: "Suporte a caneta, escrita à mão e teclado de toque.",
         perde: "Caneta, escrita à mão e teclado de toque deixam de funcionar.",
         servicos: &["TabletInputService"],
+    },
+    Definicao {
+        item: ItemMinimo::PreCarregamento,
+        grupo: Grupo::DependeDoUso,
+        titulo: "Pré-carregamento de apps (SysMain)",
+        descricao: "Deixa na memória os programas que você mais usa, para abrirem mais rápido.",
+        perde: "Programas usados com frequência podem demorar um pouco mais para abrir, principalmente em HD.",
+        servicos: &["SysMain"],
+    },
+    Definicao {
+        item: ItemMinimo::Compartilhamento,
+        grupo: Grupo::DependeDoUso,
+        titulo: "Compartilhamento de arquivos (SMB)",
+        descricao: "Abre e oferece pastas compartilhadas na rede local.",
+        perde: "Este computador não abre nem oferece pastas compartilhadas, unidades de rede mapeadas e impressoras de rede.",
+        servicos: &["LanmanServer", "LanmanWorkstation"],
+    },
+    Definicao {
+        item: ItemMinimo::DescobertaRede,
+        grupo: Grupo::DependeDoUso,
+        titulo: "Descoberta de rede",
+        descricao: "Encontra e anuncia aparelhos na rede local (outros computadores, impressoras, TVs).",
+        perde: "Este computador deixa de achar e de ser achado por outros aparelhos na rede local.",
+        servicos: &["fdPHost", "FDResPub", "lmhosts", "SSDPSRV"],
     },
 ];
 
@@ -203,6 +246,8 @@ impl Perfil {
     // PREMISSA: a RN24d.2 diz "Jogo = Seguro, Xbox desmarcado" e "Trabalho = Seguro, impressão e
     // Bluetooth mantidos". Lido como: o perfil marca o grupo Seguro e todo o "depende do uso",
     // menos o que a frase manda manter. Sem essa leitura, os dois perfis seriam iguais ao padrão.
+    // Os itens que entraram com a D-082 (ALCANCE_ATLAS) ficam fora dos perfis: o usuário marca à mão
+    // (caminho conservador: o perfil não passa a desligar Bluetooth de controle ou a rede local).
     // Confirmar com: dono
     fn mantidos(self) -> &'static [ItemMinimo] {
         match self {
@@ -212,8 +257,78 @@ impl Perfil {
     }
 
     pub fn itens(self) -> Vec<ItemMinimo> {
-        ItemMinimo::TODOS.into_iter().filter(|i| !self.mantidos().contains(i)).collect()
+        ItemMinimo::TODOS.into_iter().filter(|i| !self.mantidos().contains(i) && !ALCANCE_ATLAS.contains(i)).collect()
     }
+}
+
+/// Itens que entraram com a D-082 (alcance do Atlas OS); nenhum perfil os marca
+pub const ALCANCE_ATLAS: [ItemMinimo; 3] = [ItemMinimo::PreCarregamento, ItemMinimo::Compartilhamento, ItemMinimo::DescobertaRede];
+
+// ---- Juntar serviços no mesmo svchost.exe (RN24d.6, D-082) ----
+
+/// Id do ajuste na tela e alvo no registro de otimizações (nunca muda)
+pub const ID_JUNTAR: &str = "svchost_juntar";
+/// Valor DWORD gravado na chave do serviço, ao lado do `Start`
+pub const SPLIT_NOME: &str = "SvcHostSplitDisable";
+pub const SPLIT_JUNTAR: u32 = 1;
+/// Maior valor aceito para guardar e restaurar (0 ou 1); acima disso o app não mexe
+pub const SPLIT_MAXIMO: u32 = 1;
+
+// PREMISSA: `SvcHostSplitDisable` = 1 na chave do serviço faz o Windows 10 1703+ hospedá-lo junto de
+// outros num mesmo svchost.exe, após reiniciar (Microsoft Learn, "svchost-service-refactoring"; uso
+// do Atlas OS). Não conferido numa VM neste projeto (RN24d.7). O ajuste só vale nos serviços da lista
+// fechada que continuam ligados: serviço desativado não roda, e juntar nele não teria efeito. Por
+// isso ele pode ir sozinho (sem desligar nada) e, no mesmo plano, nunca toca item que vai ser
+// desligado. Confirmar com: dono
+pub struct AjusteJuntar {
+    pub id: &'static str,
+    pub titulo: &'static str,
+    pub descricao: &'static str,
+    pub perde: &'static str,
+}
+
+pub static JUNTAR: AjusteJuntar = AjusteJuntar {
+    id: ID_JUNTAR,
+    titulo: "Juntar serviços no mesmo processo",
+    descricao: "Faz os serviços desta lista que continuam ligados dividirem o mesmo processo svchost.exe (SvcHostSplitDisable), para aparecerem menos processos.",
+    perde: "Se um desses serviços travar, os outros do mesmo processo caem junto até reiniciar. A economia de memória é pequena e não é garantida.",
+};
+
+/// Item da lista fechada a que um serviço pertence (cada serviço está em um só item; um teste confere)
+pub fn item_do_servico(nome: &str) -> Option<(ItemMinimo, &'static str)> {
+    DEFINICOES.iter().find_map(|d| d.servicos.iter().find(|s| **s == nome).map(|s| (d.item, *s)))
+}
+
+/// Valor anterior de `SvcHostSplitDisable` de um serviço; `None` = o valor não existia
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SplitAnterior {
+    pub servico: String,
+    pub valor: Option<u32>,
+}
+
+/// Serviços do item a juntar agora, com o valor atual (o que vai para o Desfazer): os presentes e
+/// não desativados que ainda não estão juntos. Recusa um valor que o app não saberia restaurar
+pub fn a_juntar(leituras: &[LeituraServico]) -> Result<Vec<SplitAnterior>, String> {
+    let mut saida = vec![];
+    for l in leituras {
+        let Some(start) = l.start else { continue };
+        if start > START_MAXIMO || l.split.is_some_and(|v| v > SPLIT_MAXIMO) {
+            return Err(format!("O valor atual de {} está fora do esperado; o app não mexe nele.", l.nome));
+        }
+        if start != START_DESATIVADO && l.split != Some(SPLIT_JUNTAR) {
+            saida.push(SplitAnterior { servico: l.nome.to_string(), valor: l.split });
+        }
+    }
+    Ok(saida)
+}
+
+/// Valida um anterior de `SvcHostSplitDisable` guardado contra a lista fechada inteira (o JSON vem do banco)
+pub fn validar_split_anterior(a: &SplitAnterior) -> Result<(ItemMinimo, &'static str), String> {
+    let (item, nome) = item_do_servico(&a.servico).ok_or("O valor anterior guardado cita um serviço fora da lista.")?;
+    if a.valor.is_some_and(|v| v > SPLIT_MAXIMO) {
+        return Err(format!("O valor anterior de {nome} está fora do esperado; o app não mexe nele."));
+    }
+    Ok((item, nome))
 }
 
 // ---- Registro dos serviços ----
@@ -244,6 +359,8 @@ pub struct LeituraServico {
     /// `None` = o serviço não existe nesta edição do Windows
     pub start: Option<u32>,
     pub delayed: Option<u32>,
+    /// `SvcHostSplitDisable` atual; `None` = não existe
+    pub split: Option<u32>,
 }
 
 pub fn ler_item(reg: &dyn RegistroMaquina, def: &Definicao) -> Result<Vec<LeituraServico>, String> {
@@ -252,8 +369,11 @@ pub fn ler_item(reg: &dyn RegistroMaquina, def: &Definicao) -> Result<Vec<Leitur
         .map(|nome| {
             let caminho = caminho_servico(nome);
             let start = reg.ler(&caminho, "Start")?;
-            let delayed = if start.is_some() { reg.ler(&caminho, "DelayedAutoStart")? } else { None };
-            Ok(LeituraServico { nome, start, delayed })
+            let (delayed, split) = match start {
+                Some(_) => (reg.ler(&caminho, "DelayedAutoStart")?, reg.ler(&caminho, SPLIT_NOME)?),
+                None => (None, None),
+            };
+            Ok(LeituraServico { nome, start, delayed, split })
         })
         .collect()
 }
@@ -311,8 +431,32 @@ mod tests {
     use super::*;
 
     fn leitura(nome: &'static str, start: Option<u32>, delayed: Option<u32>) -> LeituraServico {
-        LeituraServico { nome, start, delayed }
+        LeituraServico { nome, start, delayed, split: None }
     }
+
+    fn com_split(nome: &'static str, start: Option<u32>, split: Option<u32>) -> LeituraServico {
+        LeituraServico { nome, start, delayed: None, split }
+    }
+
+    /// Grupo "Nunca" (RN24d.1) e serviços essenciais: não podem estar em item nenhum
+    const NUNCA: [&str; 52] = [
+        // Defender e Central de Segurança
+        "WinDefend", "WdNisSvc", "WdNisDrv", "WdFilter", "WdBoot", "Sense", "SecurityHealthService", "wscsvc", "SgrmBroker",
+        // Firewall
+        "mpssvc", "BFE",
+        // Windows Update
+        "wuauserv", "UsoSvc", "WaaSMedicSvc", "BITS", "TrustedInstaller", "DoSvc",
+        // Anticheat
+        "EasyAntiCheat", "EasyAntiCheat_EOS", "BEService", "vgc", "vgk", "FACEIT",
+        // Drivers e serviços de vídeo
+        "nvlddmkm", "NVDisplay.ContainerLocalSystem", "amdkmdag", "AMD External Events Utility", "igfx",
+        // Áudio e Themes
+        "Audiosrv", "AudioEndpointBuilder", "Themes",
+        // Essenciais do sistema (sem eles o Windows, o UAC ou o próprio Desfazer param)
+        "RpcSs", "RpcEptMapper", "DcomLaunch", "PlugPlay", "EventLog", "Winmgmt", "CryptSvc", "LSM", "SamSs", "Appinfo", "ProfSvc",
+        "Power", "Schedule", "gpsvc", "BrokerInfrastructure", "CoreMessagingRegistrar", "StateRepository", "UserManager", "Dhcp", "Dnscache",
+        "nsi",
+    ];
 
     #[test]
     fn a_lista_tem_um_registro_por_item_na_ordem_e_texto_combina_com_a_tela() {
@@ -339,27 +483,50 @@ mod tests {
 
     #[test]
     fn itens_nunca_nao_existem_na_lista() {
-        // Defender, firewall, Windows Update, anticheat, drivers de vídeo, áudio e Themes
-        let nunca = [
-            "WinDefend", "WdNisSvc", "Sense", "SecurityHealthService", "mpssvc", "BFE", "wuauserv", "UsoSvc", "WaaSMedicSvc", "BITS", "EasyAntiCheat",
-            "EasyAntiCheat_EOS", "BEService", "vgc", "vgk", "FACEIT", "nvlddmkm", "NVDisplay.ContainerLocalSystem", "amdkmdag", "AMD External Events Utility",
-            "Audiosrv", "AudioEndpointBuilder", "Themes",
-        ];
         for d in &DEFINICOES {
             for s in d.servicos {
-                assert!(!nunca.iter().any(|n| n.eq_ignore_ascii_case(s)), "{s} é do grupo Nunca");
+                assert!(!NUNCA.iter().any(|n| n.eq_ignore_ascii_case(s)), "{s} é do grupo Nunca");
             }
         }
-        for n in nunca {
+        for n in NUNCA {
             assert!(ItemMinimo::de_texto(n).is_none() && ItemMinimo::de_texto(&n.to_lowercase()).is_none(), "{n}");
+            assert!(item_do_servico(n).is_none(), "{n} não pode ser alvo do SvcHostSplitDisable");
+            assert!(validar_split_anterior(&SplitAnterior { servico: n.into(), valor: None }).is_err(), "{n}");
         }
+    }
+
+    #[test]
+    fn cada_servico_esta_em_um_so_item() {
+        let todos: Vec<&str> = DEFINICOES.iter().flat_map(|d| d.servicos.iter().copied()).collect();
+        for s in &todos {
+            assert_eq!(todos.iter().filter(|x| x.eq_ignore_ascii_case(s)).count(), 1, "{s}");
+            assert_eq!(item_do_servico(s).map(|(_, n)| n), Some(*s));
+        }
+        assert_eq!(item_do_servico("SysMain").map(|(i, _)| i), Some(ItemMinimo::PreCarregamento));
+        assert_eq!(item_do_servico("sysmain"), None, "o nome tem de ser o exato da lista");
+    }
+
+    #[test]
+    fn lista_ampliada_no_alcance_do_atlas() {
+        // D-082: os itens novos e os serviços acrescentados aos itens que já existiam
+        assert_eq!(definicao(ItemMinimo::PreCarregamento).servicos, &["SysMain"]);
+        assert_eq!(definicao(ItemMinimo::Compartilhamento).servicos, &["LanmanServer", "LanmanWorkstation"]);
+        assert_eq!(definicao(ItemMinimo::DescobertaRede).servicos, &["fdPHost", "FDResPub", "lmhosts", "SSDPSRV"]);
+        assert!(definicao(ItemMinimo::Impressao).servicos.contains(&"PrintWorkFlowUserSvc"));
+        assert!(definicao(ItemMinimo::Bluetooth).servicos.contains(&"BTAGService"));
+        for i in ALCANCE_ATLAS {
+            let d = definicao(i);
+            assert_eq!(d.grupo, Grupo::DependeDoUso, "{i:?}");
+            assert!(!d.marcado_por_padrao() && !d.perde.is_empty() && !d.titulo.is_empty(), "{i:?}");
+        }
+        assert_eq!(serde_json::from_str::<ItemMinimo>("\"descoberta_rede\"").unwrap(), ItemMinimo::DescobertaRede);
     }
 
     #[test]
     fn seguro_vem_marcado_e_depende_do_uso_vem_desmarcado() {
         let seguros: Vec<_> = DEFINICOES.iter().filter(|d| d.marcado_por_padrao()).map(|d| d.item).collect();
         assert_eq!(seguros, vec![ItemMinimo::Fax, ItemMinimo::RetailDemo, ItemMinimo::DiagTrack]);
-        assert_eq!(DEFINICOES.iter().filter(|d| d.grupo == Grupo::DependeDoUso).count(), 8);
+        assert_eq!(DEFINICOES.iter().filter(|d| d.grupo == Grupo::DependeDoUso).count(), 11);
     }
 
     #[test]
@@ -372,7 +539,41 @@ mod tests {
         assert!(trabalho.contains(&ItemMinimo::Xbox) && trabalho.contains(&ItemMinimo::RetailDemo));
         for p in Perfil::TODOS {
             assert!(DEFINICOES.iter().filter(|d| d.marcado_por_padrao()).all(|d| p.itens().contains(&d.item)));
+            // Os itens da D-082 só entram se o usuário marcar
+            assert!(ALCANCE_ATLAS.iter().all(|i| !p.itens().contains(i)), "{p:?}");
         }
+    }
+
+    #[test]
+    fn a_juntar_pega_so_o_que_continua_ligado_e_ainda_nao_esta_junto() {
+        let l = [
+            com_split("A", Some(2), None),
+            com_split("B", Some(4), None),
+            com_split("C", None, None),
+            com_split("D", Some(3), Some(1)),
+            com_split("E", Some(3), Some(0)),
+        ];
+        assert_eq!(
+            a_juntar(&l).unwrap(),
+            vec![SplitAnterior { servico: "A".into(), valor: None }, SplitAnterior { servico: "E".into(), valor: Some(0) }]
+        );
+        assert!(a_juntar(&[com_split("A", Some(2), Some(2))]).is_err());
+        assert!(a_juntar(&[com_split("A", Some(9), None)]).is_err());
+    }
+
+    #[test]
+    fn split_anterior_guardado_e_conferido_contra_a_lista_fechada() {
+        assert_eq!(validar_split_anterior(&SplitAnterior { servico: "Spooler".into(), valor: None }), Ok((ItemMinimo::Impressao, "Spooler")));
+        assert!(validar_split_anterior(&SplitAnterior { servico: "Spooler".into(), valor: Some(0) }).is_ok());
+        for ruim in [
+            SplitAnterior { servico: "Spooler".into(), valor: Some(2) },
+            SplitAnterior { servico: "".into(), valor: None },
+            SplitAnterior { servico: "..\\Spooler".into(), valor: None },
+        ] {
+            assert!(validar_split_anterior(&ruim).is_err(), "{ruim:?}");
+        }
+        assert_eq!(JUNTAR.id, ID_JUNTAR);
+        assert!(ItemMinimo::de_texto(ID_JUNTAR).is_none(), "o ajuste não é um item de desligar");
     }
 
     #[test]

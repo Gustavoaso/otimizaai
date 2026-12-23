@@ -494,3 +494,9 @@
 **Decisão:** perfis lidos como "Seguro mais todo o 'depende do uso', menos o que a frase manda manter" (Jogo mantém só Xbox; Trabalho mantém impressão e Bluetooth); nomes e `Start` dos serviços ficam como `// PREMISSA:` até conferir em VM Windows 10 e 11. Desfazer único por lote, um só UAC; confirmação exigida também no backend.
 **Descartado:** Desfazer por item; confiar só na caixa da tela.
 **Afeta:** 52d31cc · src-tauri/src/otimizacoes/modo_minimo/
+
+## D-082 · 2026-12-23 · dono · aprovada
+**Contexto:** o dono quer o Modo mínimo no alcance do Atlas OS.
+**Decisão:** lista "depende do uso" ampliada pela política do Atlas e `SvcHostSplitDisable` entra na v1 (reverte o item 6 da D-080); a lista "Nunca" segue fora da tela e do Rust; sem promessa de número de processos.
+**Descartado:** incluir itens "Nunca"; manter a v1 pequena.
+**Afeta:** docs/regras-de-negocio.md (RN24d)
