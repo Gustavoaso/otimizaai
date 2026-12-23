@@ -32,6 +32,8 @@ pub struct Plano {
     pub itens: Vec<ItemMinimo>,
     /// O plano inclui o `SvcHostSplitDisable` (juntar no Aplicar, restaurar no Desfazer)
     pub juntar: bool,
+    /// Serviços do juntar que a confirmação mostrou (Aplicar); a execução só segue se a releitura der os mesmos
+    pub servicos_juntar: Vec<String>,
     pub criado_em: i64,
     /// Nasce falso: só `confirmar_plano` muda (a caixa com "Cancelar" como padrão, RN24d.3)
     pub confirmado: bool,
@@ -273,6 +275,9 @@ impl Alvo {
     fn servicos_juntar(&self) -> Vec<SplitAnterior> {
         self.juntar.iter().flat_map(|(_, s)| s.iter().cloned()).collect()
     }
+    fn nomes_juntar(&self) -> Vec<String> {
+        self.juntar.iter().flat_map(|(_, s)| s.iter().map(|x| x.servico.clone())).collect()
+    }
 }
 
 /// Item pedido: desliga o que ainda não está desligado. Com `juntar`, os itens NÃO pedidos juntam
@@ -307,8 +312,8 @@ fn conferir_aplicar(ctx: &Contexto, itens: &[ItemMinimo], juntar: bool) -> Resul
     Ok(alvo)
 }
 
-fn guardar_plano(ctx: &Contexto, acao: Acao, itens: Vec<ItemMinimo>, juntar: bool) -> Plano {
-    let plano = Plano { id: novo_id(), acao, itens, juntar, criado_em: ctx.agora, confirmado: false };
+fn guardar_plano(ctx: &Contexto, acao: Acao, itens: Vec<ItemMinimo>, juntar: bool, servicos_juntar: Vec<String>) -> Plano {
+    let plano = Plano { id: novo_id(), acao, itens, juntar, servicos_juntar, criado_em: ctx.agora, confirmado: false };
     let mut mapa = travar_mapa(ctx.planos);
     // Plano velho ou da mesma ação deixa de valer: o mapa fica pequeno
     mapa.retain(|_, p| ctx.agora - p.criado_em <= VALIDADE_PLANO_SEGUNDOS && p.acao != acao);
@@ -327,9 +332,9 @@ pub fn planejar_aplicar(ctx: &Contexto, itens: &[ItemMinimo], juntar: bool) -> R
         return Err("Escolha ao menos um item.".into());
     }
     let alvo = conferir_aplicar(ctx, itens, juntar)?;
-    let plano = guardar_plano(ctx, Acao::Aplicar, alvo.itens_desligar(), !alvo.juntar.is_empty());
-    let do_juntar = (!alvo.juntar.is_empty())
-        .then(|| JuntarDoPlano { titulo: itens::JUNTAR.titulo, perde: Some(itens::JUNTAR.perde), servicos: alvo.servicos_juntar().into_iter().map(|s| s.servico).collect() });
+    let a_juntar = alvo.nomes_juntar();
+    let plano = guardar_plano(ctx, Acao::Aplicar, alvo.itens_desligar(), !alvo.juntar.is_empty(), a_juntar.clone());
+    let do_juntar = (!alvo.juntar.is_empty()).then_some(JuntarDoPlano { titulo: itens::JUNTAR.titulo, perde: Some(itens::JUNTAR.perde), servicos: a_juntar });
     let do_plano = alvo
         .desligar
         .into_iter()
@@ -366,7 +371,7 @@ fn registros_para_desfazer(ctx: &Contexto) -> Result<ParaDesfazer, String> {
 pub fn planejar_desfazer(ctx: &Contexto) -> Result<PlanoVisivel, String> {
     so_windows(ctx.so)?;
     let p = registros_para_desfazer(ctx)?;
-    let plano = guardar_plano(ctx, Acao::Desfazer, p.itens.iter().map(|(i, _)| *i).collect(), !p.juntar.is_empty());
+    let plano = guardar_plano(ctx, Acao::Desfazer, p.itens.iter().map(|(i, _)| *i).collect(), !p.juntar.is_empty(), vec![]);
     let mut do_plano = vec![];
     for (item, regs) in &p.itens {
         let guardados = juntar_guardados(regs, servico_start)?;
@@ -535,12 +540,20 @@ fn gravar_anteriores(ctx: &Contexto, lote: i64, alvo: &Alvo, ids: &mut Vec<i64>)
     Ok(())
 }
 
+fn existe_servico(ctx: &Contexto, servico: &str) -> Result<bool, String> {
+    Ok(ctx.reg.ler(&caminho_servico(servico), "Start")?.is_some())
+}
+
 fn ler_split(ctx: &Contexto, servico: &str) -> Result<Option<u32>, String> {
     ctx.reg.ler(&caminho_servico(servico), SPLIT_NOME)
 }
 
 fn executar_aplicar(ctx: &Contexto, plano: &Plano) -> Result<ResultadoAcao, String> {
     let alvo = conferir_aplicar(ctx, &plano.itens, plano.juntar)?;
+    // O que o usuário confirmou é o que vale: se o estado mudou desde a confirmação, não grava em serviço que ele não viu
+    if alvo.nomes_juntar() != plano.servicos_juntar {
+        return Err("Os serviços a juntar mudaram desde a confirmação. Nada foi alterado; peça a ação de novo.".into());
+    }
     let lote = registro::novo_lote(&travar(ctx.db), ctx.agora, "modo_minimo").map_err(erro_db)?;
     let itens = alvo.itens_desligar();
     // Se uma gravação falhar no meio, ou o pedido for recusado antes do UAC, os registros já
@@ -650,7 +663,8 @@ fn executar_desfazer(ctx: &Contexto, plano: &Plano) -> Result<ResultadoAcao, Str
     let mut resultados = vec![];
     for (item, rids, g) in &guardados {
         let estado = match itens::ler_item(ctx.reg, itens::definicao(*item)) {
-            Ok(depois) if g.iter().all(|a| depois.iter().any(|l| l.nome == a.servico && l.start == Some(a.start) && l.delayed == a.delayed)) => {
+            // Serviço que sumiu do Windows (`start` None) foi pulado pelo Desfazer: não conta como falha
+            Ok(depois) if g.iter().all(|a| depois.iter().any(|l| l.nome == a.servico && (l.start.is_none() || (l.start == Some(a.start) && l.delayed == a.delayed)))) => {
                 // Todos os registros do item: o Desfazer restaurou o que cada um guardou
                 marcar_todos(ctx, rids, EstadoRegistro::Desfeito)?;
                 EstadoAcao::Desfeito
@@ -661,7 +675,7 @@ fn executar_desfazer(ctx: &Contexto, plano: &Plano) -> Result<ResultadoAcao, Str
         resultados.push(ResultadoItem { item: *item, estado });
     }
     let estado_juntar = if tem_juntar {
-        let confirmou = split.iter().all(|a| ler_split(ctx, &a.servico).is_ok_and(|v| v == a.valor));
+        let confirmou = split.iter().all(|a| existe_servico(ctx, &a.servico) == Ok(false) || ler_split(ctx, &a.servico).is_ok_and(|v| v == a.valor));
         if confirmou {
             marcar_todos(ctx, &ids_juntar, EstadoRegistro::Desfeito)?;
         }
@@ -1165,9 +1179,36 @@ mod tests {
         // (a) PedidoMinimo::aplicar_juntando recusa (aqui, id de plano fora do formato)
         let c = Cen::novo(Comportamento::Aprovado);
         let id = "plano-invalido";
-        travar_mapa(&c.planos).insert(id.into(), Plano { id: id.into(), acao: Acao::Aplicar, itens: vec![Fax], juntar: true, criado_em: c.agora, confirmado: true });
+        travar_mapa(&c.planos).insert(id.into(), Plano { id: id.into(), acao: Acao::Aplicar, itens: vec![Fax], juntar: true, servicos_juntar: conferir_aplicar(&c.ctx(), &[Fax], true).unwrap().nomes_juntar(), criado_em: c.agora, confirmado: true });
         assert!(executar(&c.ctx(), id).unwrap_err().contains("Identificador"));
         assert_eq!((c.estado_registro(Fax), c.estado_registro_de(ID_JUNTAR), c.pedidos()), (None, None, 0));
+    }
+
+    #[test]
+    fn desfazer_pula_servico_que_sumiu_e_restaura_os_outros() {
+        let c = Cen::novo(Comportamento::Aprovado);
+        c.aplicar_juntando(&[Xbox], true).unwrap();
+        // Uma atualização do Windows removeu dois serviços guardados
+        c.reg.valores.lock().unwrap().retain(|(caminho, _), _| *caminho != caminho_servico("XblGameSave"));
+        c.reg.valores.lock().unwrap().retain(|(caminho, _), _| *caminho != caminho_servico("Spooler"));
+        let r = c.desfazer().unwrap();
+        assert_eq!((r.estado, r.juntar), (EstadoAcao::Desfeito, Some(EstadoAcao::Desfeito)), "{:?}", r.motivo);
+        assert_eq!((c.start("XblAuthManager"), c.start("XboxNetApiSvc")), (Some(3), Some(3)));
+        assert_eq!(c.split("WSearch"), None, "o juntar dos que existem foi restaurado");
+        assert!(planejar_desfazer(&c.ctx()).is_err(), "nada mais desfazível");
+    }
+
+    #[test]
+    fn execucao_recusa_se_os_servicos_a_juntar_mudaram_desde_a_confirmacao() {
+        let c = Cen::novo(Comportamento::Aprovado);
+        let p = planejar_aplicar(&c.ctx(), &[], true).unwrap();
+        assert!(p.juntar.as_ref().unwrap().servicos.contains(&"Spooler".to_string()));
+        confirmar_plano(&c.ctx(), &p.id).unwrap();
+        // Depois da confirmação, o Spooler foi desativado: a lista de agora não é a que o usuário viu
+        c.reg.definir(&caminho_servico("Spooler"), "Start", 4);
+        let antes = c.pedidos();
+        assert!(executar(&c.ctx(), &p.id).unwrap_err().contains("mudaram desde a confirmação"));
+        assert_eq!((c.pedidos(), c.split("WSearch"), c.estado_registro_de(ID_JUNTAR)), (antes, None, None));
     }
 
     #[test]
