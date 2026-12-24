@@ -13,4 +13,5 @@ pub mod ram;
 pub mod rede;
 pub mod registro;
 mod sensor;
+pub mod sensores_helper;
 pub mod wmi_leitor;

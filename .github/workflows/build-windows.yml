@@ -34,6 +34,13 @@ jobs:
           workspaces: src-tauri
       - run: npm ci
 
+      # Programa auxiliar de sensores (D-090, RN30): autocontido, vai para os recursos do instalador
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Compilar sensores-helper
+        run: dotnet publish sensores-helper/sensores-helper.csproj -c Release -o src-tauri/recursos/sensores-helper
+
       # A versão do app (3 arquivos) precisa bater com a tag, senão o latest.json aponta para a versão errada
       - name: Conferir versão com a tag
         if: startsWith(github.ref, 'refs/tags/v')

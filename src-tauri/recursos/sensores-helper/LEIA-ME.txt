@@ -1,0 +1,3 @@
+O sensores-helper.exe fica aqui, mas nao vai para o git. Para obter (no Windows, com o .NET 8 SDK):
+dotnet publish sensores-helper/sensores-helper.csproj -c Release -o src-tauri/recursos/sensores-helper
+O workflow build-windows.yml faz isso antes do build do instalador. Este arquivo existe para a pasta nao ficar vazia.

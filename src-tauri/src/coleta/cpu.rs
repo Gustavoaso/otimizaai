@@ -69,7 +69,27 @@ fn consultar_wmi(pedir: bool) -> Option<Result<UsoWmi, String>> {
 
 pub fn coletar(sys: &mut System, components: &mut Components, estado: &mut EstadoCpu) -> MetricaCpu {
     // Busca sensor com nome relacionado à CPU — suporte varia por SO e hardware
-    ler(sys, components.iter_mut(), estado, cfg!(windows), consultar_wmi)
+    let mut metrica = ler(sys, components.iter_mut(), estado, cfg!(windows), consultar_wmi);
+    // Com a leitura de sensores ativa (RN30), o auxiliar é a fonte primária da temperatura; a coleta só lê o guardado
+    aplicar_auxiliar(&mut metrica, super::sensores_helper::temperatura_cpu());
+    metrica
+}
+
+/// `None` = auxiliar inativo, vale o que o sistema deu. Ativo: o valor dele manda; sem valor, o motivo dele
+/// (o do sistema, "o Windows não expõe", seria falso com o driver carregado)
+fn aplicar_auxiliar(metrica: &mut MetricaCpu, auxiliar: Option<Result<f32, &'static str>>) {
+    match auxiliar {
+        None => {}
+        Some(Ok(graus)) => {
+            metrica.temperatura_c = Some(graus);
+            metrica.temperatura_motivo = None;
+        }
+        Some(Err(motivo)) => {
+            if metrica.temperatura_c.is_none() {
+                metrica.temperatura_motivo = Some(motivo.to_string());
+            }
+        }
+    }
 }
 
 fn ler<'a, S: Sensor + 'a>(
@@ -170,6 +190,32 @@ mod tests {
         assert_eq!(m.num_nucleos_fisicos, 0);
         assert_eq!(m.num_nucleos_logicos, 0);
         assert_eq!(m.temperatura_c, None);
+    }
+
+    fn metrica_sem_temperatura() -> MetricaCpu {
+        let mut sensores = [SensorFalso::new("Computer", 40.0)];
+        let mut fonte = CpuFalsa { nucleos: vec![(10.0, 3000)], fisicos: Some(1), ..Default::default() };
+        ler(&mut fonte, &mut sensores, &mut EstadoCpu::default(), false, |_| None)
+    }
+
+    #[test]
+    fn auxiliar_ativo_vira_a_fonte_primaria_e_inativo_nao_muda_nada() {
+        let mut m = metrica_sem_temperatura();
+        let motivo = m.temperatura_motivo.clone();
+        aplicar_auxiliar(&mut m, None);
+        assert_eq!((m.temperatura_c, m.temperatura_motivo.clone()), (None, motivo));
+        aplicar_auxiliar(&mut m, Some(Ok(66.0)));
+        assert_eq!((m.temperatura_c, m.temperatura_motivo), (Some(66.0), None));
+    }
+
+    #[test]
+    fn auxiliar_ativo_sem_valor_troca_o_motivo_so_se_nao_ha_temperatura() {
+        let mut m = metrica_sem_temperatura();
+        aplicar_auxiliar(&mut m, Some(Err("leitura_velha")));
+        assert_eq!((m.temperatura_c, m.temperatura_motivo.as_deref()), (None, Some("leitura_velha")));
+        m.temperatura_c = Some(50.0);
+        aplicar_auxiliar(&mut m, Some(Err("leitura_velha")));
+        assert_eq!(m.temperatura_c, Some(50.0));
     }
 
     #[test]

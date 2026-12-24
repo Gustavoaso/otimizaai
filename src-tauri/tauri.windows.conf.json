@@ -1,7 +1,9 @@
 {
   "bundle": {
     "resources": {
-      "recursos/presentmon/*": "presentmon/"
+      "recursos/presentmon/*": "presentmon/",
+      "recursos/sensores-helper/*": "sensores-helper/",
+      "../sensores-helper/LICENCAS.txt": "sensores-helper/LICENCAS.txt"
     }
   }
 }

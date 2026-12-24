@@ -244,7 +244,8 @@ export function Dashboard() {
       ...chip(maisQuente?.nivel ?? null, semTemperatura),
       detalhe: maisQuente
         ? [celsius(metricaCpu?.temperatura_c) && `CPU ${celsius(metricaCpu?.temperatura_c)} °C`, celsius(metricaGpu?.temperatura_c) && `GPU ${celsius(metricaGpu?.temperatura_c)} °C`].filter(Boolean).join(' · ')
-        : motivoTemperatura ?? semTemperatura,
+        : // Mockup R2: sem driver de sensor no Windows a linha diz "Exige administrador" (o botão abaixo resolve)
+          motivoTemperatura === 'sem_sensor_no_windows' ? 'Exige administrador' : motivoTemperatura ?? semTemperatura,
       pct: maisQuente?.temperatura ?? null,
       serie: maisQuente?.historico ?? [],
       maximoSerie: 110,

@@ -1,4 +1,5 @@
 Licenças de terceiros do sensores-helper (D-090). Conferir de novo ao subir a versão.
+Este arquivo vai junto do instalador (pasta sensores-helper/ dos recursos do app).
 
 LibreHardwareMonitorLib 0.9.6 — MPL-2.0 (confirmado no nuspec do NuGet).
   Texto: https://www.mozilla.org/MPL/2.0/  · Código: https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
@@ -6,4 +7,12 @@ LibreHardwareMonitorLib 0.9.6 — MPL-2.0 (confirmado no nuspec do NuGet).
 Dependências diretas (net8.0, nuspec 0.9.6): DiskInfoToolkit 1.1.2, HidSharp 2.6.4, Mono.Posix.NETStandard 1.0.0,
   RAMSPDToolkit-NDD 1.4.2, System.IO.Ports 10.0.3, System.Management 10.0.2, System.Threading.AccessControl 10.0.3.
   A licença de cada uma AINDA NÃO FOI CONFERIDA: conferir no NuGet antes de distribuir o instalador.
-Driver de sensores carregado pela biblioteca: a conferir (origem e licença) no pedaço 3.
+
+Driver de sensores: A CONFERIR ANTES DE DISTRIBUIR (não foi possível conferir neste ambiente, sem acesso ao NuGet/GitHub).
+  Não confirmado, mas provável: a biblioteca usa o driver WinRing0 (versões antigas) ou PawnIO (versões recentes) para
+  ler registradores da CPU. Perguntas a responder na VM Windows: (1) qual driver a 0.9.6 carrega; (2) ele vem embutido na
+  biblioteca ou precisa estar instalado à parte (se for à parte, a temperatura da CPU não aparece e o app mostra
+  "o driver de sensores não carregou neste computador"); (3) licença e assinatura do driver (Windows 11 com
+  integridade de memória ligada pode recusar drivers sem assinatura aceita). Atualizar este arquivo com a resposta.
+
+Canal com o app: o auxiliar só grava um arquivo pequeno de temperaturas na pasta de dados do app e nunca aceita comando.
