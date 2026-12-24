@@ -9,6 +9,9 @@ export interface MetricaDisco {
   uso_pct: number
   tipo: string
   saude: 'Ok' | 'Warn' | 'Crit' | 'Desconhecido'
+  /** MB/s desde a coleta anterior (RN14g); null = sem leitura, nunca 0 */
+  leitura_mb_s: number | null
+  escrita_mb_s: number | null
 }
 
 // PREMISSA: 60 pontos = 60 s a 1 s/ponto; suficiente para o gráfico do dashboard

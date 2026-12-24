@@ -213,6 +213,8 @@ mod tests {
             uso_pct,
             tipo: "SSD".into(),
             saude: StatusSaude::Ok,
+            leitura_mb_s: None,
+            escrita_mb_s: None,
         }
     }
 

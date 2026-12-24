@@ -530,3 +530,9 @@
 **Decisão:** (N1) a Visão Geral tem cabeçalho próprio e o seletor de janela comanda o gráfico; 1 min a 1 h leem `get_historico` com o dobro da janela (a metade antiga é a linha "antes"), 24 h lê `get_historico_horas` (média por hora). Rodapé da sidebar soma as amostras por hora (`hh:mm gravados`). (N2) badge de Diagnóstico conta achados Crítico/Atenção; o de Otimizações conta ajustes lidos e não aplicados; "thread ativa" = núcleo com 1% de uso ou mais; Rede "Ocioso" abaixo de 0,1 Mbps.
 **Descartado:** command Rust novo (o banco não guarda mínimo por hora: em 24 h o Mínimo fica "n/d"); botão "Ativar leitura de sensores" sem ação.
 **Afeta:** src/components/Sidebar, src/components/Instrumento, src/screens/Dashboard, src/hooks/useResumoSidebar.ts, useSerieHoras.ts, tokens (`dot`), docs/visual.md
+
+## D-088 · 2026-12-24 · agente (N1/N2) · a confirmar com o dono
+**Contexto:** o dono mandou deixar a Visão Geral idêntica ao mockup R2; etapa 1 de 3: nota contínua e vazão de disco.
+**Decisão:** (N2) notas por componente viram rampa linear 0–100 (uso 60/75/90 %, temperatura da CPU 60/70/85 °C, disco 65/80/95 %); exatamente 90 % de uso agora dá 0 (antes 50). (N2) vazão de disco = soma do `disk_usage()` dos processos pelo tempo real entre coletas, só no maior volume; sem leitura mostra a capacidade (RN14a). (N1) a tela mostra só "ler", como o mockup.
+**Descartado:** atualizar o `sysinfo` (dependência nova, N3); mostrar "ler e escrever".
+**Afeta:** 456bec4 · src-tauri/src/health.rs, coleta/disco.rs, src/screens/Dashboard, docs/regras-de-negocio.md (RN04, RN14g)

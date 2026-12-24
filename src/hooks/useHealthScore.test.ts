@@ -55,6 +55,8 @@ const DISCO_MOCK: MetricaDisco = {
   uso_pct: 20,
   tipo: 'SSD',
   saude: 'Ok',
+  leitura_mb_s: null,
+  escrita_mb_s: null,
 }
 
 describe('useHealthScore', () => {

@@ -168,6 +168,27 @@ describe('Dashboard: lista Componentes', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(6)
   })
 
+  it('mostra a nota contínua de cada componente, não só 0, 50 ou 100', async () => {
+    await abrir({ calcular_health_score: { score: 79, status: 'Warn', cpu_score: 97, gpu_score: 100, ram_score: 25, disco_score: 63 }, get_metricas_gpu: gpuCom({ uso_pct: 10 }) })
+    const cartao = screen.getByRole('region', { name: 'Health Score' })
+    expect(within(cartao).getByText('CPU')).toHaveTextContent('97')
+    expect(within(cartao).getByText('RAM')).toHaveTextContent('25')
+    expect(within(within(cartao).getByText('RAM')).getByRole('img', { name: 'crítico' })).toBeInTheDocument()
+    expect(within(cartao).getByText('Disco')).toHaveTextContent('63')
+    expect(within(within(cartao).getByText('Disco')).getByRole('img', { name: 'atenção' })).toBeInTheDocument()
+  })
+
+  it('Disco mostra a vazão de leitura como no mockup R2 e, sem leitura, a capacidade (RN14g)', async () => {
+    const disco = (leitura_mb_s: number | null) => [{ ...(RESPOSTAS['get_metricas_disco'] as object[])[0], leitura_mb_s, escrita_mb_s: leitura_mb_s === null ? null : 3 }]
+    await abrir({ get_metricas_disco: disco(23.6) })
+    expect(linha('Disco /')).toHaveTextContent('24 MB/s ler')
+    expect(linha('Disco /')).not.toHaveTextContent('480 / 500 GB')
+    cleanup()
+    await abrir({ get_metricas_disco: disco(null) })
+    expect(linha('Disco /')).toHaveTextContent('SSD · 480 / 500 GB')
+    expect(linha('Disco /')).not.toHaveTextContent('MB/s')
+  })
+
   it('cada linha escreve o estado, não só a cor', async () => {
     await abrir({ get_metricas_cpu: cpuCom(80) })
     const estado = (nome: string) => within(linha(nome)).getAllByText(/^(Normal|Atenção|Crítico|Ocioso|Indisponível|Carregando…)$/)[0]?.textContent

@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::ffi::OsString;
 use std::path::Path;
 use std::time::{Duration, Instant};
-use sysinfo::{Disk, Disks};
+use sysinfo::{Disk, Disks, ProcessRefreshKind, ProcessesToUpdate, System};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub enum StatusSaude {
@@ -21,6 +21,9 @@ pub struct MetricaDisco {
     pub uso_pct: f32,
     pub tipo: String,          // "SSD", "HDD", "NVMe", "Desconhecido"
     pub saude: StatusSaude,
+    /// MB/s lidos desde a coleta anterior (RN14g); `None` = sem leitura, nunca 0
+    pub leitura_mb_s: Option<f64>,
+    pub escrita_mb_s: Option<f64>,
 }
 
 fn tipo_disco(disk: &Disk) -> String {
@@ -58,6 +61,26 @@ pub struct EstadoDisco {
     liberavel: Vec<u64>, // bytes, na mesma ordem de `disks`
     volumes: Vec<OsString>,
     listado_em: Option<Instant>,
+    /// Só para somar `disk_usage()` dos processos (o sysinfo 0.32 não mede por volume)
+    processos: System,
+    vazao_desde: Option<Instant>,
+}
+
+/// MB/s (1 MB = 1.048.576 bytes) de `bytes` lidos em `segundos`; `None` sem tempo válido.
+fn mb_por_segundo(bytes: u64, segundos: f64) -> Option<f64> {
+    (segundos.is_finite() && segundos > 0.0).then(|| bytes as f64 / 1_048_576.0 / segundos)
+}
+
+/// A soma dos processos é da máquina toda: vai só para o maior volume (o "principal" da
+/// Visão Geral); os demais continuam sem leitura (RN14g).
+fn atribuir_vazao(metricas: &mut [MetricaDisco], leitura: Option<f64>, escrita: Option<f64>) {
+    let maior = metricas
+        .iter_mut()
+        .reduce(|a, b| if b.total_gb > a.total_gb { b } else { a });
+    if let Some(m) = maior {
+        m.leitura_mb_s = leitura;
+        m.escrita_mb_s = escrita;
+    }
 }
 
 impl EstadoDisco {
@@ -106,7 +129,30 @@ impl EstadoDisco {
             self.listado_em = None;
         }
         // PREMISSA: só o APFS (macOS) expõe o mesmo contêiner em mais de um ponto de montagem
-        filtrar_volumes(metricas, cfg!(target_os = "macos"))
+        let mut metricas = filtrar_volumes(metricas, cfg!(target_os = "macos"));
+        let (leitura, escrita) = self.vazao();
+        atribuir_vazao(&mut metricas, leitura, escrita);
+        metricas
+    }
+
+    /// Bytes lidos e escritos por todos os processos desde a coleta anterior, em MB/s.
+    /// A primeira coleta não tem "anterior": devolve `None` em vez de inventar 0.
+    fn vazao(&mut self) -> (Option<f64>, Option<f64>) {
+        self.processos.refresh_processes_specifics(
+            ProcessesToUpdate::All,
+            true,
+            ProcessRefreshKind::new().with_disk_usage(),
+        );
+        let agora = Instant::now();
+        let decorrido = self.vazao_desde.replace(agora).map(|antes| (agora - antes).as_secs_f64());
+        let Some(segundos) = decorrido else {
+            return (None, None);
+        };
+        let (lidos, escritos) = self.processos.processes().values().fold((0u64, 0u64), |(l, e), p| {
+            let uso = p.disk_usage();
+            (l.saturating_add(uso.read_bytes), e.saturating_add(uso.written_bytes))
+        });
+        (mb_por_segundo(lidos, segundos), mb_por_segundo(escritos, segundos))
     }
 }
 
@@ -148,6 +194,8 @@ fn montar_metrica(d: &Disk, disponivel: u64) -> MetricaDisco {
         uso_pct,
         tipo: tipo_disco(d),
         saude: saude_disco(uso_pct),
+        leitura_mb_s: None,
+        escrita_mb_s: None,
     }
 }
 
@@ -216,10 +264,14 @@ mod tests {
             uso_pct: 68.5,
             tipo: "SSD".to_string(),
             saude: StatusSaude::Ok,
+            leitura_mb_s: Some(24.0),
+            escrita_mb_s: None,
         };
         let json = serde_json::to_string(&m).unwrap();
         assert!(json.contains("usado_gb"));
         assert!(json.contains("342.5"));
+        assert!(json.contains("\"leitura_mb_s\":24.0"));
+        assert!(json.contains("\"escrita_mb_s\":null"));
     }
 
     fn volume(ponto: &str, usado_gb: f64, total_gb: f64) -> MetricaDisco {
@@ -231,7 +283,39 @@ mod tests {
             uso_pct: 0.0,
             tipo: "SSD".to_string(),
             saude: StatusSaude::Ok,
+            leitura_mb_s: None,
+            escrita_mb_s: None,
         }
+    }
+
+    #[test]
+    fn mb_por_segundo_converte_e_recusa_tempo_invalido() {
+        assert_eq!(mb_por_segundo(10 * 1_048_576, 2.0), Some(5.0));
+        assert_eq!(mb_por_segundo(0, 1.0), Some(0.0));
+        assert_eq!(mb_por_segundo(1, 0.0), None);
+        assert_eq!(mb_por_segundo(1, -1.0), None);
+        assert_eq!(mb_por_segundo(1, f64::NAN), None);
+    }
+
+    #[test]
+    fn vazao_vai_so_para_o_maior_volume() {
+        let mut lista = vec![volume("/", 10.0, 100.0), volume("/dados", 10.0, 500.0), volume("/c", 1.0, 50.0)];
+        atribuir_vazao(&mut lista, Some(24.0), Some(3.0));
+        assert_eq!(lista[1].leitura_mb_s, Some(24.0));
+        assert_eq!(lista[1].escrita_mb_s, Some(3.0));
+        assert_eq!(lista[0].leitura_mb_s, None);
+        assert_eq!(lista[2].escrita_mb_s, None);
+        atribuir_vazao(&mut [], Some(1.0), Some(1.0)); // sem volume não quebra
+    }
+
+    #[test]
+    fn primeira_coleta_nao_tem_vazao_e_a_segunda_tem() {
+        let mut estado = EstadoDisco::default();
+        assert_eq!(estado.vazao(), (None, None));
+        std::thread::sleep(Duration::from_millis(50));
+        let (leitura, escrita) = estado.vazao();
+        assert!(leitura.is_some_and(|v| v >= 0.0));
+        assert!(escrita.is_some_and(|v| v >= 0.0));
     }
 
     #[test]
