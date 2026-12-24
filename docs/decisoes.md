@@ -512,3 +512,9 @@
 **Decisão:** removidos os perfis das Otimizações (Jogo, Dia a dia, Privacidade; RN21, RN24a.8) e do Modo mínimo (Jogo, Trabalho; RN24d.2); a aba "Perfis e ajustes" virou "Ajustes". Lotes antigos com origem `perfil:<id>` seguem listados e desfazíveis ("Lote antigo (perfil <id>)"); sem mudança de banco nem apagar dado. Sobra "perfil" só em outro sentido (perfil de navegador na Limpeza).
 **Descartado:** manter só os perfis do Modo mínimo; apagar os lotes antigos.
 **Afeta:** src-tauri/src/otimizacoes/ (perfis.rs removido), src/screens/Otimizacoes/, docs/regras-de-negocio.md (RN21, RN24a.8, RN24d.2)
+
+## D-085 · 2026-12-24 · agente (N2) · a confirmar com o dono
+**Contexto:** o Modo mínimo só mudava o `Start` e valia após reiniciar o Windows (RN24d.3).
+**Decisão:** no mesmo UAC e na lista fechada (D-035), depois de gravar o `Start`, o processo elevado para o serviço com `sc.exe stop <nome>` (sem `/y`, sem derrubar dependentes). O processo normal relê o estado e só diz "parado agora" com STOPPED confirmado; falha de parada mantém o `Start` e o item fica "desligado; vale após reiniciar" com o motivo (por item). O Desfazer restaura o `Start` e, se o serviço rodava antes (campo `rodava` guardado com o valor anterior; registro antigo sem o campo vale `false`), inicia com `sc.exe start`; falha de início é relatada e não desfaz a restauração. `SvcHostSplitDisable` segue só após reiniciar. Decisão e leitura do estado em funções puras testadas no Linux; só `windows::ServicosSc` chama o `sc.exe`.
+**Descartado:** crate de serviços do Windows (dependência nova); `sc stop` com `/y` ou `net stop /y` (derruba dependentes); desfazer o `Start` quando a parada falha.
+**Afeta:** src-tauri/src/otimizacoes/modo_minimo/ (servicos.rs novo, elevacao, servico, windows), src/screens/Otimizacoes/AbaModoMinimo.tsx, docs/regras-de-negocio.md (RN24d.3, .4, .7)

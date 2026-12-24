@@ -63,11 +63,11 @@ const PLANO: PlanoModoMinimo = {
   id: 'plano-1',
   acao: 'aplicar',
   itens: [
-    { item: 'fax', titulo: 'Fax', perde: 'Enviar fax pelo Windows.', servicos: ['Fax'] },
-    { item: 'retail_demo', titulo: 'Demonstração de loja', perde: 'Nada no uso normal.', servicos: ['RetailDemo'] },
+    { item: 'fax', titulo: 'Fax', perde: 'Enviar fax pelo Windows.', servicos: ['Fax'], mexe_agora: ['Fax'] },
+    { item: 'retail_demo', titulo: 'Demonstração de loja', perde: 'Nada no uso normal.', servicos: ['RetailDemo'], mexe_agora: [] },
   ],
   juntar: null,
-  vale_apos_reiniciar: true,
+  vale_apos_reiniciar: false,
   confirmado: false,
 }
 
@@ -76,11 +76,11 @@ function resultado(estado: ResultadoModoMinimo['estado'], extra: Partial<Resulta
     acao: 'aplicar',
     estado,
     itens: [
-      { item: 'fax', estado },
-      { item: 'retail_demo', estado },
+      { item: 'fax', estado, efeito: estado === 'aplicado' ? 'parado_agora' : null, vale_apos_reiniciar: false, motivo: null },
+      { item: 'retail_demo', estado, efeito: estado === 'aplicado' ? 'ja_parado' : null, vale_apos_reiniciar: false, motivo: null },
     ],
     juntar: null,
-    vale_apos_reiniciar: estado === 'aplicado',
+    vale_apos_reiniciar: false,
     motivo: null,
     ...extra,
   }
@@ -183,7 +183,8 @@ describe('Otimizações: Modo mínimo (RN24d)', () => {
     expect(within(d).getByText('Fax', { selector: 'b' })).toBeInTheDocument()
     expect(within(d).getByText('Demonstração de loja', { selector: 'b' })).toBeInTheDocument()
     expect(within(d).getByText('Você perde: Enviar fax pelo Windows.')).toBeInTheDocument()
-    expect(within(d).getByText(/Vale após reiniciar o Windows/)).toBeInTheDocument()
+    expect(within(d).getByText('Será parado agora: Fax')).toBeInTheDocument()
+    expect(within(d).getByText(/valem após reiniciar/)).toBeInTheDocument()
     expect(within(d).getByText(/permissão de administrador \(UAC\)/)).toBeInTheDocument()
     // O foco entra num efeito do React: espera ele rodar (com a máquina carregada vem um tique depois)
     await waitFor(() => expect(within(d).getByRole('button', { name: 'Cancelar' })).toHaveFocus())
@@ -210,13 +211,34 @@ describe('Otimizações: Modo mínimo (RN24d)', () => {
 
     await act(async () => liberar(resultado('aplicado')))
     expect(await screen.findByText('Aplicado.')).toBeInTheDocument()
-    expect(screen.getByText(/Vale após reiniciar o Windows\. Valor anterior guardado\./)).toBeInTheDocument()
+    expect(screen.getByText(/Nada pendente de reinício\. Valor anterior guardado\./)).toBeInTheDocument()
+    expect(screen.getByText('Fax: parado agora')).toBeInTheDocument()
+    expect(screen.getByText('Demonstração de loja: já estava parado')).toBeInTheDocument()
     expect(chamadas('confirmar_plano_modo_minimo')[0]?.[1]).toEqual({ planoId: 'plano-1' })
     expect(chamadas('executar_plano_modo_minimo')[0]?.[1]).toEqual({ planoId: 'plano-1' })
     const ordem = invokeMock.mock.calls.map(([c]) => c)
     expect(ordem.indexOf('confirmar_plano_modo_minimo')).toBeLessThan(ordem.indexOf('executar_plano_modo_minimo'))
     // Relê o estado de verdade depois da ação
     await waitFor(() => expect(chamadas('get_modo_minimo')).toHaveLength(2))
+  })
+
+  it('serviço que não parou: o item aparece "desligado; vale após reiniciar" com o motivo, e o resto segue parado', async () => {
+    await abrir(lista(), {
+      planejar_modo_minimo: PLANO,
+      confirmar_plano_modo_minimo: null,
+      executar_plano_modo_minimo: resultado('aplicado', {
+        vale_apos_reiniciar: true,
+        itens: [
+          { item: 'fax', estado: 'aplicado', efeito: 'vale_apos_reiniciar', vale_apos_reiniciar: true, motivo: 'Não parou agora: Fax. O item fica desligado e vale após reiniciar o Windows.' },
+          { item: 'retail_demo', estado: 'aplicado', efeito: 'parado_agora', vale_apos_reiniciar: false, motivo: null },
+        ],
+      }),
+    })
+    await aplicarEConfirmar()
+    expect(await screen.findByText(/Parte só vale após reiniciar o Windows/)).toBeInTheDocument()
+    expect(screen.getByText(/Fax: desligado; vale após reiniciar/)).toBeInTheDocument()
+    expect(screen.getByText(/Não parou agora: Fax/)).toBeInTheDocument()
+    expect(screen.getByText('Demonstração de loja: parado agora')).toBeInTheDocument()
   })
 
   it('UAC negado: mostra a mensagem do backend e não diz "aplicado"', async () => {
@@ -255,11 +277,11 @@ describe('Otimizações: Modo mínimo (RN24d)', () => {
   })
 
   it('Desfazer aparece com algo aplicado e segue planejar_desfazer, confirmar e executar', async () => {
-    const plano: PlanoModoMinimo = { ...PLANO, id: 'plano-d', acao: 'desfazer', itens: [{ item: 'fax', titulo: 'Fax', perde: null, servicos: ['Fax'] }] }
+    const plano: PlanoModoMinimo = { ...PLANO, id: 'plano-d', acao: 'desfazer', itens: [{ item: 'fax', titulo: 'Fax', perde: null, servicos: ['Fax'], mexe_agora: [] }] }
     await abrir(lista({ fax: { estado: 'desligado', desfazivel: true, reinicio_pendente: true } }, { ha_item_aplicado: true, reinicio_pendente: true }), {
       planejar_desfazer_modo_minimo: plano,
       confirmar_plano_modo_minimo: null,
-      executar_plano_modo_minimo: resultado('desfeito', { acao: 'desfazer', itens: [{ item: 'fax', estado: 'desfeito' }] }),
+      executar_plano_modo_minimo: resultado('desfeito', { acao: 'desfazer', itens: [{ item: 'fax', estado: 'desfeito', efeito: 'sem_inicio', vale_apos_reiniciar: false, motivo: null }] }),
     })
     expect(await screen.findByText('Vale após reiniciar')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Desfazer…' }))

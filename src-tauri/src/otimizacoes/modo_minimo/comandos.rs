@@ -2,7 +2,7 @@
 //! dela nem chega a virar valor) e, depois, o id do plano; nunca nome de serviço, chave ou valor
 //! (D-035, RN27). Executar pede administrador (UAC) e usa a trava única das otimizações (D-045).
 
-use super::elevador_do_sistema;
+use super::{elevador_do_sistema, servicos_do_sistema};
 use super::itens::ItemMinimo;
 use super::servico::{self, Contexto, Fase, ListaModoMinimo, PlanoVisivel, Planos, ResultadoAcao};
 use crate::EstadoColeta;
@@ -22,10 +22,12 @@ fn com_contexto<T>(app: &AppHandle, f: impl FnOnce(&Contexto) -> T) -> T {
     let estado = app.state::<EstadoModoMinimo>();
     let reg = registro_da_maquina();
     let elevador = elevador_do_sistema();
+    let servicos = servicos_do_sistema();
     let coleta = app.state::<EstadoColeta>();
     let ctx = Contexto {
         reg: reg.as_ref(),
         elevador: elevador.as_ref(),
+        servicos: servicos.as_ref(),
         db: &coleta.db,
         planos: &estado.planos,
         fase: &estado.fase,

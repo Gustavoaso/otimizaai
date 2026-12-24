@@ -220,7 +220,7 @@ pub fn run() {
         std::process::exit(codigo);
     }
     // Aberto como processo elevado do Modo mínimo (RN24d): muda o Start dos serviços pedidos e sai
-    if let Some(codigo) = otimizacoes::modo_minimo::elevacao::tratar_se_elevado(&argumentos, otimizacoes::avancado::registro_da_maquina().as_ref()) {
+    if let Some(codigo) = otimizacoes::modo_minimo::elevacao::tratar_se_elevado(&argumentos, otimizacoes::avancado::registro_da_maquina().as_ref(), otimizacoes::modo_minimo::servicos_do_sistema().as_ref()) {
         std::process::exit(codigo);
     }
     // Aberto como processo elevado do DNS (RN24c.2): troca, conta 60 s e sai, sem abrir janela

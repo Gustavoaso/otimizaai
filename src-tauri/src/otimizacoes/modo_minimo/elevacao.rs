@@ -4,13 +4,16 @@
 //! `svchost.exe` (ids dos itens a juntar e, no Desfazer, os valores anteriores). Nenhum nome de
 //! serviço, caminho ou valor livre atravessa a linha de comando: o nome vem da `Definicao` do item e
 //! cada valor é conferido contra o máximo. Muda SÓ o `Start` do serviço (no Desfazer, também o
-//! `DelayedAutoStart`) e o `SvcHostSplitDisable`; não para o serviço e não usa `sc.exe`. Quem decide
-//! se deu certo é o processo normal, relendo o registro.
+//! `DelayedAutoStart`) e o `SvcHostSplitDisable`. Depois de gravar tudo (D-085), no Aplicar para com
+//! `sc stop` o serviço que roda e, no Desfazer, inicia com `sc start` o que rodava antes de aplicar
+//! (`rodava` no valor anterior); falha aí NÃO desfaz o que já foi gravado e não muda o código de
+//! saída. Quem decide se deu certo é o processo normal, relendo o registro e o estado do serviço.
 
 // O pedido por PowerShell só é montado no Windows; nos outros sistemas as peças ficam só nos testes
 #![cfg_attr(not(windows), allow(dead_code))]
 
 use super::itens::{self, DELAYED_MAXIMO, ItemMinimo, SPLIT_JUNTAR, SPLIT_MAXIMO, SPLIT_NOME, START_DESATIVADO, START_MAXIMO, caminho_servico};
+use super::servicos::{ServicosWindows, iniciar_se_parado, parar_se_rodando};
 use crate::otimizacoes::avancado::elevacao::{ResultadoElevacao, id_valido};
 use crate::otimizacoes::avancado::itens::{Acao, RegistroMaquina};
 
@@ -22,6 +25,8 @@ pub const MARCA_ELEVADO: &str = "--modo-minimo-elevado";
 pub struct Valor {
     pub start: u32,
     pub delayed: Option<u32>,
+    /// O serviço rodava antes de o app desligar: o Desfazer o inicia depois de restaurar o `Start`
+    pub rodava: bool,
 }
 
 /// Juntar no mesmo `svchost.exe` (RN24d.6): itens cujos serviços ligados recebem `SvcHostSplitDisable`
@@ -130,8 +135,8 @@ impl PedidoMinimo {
     }
 
     /// `--modo-minimo-elevado <acao> <itens> <valores> <id> [<itens a juntar> <valores a juntar>]`.
-    /// `itens` é `-` quando só junta. `valores` é `-` no Aplicar ou uma lista como `3,-,2d1`
-    /// (`-` = não mexer; `2d1` = Start 2 e DelayedAutoStart 1). `valores a juntar` é `-` no Aplicar
+    /// `itens` é `-` quando só junta. `valores` é `-` no Aplicar ou uma lista como `3r,-,2d1`
+    /// (`-` = não mexer; `2d1` = Start 2 e DelayedAutoStart 1; `r` no fim = o serviço rodava antes). `valores a juntar` é `-` no Aplicar
     /// ou uma lista como `-,sem,0` (`sem` = apagar o valor, que não existia)
     pub fn argumentos(&self) -> Vec<String> {
         let itens = if self.itens.is_empty() { "-".to_string() } else { lista_de_itens(&self.itens) };
@@ -143,8 +148,8 @@ impl PedidoMinimo {
                 .iter()
                 .map(|x| match x {
                     None => "-".to_string(),
-                    Some(Valor { start, delayed: None }) => start.to_string(),
-                    Some(Valor { start, delayed: Some(d) }) => format!("{start}d{d}"),
+                    Some(Valor { start, delayed: None, rodava }) => format!("{start}{}", if *rodava { "r" } else { "" }),
+                    Some(Valor { start, delayed: Some(d), rodava }) => format!("{start}d{d}{}", if *rodava { "r" } else { "" }),
                 })
                 .collect::<Vec<_>>()
                 .join(","),
@@ -225,9 +230,10 @@ fn ler_valor(t: &str) -> Result<Option<Valor>, String> {
     if t == "-" {
         return Ok(None);
     }
+    let (t, rodava) = t.strip_suffix('r').map_or((t, false), |x| (x, true));
     match t.split_once('d') {
-        Some((s, d)) => Ok(Some(Valor { start: numero(s)?, delayed: Some(numero(d)?) })),
-        None => Ok(Some(Valor { start: numero(t)?, delayed: None })),
+        Some((s, d)) => Ok(Some(Valor { start: numero(s)?, delayed: Some(numero(d)?), rodava })),
+        None => Ok(Some(Valor { start: numero(t)?, delayed: None, rodava })),
     }
 }
 
@@ -353,9 +359,37 @@ pub fn executar_pedido(reg: &dyn RegistroMaquina, pedido: &PedidoMinimo) -> Resu
     Ok(())
 }
 
+/// Executa o pedido e depois cuida dos serviços (D-085): no Aplicar para o que roda, no Desfazer
+/// inicia o que rodava antes. Só roda se as escritas deram certo; falha de parada ou de início é
+/// ignorada aqui de propósito (o `Start` já gravado fica) e quem relata é a releitura do processo normal
+pub fn executar_com_servicos(reg: &dyn RegistroMaquina, sv: &dyn ServicosWindows, pedido: &PedidoMinimo) -> Result<(), String> {
+    executar_pedido(reg, pedido)?;
+    let nomes = nomes_de(&pedido.itens);
+    match (&pedido.acao, &pedido.anteriores) {
+        (Acao::Aplicar, _) => {
+            for nome in nomes {
+                if matches!(ler_atual(reg, nome), Ok(Some((START_DESATIVADO, _)))) {
+                    let _ = parar_se_rodando(sv, nome);
+                }
+            }
+        }
+        (Acao::Desfazer, Some(anteriores)) => {
+            for (nome, a) in nomes.into_iter().zip(anteriores) {
+                let Some(a) = a.filter(|a| a.rodava) else { continue };
+                // Só inicia se o `Start` foi mesmo restaurado
+                if matches!(ler_atual(reg, nome), Ok(Some((atual, _))) if atual == a.start) {
+                    let _ = iniciar_se_parado(sv, nome);
+                }
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
 /// Chamado no começo de `run()`: se o programa foi aberto como processo elevado do Modo mínimo,
 /// executa o pedido e devolve o código de saída (0 = escreveu, 1 = falhou, 2 = pedido inválido)
-pub fn tratar_se_elevado(args: &[String], reg: &dyn RegistroMaquina) -> Option<i32> {
+pub fn tratar_se_elevado(args: &[String], reg: &dyn RegistroMaquina, sv: &dyn ServicosWindows) -> Option<i32> {
     if args.get(1).map(String::as_str) != Some(MARCA_ELEVADO) {
         return None;
     }
@@ -363,7 +397,7 @@ pub fn tratar_se_elevado(args: &[String], reg: &dyn RegistroMaquina) -> Option<i
         Ok(p) => p,
         Err(_) => return Some(2),
     };
-    Some(if executar_pedido(reg, &pedido).is_ok() { 0 } else { 1 })
+    Some(if executar_com_servicos(reg, sv, &pedido).is_ok() { 0 } else { 1 })
 }
 
 /// Lê o código de saída do script de `montar_script_com_codigo` (10 + o código do processo
@@ -390,6 +424,7 @@ pub trait ElevadorMinimo: Send + Sync {
 pub mod teste {
     use super::*;
     use crate::otimizacoes::avancado::itens::teste::RegistroFalso;
+    use crate::otimizacoes::modo_minimo::servicos::teste::ServicosFalsos;
     use std::sync::{Arc, Mutex};
 
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -406,13 +441,14 @@ pub mod teste {
 
     pub struct ElevadorFalso {
         pub reg: Arc<RegistroFalso>,
+        pub servicos: Arc<ServicosFalsos>,
         pub comportamento: Mutex<Comportamento>,
         pub pedidos: Mutex<Vec<PedidoMinimo>>,
     }
 
     impl ElevadorFalso {
-        pub fn novo(reg: Arc<RegistroFalso>, c: Comportamento) -> Self {
-            ElevadorFalso { reg, comportamento: Mutex::new(c), pedidos: Mutex::new(vec![]) }
+        pub fn novo(reg: Arc<RegistroFalso>, servicos: Arc<ServicosFalsos>, c: Comportamento) -> Self {
+            ElevadorFalso { reg, servicos, comportamento: Mutex::new(c), pedidos: Mutex::new(vec![]) }
         }
     }
 
@@ -423,12 +459,12 @@ pub mod teste {
                 Comportamento::Aprovado => {
                     // Passa pela linha de comando de verdade: o que o processo elevado receberia
                     let recebido = PedidoMinimo::de_argumentos(&pedido.argumentos()[1..]).unwrap();
-                    ResultadoElevacao::Executado { erro: executar_pedido(&*self.reg, &recebido).err() }
+                    ResultadoElevacao::Executado { erro: executar_com_servicos(&*self.reg, &*self.servicos, &recebido).err() }
                 }
                 Comportamento::Negado => ResultadoElevacao::Negado,
                 Comportamento::FalhaAoEscrever => {
                     *self.reg.falhar_escrita.lock().unwrap() = true;
-                    let r = executar_pedido(&*self.reg, pedido);
+                    let r = executar_com_servicos(&*self.reg, &*self.servicos, pedido);
                     *self.reg.falhar_escrita.lock().unwrap() = false;
                     ResultadoElevacao::Executado { erro: r.err() }
                 }
@@ -444,6 +480,8 @@ mod tests {
     use super::*;
     use crate::otimizacoes::avancado::elevacao::{argumento_seguro, montar_script_com_codigo, montar_script_de};
     use crate::otimizacoes::avancado::itens::teste::RegistroFalso;
+    use crate::otimizacoes::modo_minimo::servicos::EstadoServico;
+    use crate::otimizacoes::modo_minimo::servicos::teste::ServicosFalsos;
 
     const ID: &str = "0123456789abcdef0123456789abcdef";
 
@@ -478,7 +516,7 @@ mod tests {
         assert_eq!(PedidoMinimo::de_argumentos(&a.argumentos()[1..]).unwrap(), a);
         let d = PedidoMinimo::desfazer(
             &[ItemMinimo::Fax, ItemMinimo::Xbox],
-            vec![Some(Valor { start: 2, delayed: Some(1) }), None, Some(Valor { start: 3, delayed: None }), None, None],
+            vec![Some(Valor { start: 2, delayed: Some(1), rodava: false }), None, Some(Valor { start: 3, delayed: None, rodava: false }), None, None],
             ID,
         )
         .unwrap();
@@ -558,7 +596,7 @@ mod tests {
 
     #[test]
     fn script_do_powershell_aceita_a_linha_de_comando_do_pedido() {
-        let d = PedidoMinimo::desfazer(&[ItemMinimo::Xbox], vec![Some(Valor { start: 2, delayed: Some(1) }), None, None, None], ID).unwrap();
+        let d = PedidoMinimo::desfazer(&[ItemMinimo::Xbox], vec![Some(Valor { start: 2, delayed: Some(1), rodava: false }), None, None, None], ID).unwrap();
         for p in [PedidoMinimo::aplicar(&ItemMinimo::TODOS, ID).unwrap(), d] {
             let s = montar_script_de(MARCA_ELEVADO, "C:\\app.exe", &p.argumentos(), argumento_seguro).unwrap();
             assert!(s.contains("--modo-minimo-elevado"));
@@ -638,7 +676,7 @@ mod tests {
         // DiagTrack sumiu do Windows
         let p = PedidoMinimo::desfazer(
             &[ItemMinimo::Fax, ItemMinimo::DiagTrack],
-            vec![Some(Valor { start: 3, delayed: None }), Some(Valor { start: 2, delayed: None })],
+            vec![Some(Valor { start: 3, delayed: None, rodava: false }), Some(Valor { start: 2, delayed: None, rodava: false })],
             ID,
         )
         .unwrap();
@@ -674,7 +712,7 @@ mod tests {
         def_start(&reg, "Fax", 4, None);
         let p = PedidoMinimo::desfazer(
             &[ItemMinimo::Fax, ItemMinimo::DiagTrack],
-            vec![Some(Valor { start: 3, delayed: None }), Some(Valor { start: 2, delayed: Some(0) })],
+            vec![Some(Valor { start: 3, delayed: None, rodava: false }), Some(Valor { start: 2, delayed: Some(0), rodava: false })],
             ID,
         )
         .unwrap();
@@ -738,13 +776,112 @@ mod tests {
     }
 
     #[test]
+    fn linha_de_comando_leva_o_rodava_e_recusa_r_solto() {
+        let d = PedidoMinimo::desfazer(
+            &[ItemMinimo::Fax, ItemMinimo::Xbox],
+            vec![Some(Valor { start: 2, delayed: Some(1), rodava: true }), None, Some(Valor { start: 3, delayed: None, rodava: true }), None, None],
+            ID,
+        )
+        .unwrap();
+        assert_eq!(d.argumentos()[3], "2d1r,-,3r,-,-");
+        assert_eq!(PedidoMinimo::de_argumentos(&d.argumentos()[1..]).unwrap(), d);
+        assert!(montar_script_com_codigo(MARCA_ELEVADO, "C:\\app.exe", &d.argumentos(), argumento_seguro).is_ok());
+        for ruim in ["r,-,-,-,-", "3rr,-,-,-,-", "3dr,-,-,-,-", "3R,-,-,-,-"] {
+            assert!(PedidoMinimo::de_argumentos(&texto(&["desfazer", "fax,xbox", ruim, ID])).is_err(), "{ruim}");
+        }
+        // Registro antigo (sem `r`) segue valendo: nada roda de volta
+        let antigo = PedidoMinimo::de_argumentos(&texto(&["desfazer", "fax", "3", ID])).unwrap();
+        assert_eq!(antigo.anteriores, Some(vec![Some(Valor { start: 3, delayed: None, rodava: false })]));
+    }
+
+    #[test]
+    fn aplicar_grava_o_start_e_para_so_o_que_roda() {
+        let reg = RegistroFalso::default();
+        let sv = ServicosFalsos::default();
+        def_start(&reg, "Fax", 3, None);
+        def_start(&reg, "DiagTrack", 2, None);
+        sv.definir("Fax", EstadoServico::Parado);
+        sv.definir("DiagTrack", EstadoServico::Rodando);
+        let p = PedidoMinimo::aplicar(&[ItemMinimo::Fax, ItemMinimo::DiagTrack], ID).unwrap();
+        executar_com_servicos(&reg, &sv, &p).unwrap();
+        assert_eq!((start(&reg, "Fax"), start(&reg, "DiagTrack")), (Some(4), Some(4)));
+        assert_eq!(sv.chamadas(), vec!["parar DiagTrack"], "o já parado não recebe sc stop");
+        assert_eq!(sv.estado_de("DiagTrack"), Some(EstadoServico::Parado));
+    }
+
+    #[test]
+    fn falha_de_parada_mantem_o_start_e_nao_muda_o_codigo_de_saida() {
+        let reg = RegistroFalso::default();
+        let sv = ServicosFalsos::default();
+        def_start(&reg, "Fax", 3, None);
+        def_start(&reg, "DiagTrack", 2, None);
+        sv.definir("Fax", EstadoServico::Rodando);
+        sv.definir("DiagTrack", EstadoServico::Rodando);
+        sv.nao_para.lock().unwrap().insert("Fax".into());
+        let p = PedidoMinimo::aplicar(&[ItemMinimo::Fax, ItemMinimo::DiagTrack], ID).unwrap();
+        assert!(executar_com_servicos(&reg, &sv, &p).is_ok());
+        assert_eq!(start(&reg, "Fax"), Some(4), "o Start não é desfeito");
+        assert_eq!(sv.estado_de("Fax"), Some(EstadoServico::Rodando));
+        assert_eq!(sv.estado_de("DiagTrack"), Some(EstadoServico::Parado), "a falha de um não impede o próximo");
+        // Pelo ponto de entrada do processo elevado: ainda sai com 0
+        def_start(&reg, "Fax", 3, None);
+        assert_eq!(tratar_se_elevado(&texto(&["app.exe", MARCA_ELEVADO, "aplicar", "fax", "-", ID]), &reg, &sv), Some(0));
+    }
+
+    #[test]
+    fn escrita_que_falha_nao_para_servico_nenhum() {
+        let reg = NegaServico { dentro: RegistroFalso::default(), nega: "DiagTrack" };
+        let sv = ServicosFalsos::default();
+        def_start(&reg.dentro, "Fax", 3, None);
+        def_start(&reg.dentro, "DiagTrack", 2, None);
+        sv.definir("Fax", EstadoServico::Rodando);
+        sv.definir("DiagTrack", EstadoServico::Rodando);
+        let p = PedidoMinimo::aplicar(&[ItemMinimo::Fax, ItemMinimo::DiagTrack], ID).unwrap();
+        assert!(executar_com_servicos(&reg, &sv, &p).is_err());
+        assert!(sv.chamadas().is_empty());
+    }
+
+    #[test]
+    fn desfazer_restaura_o_start_e_inicia_so_quem_rodava() {
+        let reg = RegistroFalso::default();
+        let sv = ServicosFalsos::default();
+        def_start(&reg, "Fax", 4, None);
+        def_start(&reg, "DiagTrack", 4, None);
+        sv.definir("Fax", EstadoServico::Parado);
+        sv.definir("DiagTrack", EstadoServico::Parado);
+        let p = PedidoMinimo::desfazer(
+            &[ItemMinimo::Fax, ItemMinimo::DiagTrack],
+            vec![Some(Valor { start: 3, delayed: None, rodava: false }), Some(Valor { start: 2, delayed: None, rodava: true })],
+            ID,
+        )
+        .unwrap();
+        executar_com_servicos(&reg, &sv, &p).unwrap();
+        assert_eq!((start(&reg, "Fax"), start(&reg, "DiagTrack")), (Some(3), Some(2)));
+        assert_eq!(sv.chamadas(), vec!["iniciar DiagTrack"]);
+    }
+
+    #[test]
+    fn falha_ao_iniciar_mantem_o_start_restaurado() {
+        let reg = RegistroFalso::default();
+        let sv = ServicosFalsos::default();
+        def_start(&reg, "DiagTrack", 4, None);
+        sv.definir("DiagTrack", EstadoServico::Parado);
+        sv.nao_inicia.lock().unwrap().insert("DiagTrack".into());
+        let p = PedidoMinimo::desfazer(&[ItemMinimo::DiagTrack], vec![Some(Valor { start: 2, delayed: None, rodava: true })], ID).unwrap();
+        assert!(executar_com_servicos(&reg, &sv, &p).is_ok());
+        assert_eq!(start(&reg, "DiagTrack"), Some(2));
+        assert_eq!(sv.estado_de("DiagTrack"), Some(EstadoServico::Parado));
+    }
+
+    #[test]
     fn marca_so_ativa_com_a_marca_exata_e_pedido_ruim_sai_com_2() {
         let reg = RegistroFalso::default();
-        assert_eq!(tratar_se_elevado(&texto(&["app.exe"]), &reg), None);
-        assert_eq!(tratar_se_elevado(&texto(&["app.exe", "--avancado-elevado"]), &reg), None);
-        assert_eq!(tratar_se_elevado(&texto(&["app.exe", MARCA_ELEVADO, "aplicar", "fax"]), &reg), Some(2));
+        let sv = ServicosFalsos::default();
+        assert_eq!(tratar_se_elevado(&texto(&["app.exe"]), &reg, &sv), None);
+        assert_eq!(tratar_se_elevado(&texto(&["app.exe", "--avancado-elevado"]), &reg, &sv), None);
+        assert_eq!(tratar_se_elevado(&texto(&["app.exe", MARCA_ELEVADO, "aplicar", "fax"]), &reg, &sv), Some(2));
         def_start(&reg, "Fax", 3, None);
-        assert_eq!(tratar_se_elevado(&texto(&["app.exe", MARCA_ELEVADO, "aplicar", "fax", "-", ID]), &reg), Some(0));
+        assert_eq!(tratar_se_elevado(&texto(&["app.exe", MARCA_ELEVADO, "aplicar", "fax", "-", ID]), &reg, &sv), Some(0));
         assert_eq!(start(&reg, "Fax"), Some(4));
     }
 }

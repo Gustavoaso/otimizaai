@@ -315,6 +315,10 @@ pub struct ServicoAnterior {
     pub start: u32,
     /// `None` = o valor `DelayedAutoStart` não existia
     pub delayed: Option<u32>,
+    /// O serviço estava em execução quando o app o desligou: o Desfazer volta a iniciá-lo (D-085).
+    /// Registros gravados antes de D-085 não têm o campo e valem `false` (nada é iniciado)
+    #[serde(default)]
+    pub rodava: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -375,10 +379,15 @@ pub fn a_desligar(leituras: &[LeituraServico]) -> Result<Vec<ServicoAnterior>, S
             return Err(format!("O valor atual de {} está fora do esperado; o app não mexe nele.", l.nome));
         }
         if start != START_DESATIVADO {
-            saida.push(ServicoAnterior { servico: l.nome.to_string(), start, delayed: l.delayed });
+            saida.push(ServicoAnterior { servico: l.nome.to_string(), start, delayed: l.delayed, rodava: false });
         }
     }
     Ok(saida)
+}
+
+/// O nome é de algum serviço da lista fechada (o `sc.exe` só recebe nomes que passam por aqui)
+pub fn servico_da_lista(nome: &str) -> bool {
+    DEFINICOES.iter().any(|d| d.servicos.contains(&nome))
 }
 
 /// Valida um anterior guardado contra a lista fechada do item (o JSON vem do banco, não é confiável)
@@ -541,8 +550,8 @@ mod tests {
         assert_eq!(
             r,
             vec![
-                ServicoAnterior { servico: "A".into(), start: 2, delayed: Some(1) },
-                ServicoAnterior { servico: "D".into(), start: 3, delayed: None }
+                ServicoAnterior { servico: "A".into(), start: 2, delayed: Some(1), rodava: false },
+                ServicoAnterior { servico: "D".into(), start: 3, delayed: None, rodava: false }
             ]
         );
     }
@@ -557,13 +566,13 @@ mod tests {
     #[test]
     fn anterior_guardado_e_conferido_contra_a_lista_do_item() {
         let def = definicao(ItemMinimo::Xbox);
-        let ok = ServicoAnterior { servico: "XblGameSave".into(), start: 3, delayed: None };
+        let ok = ServicoAnterior { servico: "XblGameSave".into(), start: 3, delayed: None, rodava: false };
         assert_eq!(validar_anterior(def, &ok), Ok("XblGameSave"));
         for ruim in [
-            ServicoAnterior { servico: "WinDefend".into(), start: 3, delayed: None },
-            ServicoAnterior { servico: "".into(), start: 3, delayed: None },
-            ServicoAnterior { servico: "XblGameSave".into(), start: 9, delayed: None },
-            ServicoAnterior { servico: "XblGameSave".into(), start: 3, delayed: Some(7) },
+            ServicoAnterior { servico: "WinDefend".into(), start: 3, delayed: None, rodava: false },
+            ServicoAnterior { servico: "".into(), start: 3, delayed: None, rodava: false },
+            ServicoAnterior { servico: "XblGameSave".into(), start: 9, delayed: None, rodava: false },
+            ServicoAnterior { servico: "XblGameSave".into(), start: 3, delayed: Some(7), rodava: false },
         ] {
             assert!(validar_anterior(def, &ruim).is_err(), "{ruim:?}");
         }

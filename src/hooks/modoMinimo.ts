@@ -72,6 +72,8 @@ export interface ItemDoPlanoMinimo {
   /** O que se perde (só no Aplicar) */
   perde: string | null
   servicos: string[]
+  /** Serviços mexidos na hora: no Aplicar, os que rodam e serão parados; no Desfazer, os que rodavam e voltam a iniciar */
+  mexe_agora: string[]
 }
 
 export interface JuntarDoPlano {
@@ -85,15 +87,23 @@ export interface PlanoModoMinimo {
   acao: AcaoAvancado
   itens: ItemDoPlanoMinimo[]
   juntar: JuntarDoPlano | null
+  /** O plano inclui o `svchost` juntado, que só vale após reiniciar */
   vale_apos_reiniciar: boolean
   confirmado: boolean
 }
 
 export type EstadoAcaoMinimo = 'aplicado' | 'desfeito' | 'parcial' | 'negado' | 'falhou'
 
+/** O que a releitura do estado dos serviços confirmou, por item */
+export type EfeitoAgoraMinimo = 'parado_agora' | 'ja_parado' | 'vale_apos_reiniciar' | 'reiniciado' | 'nao_reiniciado' | 'sem_inicio'
+
 export interface ResultadoItemMinimo {
   item: ItemMinimo
   estado: EstadoAcaoMinimo
+  efeito: EfeitoAgoraMinimo | null
+  /** Este item só vale após reiniciar o Windows (algum serviço não parou) */
+  vale_apos_reiniciar: boolean
+  motivo: string | null
 }
 
 export interface ResultadoModoMinimo {

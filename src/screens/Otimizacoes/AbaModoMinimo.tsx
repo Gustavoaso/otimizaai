@@ -5,6 +5,7 @@ import {
   podeMarcar,
   TEXTO_ESTADO_ITEM,
   type AjusteJuntarVisivel,
+  type EfeitoAgoraMinimo,
   type GrupoMinimo,
   type ItemMinimo,
   type ItemVisivelMinimo,
@@ -139,19 +140,47 @@ function LinhaJuntar({ ajuste, marcado, travado, onAlternar }: { ajuste: AjusteJ
   )
 }
 
+const TEXTO_EFEITO: Record<EfeitoAgoraMinimo, string> = {
+  parado_agora: 'parado agora',
+  ja_parado: 'já estava parado',
+  vale_apos_reiniciar: 'desligado; vale após reiniciar',
+  reiniciado: 'iniciado de volta agora',
+  nao_reiniciado: 'restaurado; não iniciou agora',
+  sem_inicio: 'restaurado; não rodava antes',
+}
+
+/** Resultado por item (D-085): o que aconteceu com os serviços e, se não parou/iniciou, o motivo */
+function ListaEfeitos({ resultado, lista }: { resultado: ResultadoModoMinimo; lista: ListaModoMinimo }) {
+  const comEfeito = resultado.itens.filter(i => i.efeito)
+  if (comEfeito.length === 0 && resultado.juntar !== 'aplicado') return null
+  return (
+    <ul className={styles.itensPainel}>
+      {comEfeito.map(i => (
+        <li key={i.item}>
+          {lista.itens.find(x => x.item === i.item)?.titulo ?? i.item}: {i.efeito ? TEXTO_EFEITO[i.efeito] : ''}
+          {i.motivo && <div className={styles.muted}>{i.motivo}</div>}
+        </li>
+      ))}
+      {resultado.juntar === 'aplicado' && <li>{lista.juntar?.titulo ?? 'Juntar serviços'}: só vale após reiniciar o Windows</li>}
+    </ul>
+  )
+}
+
 /** O que aconteceu na última ação: só diz "aplicado" (ou "desfeito") quando o backend confirmou */
 function NotaResultado({ resultado, lista }: { resultado: ResultadoModoMinimo; lista: ListaModoMinimo }) {
   if (resultado.estado === 'aplicado') {
     return (
       <Nota tom="ok" icone={<Check size={13} aria-hidden="true" />}>
-        <b>Aplicado.</b> Vale após reiniciar o Windows. Valor anterior guardado.
+        <b>Aplicado.</b> {resultado.vale_apos_reiniciar ? 'Parte só vale após reiniciar o Windows.' : 'Nada pendente de reinício.'} Valor anterior guardado.
+        <ListaEfeitos resultado={resultado} lista={lista} />
       </Nota>
     )
   }
   if (resultado.estado === 'desfeito') {
     return (
       <Nota tom="ok" icone={<Check size={13} aria-hidden="true" />}>
-        <b>Desfeito.</b> O valor anterior voltou. Vale após reiniciar o Windows.
+        <b>Desfeito.</b> O valor anterior voltou.
+        <ListaEfeitos resultado={resultado} lista={lista} />
       </Nota>
     )
   }
@@ -177,6 +206,7 @@ function NotaResultado({ resultado, lista }: { resultado: ResultadoModoMinimo; l
         {resultado.itens.map(i => (
           <li key={i.item}>
             {titulo(i.item)}: {ESTADO_ACAO[i.estado]}
+            {i.efeito && ` (${TEXTO_EFEITO[i.efeito]})`}
           </li>
         ))}
         {resultado.juntar && <li>{lista.juntar?.titulo ?? 'Juntar serviços'}: {ESTADO_ACAO[resultado.juntar]}</li>}
@@ -196,6 +226,11 @@ function ConteudoPlano({ plano }: { plano: PlanoModoMinimo }) {
             <div>
               <b>{i.titulo}</b> <span className={`${styles.mono} ${styles.muted}`}>{i.servicos.join(', ')}</span>
               {i.perde && <div className={styles.muted}>Você perde: {i.perde}</div>}
+              {i.mexe_agora.length > 0 && (
+                <div className={styles.muted}>
+                  {aplicar ? 'Será parado agora:' : 'Volta a iniciar agora:'} {i.mexe_agora.join(', ')}
+                </div>
+              )}
             </div>
           </li>
         ))}
@@ -209,7 +244,11 @@ function ConteudoPlano({ plano }: { plano: PlanoModoMinimo }) {
         )}
       </ul>
       <p className={styles.muted}>
-        Vale após reiniciar o Windows: nenhum serviço é parado agora. O Windows vai pedir permissão de administrador (UAC). {aplicar ? 'O valor atual fica guardado e dá para desfazer.' : ''}
+        {aplicar
+          ? 'Os serviços em execução são parados agora, sem reiniciar; os que o Windows não deixar parar ficam desligados e valem após reiniciar. '
+          : 'Os serviços que rodavam antes voltam a iniciar agora. '}
+        {plano.juntar ? 'O ajuste de juntar serviços só vale após reiniciar o Windows. ' : ''}
+        O Windows vai pedir permissão de administrador (UAC). {aplicar ? 'O valor atual fica guardado e dá para desfazer.' : ''}
       </p>
     </>
   )
@@ -267,7 +306,7 @@ export function AbaModoMinimo(p: Props) {
               </span>
             </div>
             <p className={styles.muted} style={{ marginTop: 4 }}>
-              Desliga serviços do Windows que você não usa. Muda só como o serviço inicia: vale após reiniciar. O Windows vai pedir permissão de administrador (UAC). Só Windows.
+              Desliga serviços do Windows que você não usa. Muda como o serviço inicia e para o que está rodando agora; o que não parar vale após reiniciar. O Windows vai pedir permissão de administrador (UAC). Só Windows.
             </p>
           </div>
 

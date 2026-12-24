@@ -1,9 +1,12 @@
 //! Fluxo do Modo mínimo (RN24d): listar, gerar o plano no backend (id opaco), confirmar, executar
 //! pela elevação e só então dizer "aplicado", depois de reler o registro. A tela manda só ids da
 //! lista fechada, se quer juntar os serviços no mesmo `svchost.exe` (RN24d.6, D-082) e, depois, o
-//! id do plano (D-035). Não para o serviço: o efeito vale após reiniciar.
+//! id do plano (D-035). No mesmo UAC o processo elevado para o serviço que roda (e, no Desfazer,
+//! inicia o que rodava antes: D-085); aqui a releitura do estado decide o que a tela diz, por item:
+//! "parado agora" só com STOPPED confirmado, senão "desligado; vale após reiniciar" com o motivo.
 
 use super::elevacao::{ElevadorMinimo, Juntar, PedidoMinimo, Valor};
+use super::servicos::{InicioConferido, ParadaConferida, ServicosWindows, conferir_inicio, conferir_parada, estava_rodando};
 use super::itens::{self, EstadoItem, Grupo, ID_JUNTAR, ItemMinimo, LeituraServico, SPLIT_JUNTAR, SPLIT_NOME, ServicoAnterior, SplitAnterior, caminho_servico};
 use crate::historico::db::Db;
 use crate::otimizacoes::avancado::elevacao::ResultadoElevacao;
@@ -44,6 +47,7 @@ pub type Planos = Mutex<HashMap<String, Plano>>;
 pub struct Contexto<'a> {
     pub reg: &'a dyn RegistroMaquina,
     pub elevador: &'a dyn ElevadorMinimo,
+    pub servicos: &'a dyn ServicosWindows,
     pub db: &'a Mutex<Db>,
     pub planos: &'a Planos,
     pub fase: &'a Mutex<Fase>,
@@ -226,6 +230,9 @@ pub struct ItemDoPlano {
     pub perde: Option<&'static str>,
     /// Serviços que mudam de fato (os já desligados ou ausentes não entram)
     pub servicos: Vec<String>,
+    /// Mexe no serviço agora, no mesmo UAC: no Aplicar, os que rodam e serão parados; no Desfazer, os que
+    /// rodavam antes de aplicar e serão iniciados de novo
+    pub mexe_agora: Vec<String>,
 }
 
 /// O `SvcHostSplitDisable` no plano: em que serviços ele é gravado (ou restaurado)
@@ -244,7 +251,8 @@ pub struct PlanoVisivel {
     pub acao: Acao,
     pub itens: Vec<ItemDoPlano>,
     pub juntar: Option<JuntarDoPlano>,
-    /// Sempre verdadeiro: o serviço não é parado na hora (RN24d.3)
+    /// O plano inclui o `SvcHostSplitDisable`, que só vale após reiniciar (RN24d.3). Os serviços dos
+    /// itens são parados na hora; o que não parar fica "vale após reiniciar" no resultado de cada item
     pub vale_apos_reiniciar: bool,
     pub confirmado: bool,
 }
@@ -282,7 +290,11 @@ fn conferir_aplicar(ctx: &Contexto, itens: &[ItemMinimo], juntar: bool) -> Resul
         }
         let leituras = itens::ler_item(ctx.reg, itens::definicao(item)).map_err(|e| format!("Não foi possível ler o valor atual: {e}"))?;
         if pedido {
-            let servicos = itens::a_desligar(&leituras)?;
+            let mut servicos = itens::a_desligar(&leituras)?;
+            // Guardado junto do valor anterior: o Desfazer só inicia de volta o que rodava (D-085)
+            for s in &mut servicos {
+                s.rodava = ctx.servicos.estado(&s.servico).is_ok_and(estava_rodando);
+            }
             if !servicos.is_empty() {
                 alvo.desligar.push((item, servicos));
             }
@@ -313,7 +325,8 @@ fn guardar_plano(ctx: &Contexto, acao: Acao, itens: Vec<ItemMinimo>, juntar: boo
 }
 
 fn visivel(plano: &Plano, itens: Vec<ItemDoPlano>, juntar: Option<JuntarDoPlano>) -> PlanoVisivel {
-    PlanoVisivel { id: plano.id.clone(), acao: plano.acao, itens, juntar, vale_apos_reiniciar: true, confirmado: plano.confirmado }
+    let vale_apos_reiniciar = juntar.is_some();
+    PlanoVisivel { id: plano.id.clone(), acao: plano.acao, itens, juntar, vale_apos_reiniciar, confirmado: plano.confirmado }
 }
 
 /// `juntar` = o usuário marcou o ajuste do `SvcHostSplitDisable` (desmarcado por padrão)
@@ -331,7 +344,8 @@ pub fn planejar_aplicar(ctx: &Contexto, itens: &[ItemMinimo], juntar: bool) -> R
         .into_iter()
         .map(|(item, s)| {
             let d = itens::definicao(item);
-            ItemDoPlano { item, titulo: d.titulo, perde: Some(d.perde), servicos: s.into_iter().map(|x| x.servico).collect() }
+            let mexe_agora = s.iter().filter(|x| x.rodava).map(|x| x.servico.clone()).collect();
+            ItemDoPlano { item, titulo: d.titulo, perde: Some(d.perde), servicos: s.into_iter().map(|x| x.servico).collect(), mexe_agora }
         })
         .collect();
     Ok(visivel(&plano, do_plano, do_juntar))
@@ -366,7 +380,8 @@ pub fn planejar_desfazer(ctx: &Contexto) -> Result<PlanoVisivel, String> {
     let mut do_plano = vec![];
     for (item, regs) in &p.itens {
         let guardados = juntar_guardados(regs, servico_start)?;
-        do_plano.push(ItemDoPlano { item: *item, titulo: itens::definicao(*item).titulo, perde: None, servicos: guardados.into_iter().map(|g| g.servico).collect() });
+        let mexe_agora = guardados.iter().filter(|g| g.rodava).map(|g| g.servico.clone()).collect();
+        do_plano.push(ItemDoPlano { item: *item, titulo: itens::definicao(*item).titulo, perde: None, servicos: guardados.into_iter().map(|g| g.servico).collect(), mexe_agora });
     }
     let do_juntar = if p.juntar.is_empty() {
         None
@@ -407,6 +422,36 @@ pub enum EstadoAcao {
 pub struct ResultadoItem {
     pub item: ItemMinimo,
     pub estado: EstadoAcao,
+    /// O que a releitura do estado dos serviços confirmou (só quando o item foi aplicado ou desfeito)
+    pub efeito: Option<EfeitoAgora>,
+    /// Este item só vale após reiniciar o Windows (algum serviço não parou)
+    pub vale_apos_reiniciar: bool,
+    /// Por que um serviço não parou (ou não iniciou), com os nomes
+    pub motivo: Option<String>,
+}
+
+impl ResultadoItem {
+    fn sem_efeito(item: ItemMinimo, estado: EstadoAcao) -> Self {
+        ResultadoItem { item, estado, efeito: None, vale_apos_reiniciar: false, motivo: None }
+    }
+}
+
+/// O que aconteceu com os serviços do item na hora (D-085)
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EfeitoAgora {
+    /// Aplicar: o serviço rodava e a leitura confirmou STOPPED
+    ParadoAgora,
+    /// Aplicar: nenhum serviço do item rodava
+    JaParado,
+    /// Aplicar: algum serviço não parou; o `Start` ficou desligado e vale após reiniciar
+    ValeAposReiniciar,
+    /// Desfazer: o que rodava antes voltou a rodar
+    Reiniciado,
+    /// Desfazer: o `Start` foi restaurado, mas algum serviço que rodava antes não iniciou
+    NaoReiniciado,
+    /// Desfazer: nenhum serviço do item rodava antes de aplicar
+    SemInicio,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -480,12 +525,13 @@ fn resultado(acao: Acao, itens: Vec<ResultadoItem>, juntar: Option<EstadoAcao>, 
         (0, _) => EstadoAcao::Falhou,
         _ => EstadoAcao::Parcial,
     };
-    let vale_apos_reiniciar = acao == Acao::Aplicar && confirmados > 0;
+    // Por item (D-085): o que só vale após reiniciar é o item que não parou e o `svchost` juntado
+    let vale_apos_reiniciar = acao == Acao::Aplicar && (itens.iter().any(|i| i.vale_apos_reiniciar) || juntar == Some(EstadoAcao::Aplicado));
     ResultadoAcao { acao, estado, itens, juntar, vale_apos_reiniciar, motivo }
 }
 
 fn negado(acao: Acao, itens: &[ItemMinimo], juntar: bool) -> ResultadoAcao {
-    let itens = itens.iter().map(|i| ResultadoItem { item: *i, estado: EstadoAcao::Negado }).collect();
+    let itens = itens.iter().map(|i| ResultadoItem::sem_efeito(*i, EstadoAcao::Negado)).collect();
     ResultadoAcao {
         acao,
         estado: EstadoAcao::Negado,
@@ -569,10 +615,23 @@ fn executar_aplicar(ctx: &Contexto, plano: &Plano) -> Result<ResultadoAcao, Stri
     // Só "aplicado" se a leitura confirmar (RN24d.3)
     let mut resultados = vec![];
     for ((item, servicos), rid) in alvo.desligar.iter().zip(&ids) {
+        let mut efeito = None;
+        let mut motivo_item = None;
         let estado = match itens::ler_item(ctx.reg, itens::definicao(*item)) {
             Ok(depois) if itens::estado_item(&depois) == EstadoItem::Desligado => {
                 registro::marcar(&travar(ctx.db), *rid, EstadoRegistro::Aplicado).map_err(erro_db)?;
-                registro::gravar_boot(&travar(ctx.db), *rid, ctx.boot_atual).map_err(erro_db)?;
+                // Reler o estado: só "parado agora" com STOPPED confirmado (D-085)
+                let lidos: Vec<_> = servicos.iter().map(|s| (s.servico.clone(), s.rodava, ctx.servicos.estado(&s.servico))).collect();
+                efeito = Some(match conferir_parada(&lidos) {
+                    ParadaConferida::ParadoAgora => EfeitoAgora::ParadoAgora,
+                    ParadaConferida::JaParado => EfeitoAgora::JaParado,
+                    ParadaConferida::NaoParou(nomes) => {
+                        motivo_item = Some(format!("Não parou agora: {}. O item fica desligado e vale após reiniciar o Windows.", nomes.join(", ")));
+                        // Só o que ainda precisa de reinício entra no aviso "vale após reiniciar"
+                        registro::gravar_boot(&travar(ctx.db), *rid, ctx.boot_atual).map_err(erro_db)?;
+                        EfeitoAgora::ValeAposReiniciar
+                    }
+                });
                 EstadoAcao::Aplicado
             }
             Ok(depois) if servicos.iter().all(|s| depois.iter().any(|l| l.nome == s.servico && l.start == Some(s.start))) => {
@@ -583,7 +642,7 @@ fn executar_aplicar(ctx: &Contexto, plano: &Plano) -> Result<ResultadoAcao, Stri
             // Ficou no meio do caminho (ou não deu para ler): o registro continua `pendente`, com Desfazer
             _ => EstadoAcao::Parcial,
         };
-        resultados.push(ResultadoItem { item: *item, estado });
+        resultados.push(ResultadoItem { item: *item, estado, vale_apos_reiniciar: efeito == Some(EfeitoAgora::ValeAposReiniciar), efeito, motivo: motivo_item });
     }
     let juntar = match id_juntar {
         None => None,
@@ -632,7 +691,7 @@ fn executar_desfazer(ctx: &Contexto, plano: &Plano) -> Result<ResultadoAcao, Str
     let mut anteriores: Vec<Option<Valor>> = vec![];
     for (item, _, g) in &guardados {
         for nome in itens::definicao(*item).servicos {
-            anteriores.push(g.iter().find(|a| a.servico == *nome).map(|a| Valor { start: a.start, delayed: a.delayed }));
+            anteriores.push(g.iter().find(|a| a.servico == *nome).map(|a| Valor { start: a.start, delayed: a.delayed, rodava: a.rodava }));
         }
     }
     let juntar = (!itens_juntar.is_empty()).then(|| {
@@ -663,7 +722,19 @@ fn executar_desfazer(ctx: &Contexto, plano: &Plano) -> Result<ResultadoAcao, Str
             // Os registros seguem desfazíveis: dá para tentar de novo
             _ => EstadoAcao::Falhou,
         };
-        resultados.push(ResultadoItem { item: *item, estado });
+        let (efeito, motivo_item) = if estado == EstadoAcao::Desfeito {
+            let lidos: Vec<_> = g.iter().map(|a| (a.servico.clone(), a.rodava, ctx.servicos.estado(&a.servico))).collect();
+            match conferir_inicio(&lidos) {
+                InicioConferido::Reiniciado => (Some(EfeitoAgora::Reiniciado), None),
+                InicioConferido::NadaAIniciar => (Some(EfeitoAgora::SemInicio), None),
+                InicioConferido::NaoIniciou(nomes) => {
+                    (Some(EfeitoAgora::NaoReiniciado), Some(format!("O início automático foi restaurado, mas não iniciou agora: {}. Ele inicia no próximo reinício do Windows.", nomes.join(", "))))
+                }
+            }
+        } else {
+            (None, None)
+        };
+        resultados.push(ResultadoItem { item: *item, estado, efeito, vale_apos_reiniciar: false, motivo: motivo_item });
     }
     let estado_juntar = if tem_juntar {
         let confirmou = split.iter().all(|a| existe_servico(ctx, &a.servico) == Ok(false) || ler_split(ctx, &a.servico).is_ok_and(|v| v == a.valor));
@@ -682,6 +753,8 @@ fn executar_desfazer(ctx: &Contexto, plano: &Plano) -> Result<ResultadoAcao, Str
 #[cfg(test)]
 mod tests {
     use super::super::elevacao::teste::{Comportamento, ElevadorFalso};
+    use super::super::servicos::EstadoServico;
+    use super::super::servicos::teste::ServicosFalsos;
     use super::*;
     use crate::otimizacoes::ajustes::teste::db;
     use crate::otimizacoes::avancado::itens::teste::RegistroFalso;
@@ -689,6 +762,7 @@ mod tests {
 
     struct Cen {
         reg: Arc<RegistroFalso>,
+        sv: Arc<ServicosFalsos>,
         el: ElevadorFalso,
         db: Mutex<Db>,
         planos: Planos,
@@ -717,10 +791,24 @@ mod tests {
                     reg.definir(&caminho_servico(nome), "DelayedAutoStart", d);
                 }
             }
-            Cen { el: ElevadorFalso::novo(reg.clone(), c), reg, db: db(), planos: Mutex::new(HashMap::new()), fase: Mutex::new(Fase::Ocioso), so: So::Windows, agora: 1_000, boot: 500 }
+            // Serviços com `Start` automático (2) rodam; os manuais (3) estão parados (PREMISSA de teste)
+            let sv = Arc::new(ServicosFalsos::default());
+            for (nome, e) in [
+                ("Fax", EstadoServico::Parado),
+                ("DiagTrack", EstadoServico::Rodando),
+                ("WSearch", EstadoServico::Rodando),
+                ("Spooler", EstadoServico::Rodando),
+                ("bthserv", EstadoServico::Parado),
+                ("XblAuthManager", EstadoServico::Parado),
+                ("XblGameSave", EstadoServico::Parado),
+                ("XboxNetApiSvc", EstadoServico::Parado),
+            ] {
+                sv.definir(nome, e);
+            }
+            Cen { el: ElevadorFalso::novo(reg.clone(), sv.clone(), c), reg, sv, db: db(), planos: Mutex::new(HashMap::new()), fase: Mutex::new(Fase::Ocioso), so: So::Windows, agora: 1_000, boot: 500 }
         }
         fn ctx(&self) -> Contexto<'_> {
-            Contexto { reg: &*self.reg, elevador: &self.el, db: &self.db, planos: &self.planos, fase: &self.fase, so: self.so, agora: self.agora, boot_atual: self.boot }
+            Contexto { reg: &*self.reg, elevador: &self.el, servicos: &*self.sv, db: &self.db, planos: &self.planos, fase: &self.fase, so: self.so, agora: self.agora, boot_atual: self.boot }
         }
         fn start(&self, nome: &str) -> Option<u32> {
             self.reg.valor(&caminho_servico(nome), "Start")
@@ -810,7 +898,8 @@ mod tests {
         let c = Cen::novo(Comportamento::Aprovado);
         // Dois itens, fora de ordem e repetido; RetailDemo não existe e entra sem erro
         let p = planejar_aplicar(&c.ctx(), &[Xbox, Fax, RetailDemo, Fax], false).unwrap();
-        assert!(!p.confirmado && p.vale_apos_reiniciar && p.acao == Acao::Aplicar);
+        assert!(!p.confirmado && !p.vale_apos_reiniciar && p.acao == Acao::Aplicar);
+        assert!(p.itens.iter().all(|i| i.mexe_agora.is_empty()), "Fax e Xbox estão parados: nada a parar");
         assert_eq!(p.itens.iter().map(|i| i.item).collect::<Vec<_>>(), vec![Fax, Xbox]);
         assert!(p.itens.iter().all(|i| i.perde.is_some_and(|t| !t.is_empty())));
         // Só os serviços que existem e vão mudar
@@ -870,20 +959,112 @@ mod tests {
         let c = Cen::novo(Comportamento::Aprovado);
         let r = c.aplicar(&[Fax, Busca]).unwrap();
         assert_eq!(r.estado, EstadoAcao::Aplicado);
-        assert!(r.vale_apos_reiniciar && r.motivo.is_none() && r.juntar.is_none());
+        // Fax já estava parado; a busca rodava e foi parada: nenhum item espera reinício
+        assert!(!r.vale_apos_reiniciar && r.motivo.is_none() && r.juntar.is_none());
+        assert_eq!(r.itens.iter().map(|i| i.efeito).collect::<Vec<_>>(), vec![Some(EfeitoAgora::JaParado), Some(EfeitoAgora::ParadoAgora)]);
+        assert_eq!(c.sv.chamadas(), vec!["parar WSearch"]);
         assert_eq!((c.start("Fax"), c.start("WSearch")), (Some(4), Some(4)));
         assert_eq!(c.delayed("WSearch"), Some(1), "o Aplicar não mexe no DelayedAutoStart");
         assert_eq!(c.start("DiagTrack"), Some(2), "o que não foi pedido não muda");
         assert_eq!(c.split("DiagTrack"), None, "sem marcar o juntar, nenhum SvcHostSplitDisable");
         assert_eq!(c.estado_registro(Fax), Some(EstadoRegistro::Aplicado));
         let l = listar(&c.ctx());
-        assert!(l.ha_item_aplicado && l.reinicio_pendente);
+        assert!(l.ha_item_aplicado && !l.reinicio_pendente, "tudo parou na hora: nada vale só após reiniciar");
         assert_eq!(l.itens.iter().find(|i| i.item == Busca).unwrap().estado, EstadoItem::Desligado);
-        // Depois de reiniciar o Windows, deixa de ser "vale após reiniciar"
+    }
+
+    #[test]
+    fn servico_que_nao_para_fica_desligado_e_vale_apos_reiniciar_so_naquele_item() {
+        let c = Cen::novo(Comportamento::Aprovado);
+        c.sv.nao_para.lock().unwrap().insert("WSearch".into());
+        let r = c.aplicar(&[Fax, Busca, DiagTrack]).unwrap();
+        // O `Start` fica gravado: o item conta como aplicado, e a falha de parada é só do item
+        assert_eq!(r.estado, EstadoAcao::Aplicado);
+        assert!(r.vale_apos_reiniciar && r.motivo.is_none());
+        let por_item = |i: ItemMinimo| r.itens.iter().find(|x| x.item == i).unwrap();
+        assert_eq!((por_item(Busca).efeito, por_item(Busca).vale_apos_reiniciar), (Some(EfeitoAgora::ValeAposReiniciar), true));
+        assert!(por_item(Busca).motivo.as_deref().unwrap().contains("WSearch"));
+        assert_eq!((por_item(DiagTrack).efeito, por_item(DiagTrack).vale_apos_reiniciar), (Some(EfeitoAgora::ParadoAgora), false));
+        assert_eq!(por_item(Fax).efeito, Some(EfeitoAgora::JaParado));
+        assert_eq!((c.start("WSearch"), c.sv.estado_de("WSearch")), (Some(4), Some(EstadoServico::Rodando)), "falha de parada não desfaz o Start");
+        assert_eq!(c.estado_registro(Busca), Some(EstadoRegistro::Aplicado));
+        // "Vale após reiniciar" é por item, e some depois que o Windows reinicia
+        let l = listar(&c.ctx());
+        let rp = |i: ItemMinimo| l.itens.iter().find(|x| x.item == i).unwrap().reinicio_pendente;
+        assert!(l.reinicio_pendente && rp(Busca) && !rp(DiagTrack) && !rp(Fax));
         let mut c2 = c;
         c2.boot += TOLERANCIA_BOOT_SEGUNDOS + 100;
-        let l = listar(&c2.ctx());
-        assert!(l.ha_item_aplicado && !l.reinicio_pendente);
+        assert!(!listar(&c2.ctx()).reinicio_pendente);
+    }
+
+    #[test]
+    fn so_diz_parado_agora_se_a_releitura_confirma() {
+        // O processo elevado "deu certo", mas o serviço segue rodando (sc.exe não derrubou)
+        let c = Cen::novo(Comportamento::NaoConfirma);
+        let r = c.aplicar(&[Busca]).unwrap();
+        assert_eq!(r.estado, EstadoAcao::Falhou, "o Start nem mudou");
+        assert!(r.itens[0].efeito.is_none() && !r.itens[0].vale_apos_reiniciar);
+        // Start gravado, mas o serviço fica em transição (nem RUNNING nem STOPPED): não é "parado"
+        let c = Cen::novo(Comportamento::Aprovado);
+        c.sv.nao_para.lock().unwrap().insert("DiagTrack".into());
+        c.sv.definir("DiagTrack", EstadoServico::Intermediario);
+        let r = c.aplicar(&[DiagTrack]).unwrap();
+        assert_eq!(r.itens[0].efeito, Some(EfeitoAgora::ValeAposReiniciar));
+    }
+
+    #[test]
+    fn plano_mostra_o_que_sera_parado_agora() {
+        let c = Cen::novo(Comportamento::Aprovado);
+        let p = planejar_aplicar(&c.ctx(), &[Fax, DiagTrack], false).unwrap();
+        assert!(p.itens[0].mexe_agora.is_empty());
+        assert_eq!(p.itens[1].mexe_agora, vec!["DiagTrack"]);
+        assert_eq!(c.sv.chamadas(), Vec::<String>::new(), "planejar não para nada");
+    }
+
+    #[test]
+    fn desfazer_inicia_so_o_servico_que_rodava_antes_de_aplicar() {
+        let c = Cen::novo(Comportamento::Aprovado);
+        c.aplicar(&[Fax, DiagTrack]).unwrap();
+        assert_eq!(c.sv.estado_de("DiagTrack"), Some(EstadoServico::Parado));
+        let p = planejar_desfazer(&c.ctx()).unwrap();
+        assert_eq!(p.itens.iter().find(|i| i.item == DiagTrack).unwrap().mexe_agora, vec!["DiagTrack"]);
+        assert!(p.itens.iter().find(|i| i.item == Fax).unwrap().mexe_agora.is_empty());
+        let r = c.desfazer().unwrap();
+        assert_eq!(r.estado, EstadoAcao::Desfeito);
+        assert_eq!((c.start("DiagTrack"), c.start("Fax")), (Some(2), Some(3)));
+        assert_eq!(c.sv.estado_de("DiagTrack"), Some(EstadoServico::Rodando));
+        assert_eq!(c.sv.estado_de("Fax"), Some(EstadoServico::Parado), "o Fax não rodava: continua parado");
+        assert_eq!(c.sv.chamadas(), vec!["parar DiagTrack", "iniciar DiagTrack"]);
+        let por_item = |i: ItemMinimo| r.itens.iter().find(|x| x.item == i).unwrap().efeito;
+        assert_eq!((por_item(DiagTrack), por_item(Fax)), (Some(EfeitoAgora::Reiniciado), Some(EfeitoAgora::SemInicio)));
+    }
+
+    #[test]
+    fn falha_ao_iniciar_no_desfazer_mantem_o_start_restaurado_e_relata() {
+        let c = Cen::novo(Comportamento::Aprovado);
+        c.aplicar(&[DiagTrack]).unwrap();
+        c.sv.nao_inicia.lock().unwrap().insert("DiagTrack".into());
+        let r = c.desfazer().unwrap();
+        assert_eq!(r.estado, EstadoAcao::Desfeito, "a restauração do Start vale");
+        assert_eq!(c.start("DiagTrack"), Some(2));
+        assert_eq!(r.itens[0].efeito, Some(EfeitoAgora::NaoReiniciado));
+        assert!(r.itens[0].motivo.as_deref().unwrap().contains("DiagTrack"));
+        assert!(planejar_desfazer(&c.ctx()).is_err(), "o registro foi dado como desfeito");
+    }
+
+    #[test]
+    fn registro_antigo_sem_o_campo_rodava_nao_inicia_nada() {
+        let c = Cen::novo(Comportamento::Aprovado);
+        c.aplicar(&[DiagTrack]).unwrap();
+        // Regrava o valor anterior como era antes de D-085 (JSON sem `rodava`)
+        let reg = registro::ultimo_desfazivel_de(&travar(&c.db), TipoRegistro::ModoMinimo, "diag_track").unwrap().unwrap();
+        assert!(reg.anterior.contains("rodava"));
+        travar(&c.db).conexao().execute("UPDATE otimizacoes_registro SET anterior = ?1 WHERE id = ?2", rusqlite::params![r#"[{"servico":"DiagTrack","start":2,"delayed":null}]"#, reg.id]).unwrap();
+        let r = c.desfazer().unwrap();
+        assert_eq!(r.estado, EstadoAcao::Desfeito);
+        assert_eq!(c.start("DiagTrack"), Some(2));
+        assert_eq!(c.sv.estado_de("DiagTrack"), Some(EstadoServico::Parado), "sem o campo, não se sabe que rodava: não inicia");
+        assert_eq!(r.itens[0].efeito, Some(EfeitoAgora::SemInicio));
     }
 
     #[test]
