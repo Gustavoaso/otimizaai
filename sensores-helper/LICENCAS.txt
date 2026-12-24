@@ -1,0 +1,9 @@
+Licenças de terceiros do sensores-helper (D-090). Conferir de novo ao subir a versão.
+
+LibreHardwareMonitorLib 0.9.6 — MPL-2.0 (confirmado no nuspec do NuGet).
+  Texto: https://www.mozilla.org/MPL/2.0/  · Código: https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
+  MPL-2.0 exige manter este aviso e disponibilizar o código-fonte dos arquivos MPL (o link acima); não há alteração local.
+Dependências diretas (net8.0, nuspec 0.9.6): DiskInfoToolkit 1.1.2, HidSharp 2.6.4, Mono.Posix.NETStandard 1.0.0,
+  RAMSPDToolkit-NDD 1.4.2, System.IO.Ports 10.0.3, System.Management 10.0.2, System.Threading.AccessControl 10.0.3.
+  A licença de cada uma AINDA NÃO FOI CONFERIDA: conferir no NuGet antes de distribuir o instalador.
+Driver de sensores carregado pela biblioteca: a conferir (origem e licença) no pedaço 3.
