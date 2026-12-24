@@ -413,19 +413,19 @@ describe('Dashboard: gráfico', () => {
     expect(screen.getByRole('tabpanel')).toHaveTextContent('Histórico indisponível: não foi possível ler o banco local. Feche e abra o app.')
   })
 
-  it('24 h usa o resumo por hora: sem período anterior e sem mínimo inventado', async () => {
+  it('24 h usa o resumo por hora: mínimo do banco e sem período anterior', async () => {
     const hora = Math.floor(AGORA.getTime() / 1000 / 3600) * 3600
     await abrirComHistorico([
-      { hora: hora - 7200, media: 20, maximo: 40, amostras: 3600, incompleta: false },
-      { hora: hora - 3600, media: 60, maximo: 90, amostras: 3600, incompleta: false },
-      { hora, media: 10, maximo: 15, amostras: 1200, incompleta: false },
+      { hora: hora - 7200, media: 20, minimo: 7, maximo: 40, amostras: 3600, incompleta: false },
+      { hora: hora - 3600, media: 60, minimo: 30, maximo: 90, amostras: 3600, incompleta: false },
+      { hora, media: 10, minimo: 4, maximo: 15, amostras: 1200, incompleta: false },
     ])
     fireEvent.click(screen.getByRole('button', { name: '24 h' }))
     await act(() => vi.advanceTimersByTimeAsync(0))
     const painel = screen.getByRole('tabpanel', { name: 'CPU, 24 h' })
     expect(within(painel).getByText('Média')).toHaveTextContent('36%') // (20 * 3600 + 60 * 3600 + 10 * 1200) / 8400
     expect(within(painel).getByText('Pico')).toHaveTextContent('90%')
-    expect(within(painel).getByText('Mínimo')).toHaveTextContent('n/d')
+    expect(within(painel).getByText('Mínimo')).toHaveTextContent('4%')
     expect(within(painel).getByText('Pico às')).toHaveTextContent(`${String(new Date((hora - 3600) * 1000).getHours()).padStart(2, '0')}h`)
     expect(within(painel).queryByText(/antes/)).not.toBeInTheDocument()
     expect(within(painel).getByText('-24 h')).toBeInTheDocument()

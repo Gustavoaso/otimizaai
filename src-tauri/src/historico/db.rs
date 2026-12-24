@@ -17,6 +17,7 @@ pub struct PontoHistorico {
 pub struct HoraHistorico {
     pub hora: i64, // Unix timestamp (segundos) do início da hora
     pub media: f64,
+    pub minimo: f64,
     pub maximo: f64,
     pub amostras: i64,
     pub incompleta: bool,
@@ -141,7 +142,7 @@ impl Db {
         // `deslocamento` = diferença entre o relógio local e o UTC naquele instante; a hora cheia
         // local começa em ts - ((ts + deslocamento) % 3600). PREMISSA: hora local do sistema.
         let mut stmt = self.conn.prepare(
-            "SELECT hora, AVG(valor), MAX(valor), COUNT(*) FROM (
+            "SELECT hora, AVG(valor), MIN(valor), MAX(valor), COUNT(*) FROM (
                  SELECT valor,
                         timestamp - ((timestamp + (CAST(strftime('%s', timestamp, 'unixepoch', 'localtime') AS INTEGER) - timestamp)) % 3600) AS hora
                  FROM metricas
@@ -151,13 +152,14 @@ impl Db {
         )?;
         stmt.query_map(params![tipo, desde, agora], |row| {
             let hora: i64 = row.get(0)?;
-            let amostras: i64 = row.get(3)?;
+            let amostras: i64 = row.get(4)?;
             // 1 amostra por segundo; só conta o trecho da hora que cai dentro da janela
             let esperadas = ((hora + 3600).min(agora) - hora.max(desde)).max(1);
             Ok(HoraHistorico {
                 hora,
                 media: row.get(1)?,
-                maximo: row.get(2)?,
+                minimo: row.get(2)?,
+                maximo: row.get(3)?,
                 amostras,
                 incompleta: amostras * 2 < esperadas,
             })
@@ -284,10 +286,14 @@ mod tests {
     }
 
     #[test]
-    fn horas_agrega_media_maximo_e_amostras_por_hora() {
+    fn horas_agrega_media_minimo_maximo_e_amostras_por_hora() {
         let db = db_horas();
         let h10 = agora() - 2 * 3600 - 1800; // 10:00
-        inserir_hora(&db, "cpu_uso", h10, 3600, |i| if i == 5 { 100.0 } else { 20.0 });
+        inserir_hora(&db, "cpu_uso", h10, 3600, |i| match i {
+            5 => 100.0,
+            7 => 3.0,
+            _ => 20.0,
+        });
         inserir_hora(&db, "cpu_uso", h10 + 3600, 3600, |_| 40.0);
         inserir_hora(&db, "ram_uso", h10, 3600, |_| 90.0); // outro tipo não entra
         let horas = db.consultar_horas("cpu_uso", agora()).unwrap();
@@ -295,10 +301,12 @@ mod tests {
         assert_eq!(horas[0].hora, h10);
         assert_eq!(horas[0].amostras, 3600);
         assert_eq!(horas[0].maximo, 100.0);
-        assert!((horas[0].media - (3599.0 * 20.0 + 100.0) / 3600.0).abs() < 1e-9);
+        assert_eq!(horas[0].minimo, 3.0);
+        assert!((horas[0].media - (3598.0 * 20.0 + 100.0 + 3.0) / 3600.0).abs() < 1e-9);
         assert!(!horas[0].incompleta);
         assert_eq!(horas[1].hora, h10 + 3600);
         assert_eq!(horas[1].media, 40.0);
+        assert_eq!(horas[1].minimo, 40.0);
     }
 
     #[test]

@@ -9,7 +9,7 @@ describe('consultarHistoricoHoras', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('chama get_historico_horas só com o tipo e devolve as horas', async () => {
-    const horas = [{ hora: 1700000000, media: 40, maximo: 90, amostras: 3600, incompleta: false }]
+    const horas = [{ hora: 1700000000, media: 40, minimo: 0, maximo: 90, amostras: 3600, incompleta: false }]
     invokeMock.mockResolvedValueOnce(horas)
     await expect(consultarHistoricoHoras('cpu_uso')).resolves.toEqual(horas)
     expect(invokeMock).toHaveBeenCalledWith('get_historico_horas', { tipo: 'cpu_uso' })

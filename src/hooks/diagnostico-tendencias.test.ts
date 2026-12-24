@@ -13,6 +13,7 @@ const INICIO = new Date(2026, 0, 1, 0, 0, 0).getTime() / 1000
 const h = (n: number, media: number, incompleta = false): HoraHistorico => ({
   hora: INICIO + n * 3600,
   media,
+  minimo: Math.max(0, media - 10),
   maximo: Math.min(100, media + 10),
   amostras: incompleta ? 100 : 3600,
   incompleta,

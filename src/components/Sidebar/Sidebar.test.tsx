@@ -14,7 +14,7 @@ const invokeMock = vi.mocked(invoke)
 const render = (tela: React.ReactElement) => renderizar(tela, { wrapper: ProvedorMetricas })
 
 const AJUSTE = { ajuste: 'game_dvr', titulo: 't', descricao: '', categoria: 'desempenho', risco: 'baixo', fonte_ganho: 'sem_prova', exige_admin: false, aplicado: false, erro_leitura: null, registro_id: null, aplicado_em: null }
-const HORAS = (amostras: number[]) => amostras.map((n, i) => ({ hora: 1_700_000_000 + i * 3600, media: 10, maximo: 20, amostras: n, incompleta: false }))
+const HORAS = (amostras: number[]) => amostras.map((n, i) => ({ hora: 1_700_000_000 + i * 3600, media: 10, minimo: 0, maximo: 20, amostras: n, incompleta: false }))
 
 describe('Sidebar', () => {
   // Com chaves: função devolvida pelo beforeEach seria executada como limpeza
@@ -157,7 +157,7 @@ describe('Sidebar: regras do rodapé e dos contadores', () => {
   })
 
   it('ignora amostras inválidas e listas que não são listas', () => {
-    expect(segundosGravados([{ hora: 0, media: 0, maximo: 0, amostras: Number.NaN, incompleta: false }, ...HORAS([60])])).toBe(60)
+    expect(segundosGravados([{ hora: 0, media: 0, minimo: 0, maximo: 0, amostras: Number.NaN, incompleta: false }, ...HORAS([60])])).toBe(60)
     expect(ajustesPendentes(null)).toBe(0)
     expect(ajustesPendentes(undefined)).toBe(0)
     expect(ajustesPendentes('x')).toBe(0)

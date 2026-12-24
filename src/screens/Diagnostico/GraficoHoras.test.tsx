@@ -5,7 +5,7 @@ import { GraficoHoras } from './GraficoHoras'
 const HORA = 3600
 const AGORA = 1_800_000_000 - (1_800_000_000 % HORA) + 1800 // meio da hora
 const inicio = AGORA - 1800
-const h = (hora: number, incompleta = false) => ({ hora, media: 50, maximo: 60, amostras: 3600, incompleta })
+const h = (hora: number, incompleta = false) => ({ hora, media: 50, minimo: 40, maximo: 60, amostras: 3600, incompleta })
 
 afterEach(cleanup)
 

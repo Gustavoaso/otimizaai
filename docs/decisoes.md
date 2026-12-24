@@ -550,3 +550,9 @@
 **Instalação (dono, 2026-12-24):** o app passa a ser instalado para todos os usuários (`bundle.windows.nsis.installMode = "perMachine"`, Program Files), para o auxiliar elevado rodar de local gravável só por administrador; o instalador e as atualizações pedem UAC (a conferir em VM com o updater em modo passive).
 **Descartado:** manter só NVML/ADLX; LHM sem administrador (não lê CPU); ler todos os sensores já na 2a; named pipe e TCP local para o canal.
 **Afeta:** docs/regras-de-negocio.md (RN30) · docs/arquitetura.md · AGENTS.md (Stack) · futuros `sensores-helper/` e `src-tauri/src/coleta/`
+
+## D-091 · 2026-12-24 · dono · aprovada
+**Contexto:** na aba 24 h do gráfico da Visão Geral o "Mínimo" ficava "n/d" porque o resumo por hora (RN28.8) trazia só média e máximo.
+**Decisão:** o resumo por hora passa a trazer também o mínimo (`MIN(valor)` na mesma consulta ao vivo, sem migration). A aba 24 h mostra o menor valor das horas. Sem janela de 48 h e sem linha do período anterior: RN02 não muda, a retenção segue 24 h. Por isso a aba 24 h continua diferente do mockup nesse ponto (sem período anterior).
+**Descartado:** guardar o mínimo em tabela própria (migration); reter 48 h para comparar com o período anterior.
+**Afeta:** src-tauri/src/historico/db.rs, src/hooks/useHistoricoHoras.ts, src/screens/Dashboard · docs/regras-de-negocio.md (RN02, RN28.8)

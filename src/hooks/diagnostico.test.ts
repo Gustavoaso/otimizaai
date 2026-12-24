@@ -222,6 +222,7 @@ describe('analisar · janela de 24 h (RN28.9)', () => {
   const hora = (n: number, media: number, incompleta = false): HoraHistorico => ({
     hora: INICIO + n * 3600,
     media,
+    minimo: media - 5,
     maximo: media + 5,
     amostras: 3600,
     incompleta,
