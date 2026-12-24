@@ -31,6 +31,8 @@ export interface AbaGrafico {
   unidade: '%' | 'Mbps'
 }
 
+type PropsPainel = Omit<Props, 'abas' | 'aoEscolherAba'>
+
 interface Cabecalho {
   /** Número grande e unidade pequena; null = sem leitura agora */
   valor: { texto: string; unidade: string } | null
@@ -39,9 +41,10 @@ interface Cabecalho {
 }
 
 interface Props {
-  abas: AbaGrafico[]
+  // Sem abas (Detalhe da CPU, mockup R2) o cartão mostra só o gráfico da aba ativa
+  abas?: AbaGrafico[]
   abaAtiva: AbaGrafico
-  aoEscolherAba: (id: string) => void
+  aoEscolherAba?: (id: string) => void
   janela: JanelaGrafico
   cabecalho: Cabecalho
 }
@@ -92,15 +95,15 @@ function usePainelHoras(aba: AbaGrafico, janela: JanelaGrafico, ativo: boolean):
   }
 }
 
-function Painel24h(props: Omit<Props, 'abas' | 'aoEscolherAba'>) {
+function Painel24h(props: PropsPainel) {
   return <CorpoPainel {...props} painel={usePainelHoras(props.abaAtiva, props.janela, true)} />
 }
 
-function PainelCurto(props: Omit<Props, 'abas' | 'aoEscolherAba'>) {
+function PainelCurto(props: PropsPainel) {
   return <CorpoPainel {...props} painel={usePainelHistorico(props.abaAtiva, props.janela)} />
 }
 
-function CorpoPainel({ abaAtiva, janela, cabecalho, painel }: Omit<Props, 'abas' | 'aoEscolherAba'> & { painel: Painel }) {
+function CorpoPainel({ abaAtiva, janela, cabecalho, painel }: PropsPainel & { painel: Painel }) {
   const gradienteId = useId()
   const { dados, estatisticas } = painel
   const em24h = janela.id === '24h'
@@ -198,6 +201,7 @@ export function GraficoVisaoGeral({ abas, abaAtiva, aoEscolherAba, janela, cabec
   const Painel = janela.id === '24h' ? Painel24h : PainelCurto
   return (
     <section className={`${styles.card} ${styles.cc}`} aria-label="Gráfico de uso">
+      {abas && (
       <div className={styles.tabs} role="tablist" aria-label="Componente do gráfico">
         {abas.map(({ id, rotulo, Icone }) => (
           <button
@@ -206,13 +210,14 @@ export function GraficoVisaoGeral({ abas, abaAtiva, aoEscolherAba, janela, cabec
             role="tab"
             aria-selected={id === abaAtiva.id}
             className={`${styles.tab} ${id === abaAtiva.id ? styles.tabAtiva : ''}`}
-            onClick={() => aoEscolherAba(id)}
+            onClick={() => aoEscolherAba?.(id)}
           >
             <Icone size={15} strokeWidth={1.9} aria-hidden="true" />
             {rotulo}
           </button>
         ))}
       </div>
+      )}
       <Painel abaAtiva={abaAtiva} janela={janela} cabecalho={cabecalho} />
     </section>
   )

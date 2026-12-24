@@ -12,6 +12,7 @@ import {
   TriangleAlert as IconeAtencao,
   Wifi,
 } from 'lucide-react'
+import { CabecalhoInstrumento } from '../../components/Instrumento/CabecalhoInstrumento'
 import { ChipEstado, type NivelChip } from '../../components/Instrumento/ChipEstado'
 import { Segmentos } from '../../components/Instrumento/Segmentos'
 import { nivelDe, topoDaEscala, type Nivel } from '../../components/Detalhe/regras-detalhe'
@@ -287,23 +288,14 @@ export function Dashboard() {
 
   return (
     <div className={styles.dashboard}>
-      <header className={styles.hd}>
-        <h1>Visão Geral</h1>
-        <span className={styles.sub}>{textoAtualizado(ultimaLeitura, agora)}</span>
-        <div className={styles.spl}>
-          <span className={styles.live}>
-            <i aria-hidden="true" />
-            {coletaFalhou ? 'Coleta sem resposta' : `Coleta a cada ${INTERVALO_COLETA_S} s`}
-          </span>
-          <div className={styles.seg} role="group" aria-label="Janela do gráfico">
-            {JANELAS.map((j, i) => (
-              <button key={j.id} type="button" aria-pressed={i === janelaIdx} className={i === janelaIdx ? styles.segOn : ''} onClick={() => setJanelaIdx(i)}>
-                {j.rotulo}
-              </button>
-            ))}
-          </div>
-        </div>
-      </header>
+      <CabecalhoInstrumento
+        titulo="Visão Geral"
+        subtitulo={textoAtualizado(ultimaLeitura, agora)}
+        coleta={coletaFalhou ? 'Coleta sem resposta' : `Coleta a cada ${INTERVALO_COLETA_S} s`}
+        janelas={JANELAS}
+        janelaAtiva={janelaIdx}
+        aoEscolherJanela={setJanelaIdx}
+      />
 
       <section className={`${styles.card} ${styles.hl}`} aria-label="Health Score">
         <div>

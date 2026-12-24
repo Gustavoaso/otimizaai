@@ -89,8 +89,8 @@ function App() {
         <div className={styles.appLayout}>
           <Sidebar activeItem={itemAtivo} onNavigate={setItemAtivo} />
           <main className={styles.conteudo}>
-            {/* A Visão Geral tem cabeçalho próprio (mockup R2): título, atualização e janela do gráfico */}
-            {itemAtivo !== 'visao-geral' && <Cabecalho titulo={titulo} />}
+            {/* Visão Geral e CPU têm cabeçalho próprio (mockup R2): título, estado da coleta e janela do gráfico */}
+            {itemAtivo !== 'visao-geral' && itemAtivo !== 'cpu' && <Cabecalho titulo={titulo} />}
             <AvisoHistorico />
             <AvisoAtualizacao />
             <div className={styles.tela}>

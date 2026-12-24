@@ -33,6 +33,12 @@
   gap: 1.5px;
 }
 
+/* Barra de cada thread do Detalhe da CPU (mockup R2, .tg .segs) */
+.thread {
+  height: 6px;
+  gap: 1.5px;
+}
+
 @media (max-width: 900px) {
   .grande {
     height: 12px;

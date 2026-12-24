@@ -38,7 +38,7 @@ describe('App', () => {
   })
 
   it.each([
-    ['CPU', 'Uso por núcleo'],
+    ['CPU', /^Threads/],
     ['GPU', 'Memória de vídeo'],
     ['RAM', 'Memória e swap'],
     ['Disco', 'Volumes'],
@@ -112,7 +112,8 @@ describe('App', () => {
   it('não mostra horário de atualização sem nenhuma leitura', async () => {
     invokeMock.mockImplementation(async () => Promise.reject('sem IPC'))
     render(<App />)
-    fireEvent.click(screen.getByRole('button', { name: 'CPU' }))
+    // A CPU tem cabeçalho próprio (mockup R2); o horário comum é conferido na GPU
+    fireEvent.click(screen.getByRole('button', { name: 'GPU' }))
     await act(() => vi.advanceTimersByTimeAsync(3000))
     expect(screen.getByLabelText('Última atualização')).toHaveTextContent('Sem leitura')
   })
@@ -120,7 +121,7 @@ describe('App', () => {
   it('o horário é o da última leitura que respondeu, e para se a coleta parar', async () => {
     vi.setSystemTime(new Date(2026, 0, 1, 12, 0, 0))
     render(<App />)
-    fireEvent.click(screen.getByRole('button', { name: 'CPU' }))
+    fireEvent.click(screen.getByRole('button', { name: 'GPU' }))
     await act(() => vi.advanceTimersByTimeAsync(1000))
     expect(screen.getByLabelText('Última atualização')).toHaveTextContent('12:00:01')
 
