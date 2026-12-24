@@ -44,7 +44,18 @@ pub fn coletar(components: &mut Components) -> MetricaGpu {
             metrica.nome = adlx_leitor::nome_alternativo();
         }
     }
+    // Reserva (RN30): só se NVML, ADLX e o sistema não deram temperatura e a leitura de sensores está ativa
+    aplicar_auxiliar(&mut metrica, super::sensores_helper::temperatura_gpu());
     metrica
+}
+
+/// O auxiliar de sensores só preenche a temperatura que as outras fontes deixaram vazia; sem valor dele
+/// (ou inativo) nada muda, para não trocar o motivo que a NVML/ADLX já explicou
+fn aplicar_auxiliar(metrica: &mut MetricaGpu, auxiliar: Option<Result<f32, &'static str>>) {
+    if let (None, Some(Ok(graus))) = (metrica.temperatura_c, auxiliar) {
+        metrica.temperatura_c = Some(graus);
+        metrica.temperatura_motivo = None;
+    }
 }
 
 /// Mesma regra da NVML para a ADLX, com uma diferença: placa AMD ausente (`sem_amd`) não mexe em nada, porque
@@ -211,6 +222,20 @@ mod tests {
         let antes = m.temperatura_motivo.clone();
         aplicar_nvml(&mut m, None);
         assert_eq!(m.temperatura_motivo, antes);
+    }
+
+    #[test]
+    fn auxiliar_e_so_reserva_da_gpu() {
+        let mut vazia = montar(&mut [SensorFalso::new("Computer", 1.0)], None, None, None);
+        vazia.temperatura_motivo = Some("sem_nvidia".into());
+        aplicar_auxiliar(&mut vazia, None);
+        aplicar_auxiliar(&mut vazia, Some(Err("sem_sensor")));
+        assert_eq!((vazia.temperatura_c, vazia.temperatura_motivo.as_deref()), (None, Some("sem_nvidia")));
+        aplicar_auxiliar(&mut vazia, Some(Ok(58.0)));
+        assert_eq!((vazia.temperatura_c, vazia.temperatura_motivo), (Some(58.0), None));
+        let mut da_nvml = montar(&mut [SensorFalso::new("gpu", 66.0)], None, None, None);
+        aplicar_auxiliar(&mut da_nvml, Some(Ok(58.0)));
+        assert_eq!(da_nvml.temperatura_c, Some(66.0));
     }
 
     fn temperatura_de(sensores: &mut [SensorFalso]) -> Option<f32> {

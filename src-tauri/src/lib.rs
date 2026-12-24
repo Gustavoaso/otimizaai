@@ -348,13 +348,22 @@ pub fn run() {
             dns::comandos::manter_dns,
             dns::comandos::voltar_dns,
             dns::comandos::desfazer_dns,
-            dns::comandos::dispensar_dns
+            dns::comandos::dispensar_dns,
+            coleta::sensores_helper::get_estado_sensores,
+            coleta::sensores_helper::ativar_sensores,
+            coleta::sensores_helper::desativar_sensores
         ])
-        .run(tauri::generate_context!())
+        .build(tauri::generate_context!())
         .unwrap_or_else(|e| {
             // Sem janela para avisar: a mensagem vai para o terminal e o app encerra com código de erro
             eprintln!("O OtimizaAí não conseguiu iniciar: {e}");
             std::process::exit(1);
+        })
+        .run(|_app, evento| {
+            // Fechar o app pede ao auxiliar de sensores (RN30) que saia; ele também sai sozinho se o app morrer
+            if let tauri::RunEvent::Exit = evento {
+                coleta::sensores_helper::parar_ao_fechar();
+            }
         });
 }
 
