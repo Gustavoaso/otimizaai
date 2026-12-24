@@ -190,7 +190,12 @@ export function Dashboard() {
       nome: nomeDisco,
       Icone: HardDrive,
       ...chip(nivelDisco, semDisco),
-      detalhe: discoPrincipal ? `${discoPrincipal.tipo} · ${discoPrincipal.usado_gb.toFixed(0)} / ${discoPrincipal.total_gb.toFixed(0)} GB` : semDisco,
+      // Como no mockup R2: a vazão de leitura; sem ela (RN14g) volta à capacidade, nunca "0 MB/s"
+      detalhe: discoPrincipal
+        ? discoPrincipal.leitura_mb_s !== null
+          ? `${Math.round(discoPrincipal.leitura_mb_s)} MB/s ler`
+          : `${discoPrincipal.tipo} · ${discoPrincipal.usado_gb.toFixed(0)} / ${discoPrincipal.total_gb.toFixed(0)} GB`
+        : semDisco,
       pct: discoPrincipal?.uso_pct ?? null,
       serie: discoPrincipal ? disco.historico : [],
       maximoSerie: 100,

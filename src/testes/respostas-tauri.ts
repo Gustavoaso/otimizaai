@@ -25,7 +25,7 @@ export const RESPOSTAS: Record<string, unknown> = {
     swap_uso_pct: 25,
   },
   get_metricas_disco: [
-    { nome: 'disco-exemplo', ponto_montagem: '/', usado_gb: 480, total_gb: 500, uso_pct: 96, tipo: 'SSD', saude: 'Crit' },
+    { nome: 'disco-exemplo', ponto_montagem: '/', usado_gb: 480, total_gb: 500, uso_pct: 96, tipo: 'SSD', saude: 'Crit', leitura_mb_s: null, escrita_mb_s: null },
   ],
   get_metricas_rede: [
     { interface: 'en0', down_bps: 5_000_000, up_bps: 250_000, down_mb_total: 2048, up_mb_total: 256 },
