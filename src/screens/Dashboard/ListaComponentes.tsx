@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react'
 import { ChipEstado, type NivelChip } from '../../components/Instrumento/ChipEstado'
 import { Segmentos } from '../../components/Instrumento/Segmentos'
 import { Sparkline } from '../../components/Instrumento/Sparkline'
+import { BotaoSensores } from './BotaoSensores'
 import styles from './ListaComponentes.module.css'
 
 // Uma linha da lista "Componentes" (mockup R2, .row). Sem `pct` e sem `valor` é a linha sem leitura:
@@ -62,6 +63,7 @@ export function ListaComponentes({ linhas }: { linhas: LinhaComponente[] }) {
           )
         })}
       </ul>
+      <BotaoSensores />
     </section>
   )
 }

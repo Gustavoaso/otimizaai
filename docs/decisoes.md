@@ -546,5 +546,6 @@
 ## D-090 · 2026-12-24 · dono · aprovada
 **Contexto:** botão "Ativar leitura de sensores" do mockup R2 (D-074) sem ação; temperatura da CPU e de placas Intel não existe no Windows sem driver de sensor.
 **Decisão:** usar o LibreHardwareMonitor (LHM, licença MPL-2.0) como programa auxiliar de leitura de sensores, só no Windows, em 3 pedaços da etapa 2a: (1) documentação, (2) programa auxiliar `sensores-helper` (.NET) que imprime os sensores em JSON, (3) código Rust que o inicia e lê. O LHM carrega um driver (WinRing0/PawnIO) e exige administrador: roda só depois do clique do dono em "Ativar leitura de sensores", com UAC do sistema, processo elevado separado, lista fechada (RN30). Revoga o "Descartado" do LHM nas D-077 e D-078 e abre exceção à regra de dependências do AGENTS.md. Leitura de todos os sensores que a biblioteca oferece ficou como etapa 2b, a decidir depois.
-**Descartado:** manter só NVML/ADLX; LHM sem administrador (não lê CPU); ler todos os sensores já na 2a.
+**Canal (dono, 2026-12-24):** o UAC não deixa ligar pipes ao processo elevado, então o auxiliar e o app trocam dados por arquivos na pasta de dados do app (saída por rename atômico, arquivo "parar", PID do app); o app segue sem administrador (D-035).
+**Descartado:** manter só NVML/ADLX; LHM sem administrador (não lê CPU); ler todos os sensores já na 2a; named pipe e TCP local para o canal.
 **Afeta:** docs/regras-de-negocio.md (RN30) · docs/arquitetura.md · AGENTS.md (Stack) · futuros `sensores-helper/` e `src-tauri/src/coleta/`

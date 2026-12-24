@@ -229,6 +229,11 @@ describe('Dashboard: lista Componentes', () => {
     expect(within(linha('Temperatura')).getByText('Sem leitura')).toBeVisible()
   })
 
+  it('Temperatura: o motivo "sem_sensor_no_windows" do Rust aparece como "Exige administrador"', async () => {
+    await abrir({ get_metricas_cpu: { ...(cpuCom(null) as object), temperatura_motivo: 'sem_sensor_no_windows' } })
+    expect(linha('Temperatura')).toHaveTextContent('Exige administrador')
+  })
+
   it('Temperatura: usa a leitura real da CPU', async () => {
     await abrir()
     expect(linha('Temperatura')).toHaveTextContent('62°C')
