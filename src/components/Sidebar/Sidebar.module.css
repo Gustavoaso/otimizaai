@@ -137,3 +137,11 @@
   white-space: nowrap;
   color: var(--side-text-secondary);
 }
+
+/* Versão nova (RN29.7): fica logo acima do rodapé, com borda tracejada para não parecer item de navegação */
+.avisoVersao {
+  width: auto;
+  margin: 0 8px 8px;
+  border: 1px dashed var(--side-border);
+  color: var(--side-text);
+}

@@ -120,6 +120,15 @@ Deu certo quando: o painel mostra CPU, GPU, RAM, disco, rede e temperatura com a
      - **"Tudo certo"** na janela de 24 h diz o que foi verificado (tendência de CPU por hora, tendência de RAM, disco e coleta) e os maiores valores por hora.
      - **Gráficos:** CPU e RAM das últimas 24 h, média por hora; hora incompleta aparece com marca distinta (tracejada) e legenda em texto, nunca só por cor.
   10. **Fora do diagnóstico:** processo que mais usa CPU; gargalo de disco ou GPU (exigem coleta nova); tendência de temperatura, disco e rede.
+- **RN29:** (D-086) atualização automática do app, pelas Releases do GitHub (`github.com/Gustavoaso/otimizaai`, público). **Só Windows nesta versão:** no macOS não há bundle assinado, e a seção "Atualizações" mostra "Atualização automática indisponível neste sistema".
+  1. **Nunca baixa nem instala sem clique.** "Baixar e instalar" é sempre uma ação do usuário; achar uma versão nova só mostra o aviso.
+  2. **Checagem = um GET de metadados** (`latest.json`, poucos KB) a um endereço fixo no `tauri.conf.json` (nunca vem da tela). Não mede a rede, não gasta franquia relevante e não é speed test nem ping; **mesmo assim** o IP do usuário chega ao GitHub, como no RN08a. Decisão conservadora (N2): a checagem **automática** (ao abrir o app e a cada 6 h) fica **desligada por padrão** e a primeira abertura pergunta uma vez ("Verificar atualizações automaticamente?", "Ativar" ou "Agora não", explicando que só consulta a versão no GitHub). A resposta é guardada e a pergunta não volta. Em Configurações > Atualizações o usuário liga e desliga a qualquer hora. **"Verificar agora" é um clique e sempre pode.**
+  3. **Assinatura obrigatória:** o instalador só vale com a assinatura minisign conferida pelo plugin com a chave pública do `tauri.conf.json`; falha de assinatura nunca instala.
+  4. **A tela mostra** a versão atual, a versão nova, as notas da versão e uma barra de progresso do download (porcentagem em texto; sem tamanho conhecido, "baixando…"). Depois da instalação, "Reiniciar para concluir".
+  5. **Erro** de rede, de assinatura ou do GitHub vira texto claro em português e nunca trava o app nem apaga o que já se sabia (a versão nova segue disponível para tentar de novo).
+  6. **Nunca instala com operação em andamento:** benchmark medindo, limpeza em andamento ou otimização/Modo mínimo/ajuste avançado em execução. A tela diz o que está rodando e pede para esperar terminar. O mesmo vale para "Reiniciar para concluir".
+  7. **Estado nunca só por cor:** "atualizado", "versão nova", "baixando", "pronto" e "erro" levam ícone e texto. Com versão nova a Sidebar mostra um aviso discreto que abre Configurações.
+  8. **Instalação passiva:** o instalador NSIS roda em modo `passive` (barra de progresso, sem perguntas). Lançar versão: ver "Para lançar" no `AGENTS.md`; a versão do app (`tauri.conf.json`, `Cargo.toml`, `package.json`) precisa bater com a tag `vX.Y.Z`.
 
 ## Telas
 
@@ -134,7 +143,7 @@ Navegação por sidebar recolhível (MONITORAMENTO, DIAGNÓSTICO, OTIMIZAÇÕES,
 | Disco | Uso, IOPS, latência, throughput, S.M.A.R.T., temperatura |
 | Rede | Banda por interface/processo, ping, jitter, Wi-Fi (básico na Fase 1) |
 | Diagnóstico | Achados explicáveis com gravidade, evidência, causa provável e recomendação (RN28) |
-| Configurações | Intervalo de coleta, limites de alerta, tema |
+| Configurações | Intervalo de coleta, limites de alerta, tema, atualizações (RN29) |
 
 ## Fases
 
@@ -143,7 +152,7 @@ Navegação por sidebar recolhível (MONITORAMENTO, DIAGNÓSTICO, OTIMIZAÇÕES,
 - **Fase 3:** otimizações de software, rede e jogos (limpeza de disco, RAM, inicialização, benchmark de FPS, ajustes de Windows e macOS, drivers).
 - **Fase 4:** GPU e S.M.A.R.T. reais (NVML/Metal), temperaturas sem drivers. Antecipado a pedido do dono: uso e nome da GPU no macOS.
 - **Fase 5:** overclock/undervolt (NVML/NVAPI, ADL/ADLX).
-- **Futuro:** overlay estilo RTSS, auto-update.
+- **Futuro:** overlay estilo RTSS. Auto-update no Windows feito (RN29, D-086).
 
 ## Premissas revisáveis
 

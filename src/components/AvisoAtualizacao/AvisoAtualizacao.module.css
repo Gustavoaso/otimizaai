@@ -1,0 +1,48 @@
+.aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 16px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--text-primary);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.texto {
+  flex: 1 1 360px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.botoes {
+  display: flex;
+  gap: 8px;
+}
+
+.botao,
+.primario {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--control-border);
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.primario {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.erro {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--crit);
+}

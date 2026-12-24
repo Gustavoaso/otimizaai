@@ -27,6 +27,8 @@ tokio = { version = "1", features = ["full"] }
 rusqlite = { version = "0.41", features = ["bundled"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "=2.7.3"
+# Atualização automática (D-086): TLS do sistema (native-tls), sem rustls, como o speed test (D-061)
+tauri-plugin-updater = { version = "=2.14.1", default-features = false, features = ["native-tls", "system-proxy", "zip"] }
 # Speed test de download (D-061): TLS do sistema (native-tls), sem rustls; leitura em blocos com `chunk()`
 reqwest = { version = "=0.13.5", default-features = false, features = ["native-tls"] }
 

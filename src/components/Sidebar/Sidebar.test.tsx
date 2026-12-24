@@ -138,3 +138,31 @@ describe('Sidebar: rodapé', () => {
     expect(screen.queryByText(/Benchmark de FPS/)).not.toBeInTheDocument()
   })
 })
+
+describe('Sidebar: versão nova (RN29.7)', () => {
+  it('mostra aviso com texto e abre Configurações quando há versão nova', async () => {
+    const { ContextoAtualizacao } = await import('../../hooks/atualizacao')
+    const base = {
+      suportado: true, versaoAtual: '0.1.0', erro: null, config: null,
+      verificar: async () => {}, instalar: async () => {}, reiniciar: async () => {}, definirAutomatica: async () => null,
+    }
+    invokeMock.mockImplementation(() => new Promise(() => {}))
+    const onNavigate = vi.fn()
+    renderizar(
+      <ContextoAtualizacao.Provider value={{ ...base, fase: { tipo: 'disponivel', versao: '0.2.0', notas: null } }}>
+        <Sidebar activeItem="visao-geral" onNavigate={onNavigate} />
+      </ContextoAtualizacao.Provider>,
+      { wrapper: ProvedorMetricas },
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Versão 0.2.0 disponível' }))
+    expect(onNavigate).toHaveBeenCalledWith('configuracoes')
+    cleanup()
+  })
+
+  it('sem versão nova não mostra aviso', () => {
+    invokeMock.mockImplementation(() => new Promise(() => {}))
+    render(<Sidebar activeItem="visao-geral" onNavigate={vi.fn()} />)
+    expect(screen.queryByText(/disponível$/)).not.toBeInTheDocument()
+    cleanup()
+  })
+})

@@ -1,4 +1,5 @@
 mod alertas;
+mod atualizacao;
 mod coleta;
 mod dns;
 mod drivers;
@@ -263,6 +264,8 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         // Só abrir página oficial de driver no navegador (D-058); o escopo está em capabilities/default.json
         .plugin(tauri_plugin_opener::init())
+        // Atualização pelas Releases do GitHub (D-086): endpoint e chave pública fixos no tauri.conf.json
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             get_metricas_cpu,
             get_metricas_gpu,
@@ -277,6 +280,10 @@ pub fn run() {
             restaurar_limiares,
             get_tema,
             salvar_tema,
+            atualizacao::get_config_atualizacao,
+            atualizacao::salvar_config_atualizacao,
+            atualizacao::get_bloqueio_atualizacao,
+            atualizacao::reiniciar_app,
             calcular_health_score,
             explorar::comandos::iniciar_varredura,
             explorar::comandos::continuar_varredura,

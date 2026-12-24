@@ -18,6 +18,8 @@ import { LiberarRam } from './screens/Otimizacoes/LiberarRam'
 import { AvisoHistorico } from './components/AvisoHistorico/AvisoHistorico'
 import { ProvedorMetricas } from './hooks/ProvedorMetricas'
 import { ProvedorLimiares } from './hooks/ProvedorLimiares'
+import { ProvedorAtualizacao } from './hooks/ProvedorAtualizacao'
+import { AvisoAtualizacao } from './components/AvisoAtualizacao/AvisoAtualizacao'
 import { ProvedorTema } from './hooks/ProvedorTema'
 import { ProvedorExplorar } from './hooks/ProvedorExplorar'
 import { useMetricas } from './hooks/metricas'
@@ -79,6 +81,7 @@ function App() {
   return (
     // A coleta fica acima de tudo: sidebar e cabeçalho leem o mesmo polling das telas
     <ProvedorTema>
+    <ProvedorAtualizacao>
     <ProvedorLimiares>
       <ProvedorMetricas>
       {/* Acima das telas: a varredura segue em segundo plano ao trocar de tela */}
@@ -88,6 +91,7 @@ function App() {
           <main className={styles.conteudo}>
             <Cabecalho titulo={titulo} />
             <AvisoHistorico />
+            <AvisoAtualizacao />
             <div className={styles.tela}>
               <Tela onNavegar={setItemAtivo} />
             </div>
@@ -96,6 +100,7 @@ function App() {
       </ProvedorExplorar>
       </ProvedorMetricas>
     </ProvedorLimiares>
+    </ProvedorAtualizacao>
     </ProvedorTema>
   )
 }

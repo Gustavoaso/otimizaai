@@ -15,7 +15,7 @@
 | 3 | **próxima** | otimizações de software e de rede |
 | 4 | a fazer | drivers, GPU e S.M.A.R.T. reais, temperaturas sem drivers |
 | 5 | a fazer | overclock/undervolt |
-| Futuro | a fazer | overlay estilo RTSS, auto-update |
+| Futuro | a fazer | overlay estilo RTSS (auto-update feito no Windows, RN29) |
 
 ## Agora
 - [teste] Conferir no Windows do dono (lote junto): GPU AMD, NVIDIA, CPU, speed test. No Mac: volumes APFS juntados em um só (a27ae05) e logo no tema claro (d97dcb0).

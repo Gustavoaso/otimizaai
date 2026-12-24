@@ -181,6 +181,13 @@ pub struct EstadoBenchmark {
     interno: Mutex<Interno>,
 }
 
+impl EstadoBenchmark {
+    /// Há medição em andamento (a atualização espera, RN29.6)
+    pub fn medindo(&self) -> bool {
+        travar(&self.interno).sessao.is_some()
+    }
+}
+
 /// Guarda a sessão nova só se não houver outra. Se houver, devolve a nova para quem chamou encerrá-la:
 /// um `Child` descartado sem `kill` deixaria um PresentMon órfão gravando no mesmo CSV
 fn instalar_sessao(interno: &mut Interno, nova: Sessao) -> Result<(), Sessao> {

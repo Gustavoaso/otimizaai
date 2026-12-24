@@ -12,6 +12,7 @@ import {
   type ChaveLimiar,
   type Criticos,
 } from '../../components/Detalhe/regras-detalhe'
+import { SecaoAtualizacoes } from './SecaoAtualizacoes'
 import styles from './Configuracoes.module.css'
 
 const OPCOES_TEMA: Record<EscolhaTema, { rotulo: string; Icone: typeof Sun }> = {
@@ -177,6 +178,8 @@ export function Configuracoes() {
           </div>
         </form>
       </section>
+
+      <SecaoAtualizacoes />
 
       <section className={styles.secao}>
         <h2 className={styles.titulo}>Rede</h2>

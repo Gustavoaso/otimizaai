@@ -23,9 +23,17 @@
       "csp": null
     }
   },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEE0RTVFRTcxRTkwMEZDMDUKUldRRi9BRHBjZTdscEwxY0EzNE1qM2xzdVRxTERKTjhUbWROSFlidjJUYUZLWXFBVGVnZ1hMbXYK",
+      "endpoints": ["https://github.com/Gustavoaso/otimizaai/releases/latest/download/latest.json"],
+      "windows": { "installMode": "passive" }
+    }
+  },
   "bundle": {
     "active": true,
     "targets": "all",
+    "createUpdaterArtifacts": true,
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

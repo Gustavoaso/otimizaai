@@ -13,8 +13,10 @@ import {
   Gamepad2,
   Gauge,
   Stethoscope,
+  Download,
 } from 'lucide-react'
 import { useMetricas } from '../../hooks/metricas'
+import { useAtualizacao } from '../../hooks/atualizacao'
 import { usePlataforma } from '../../hooks/usePlataforma'
 import { INDISPONIVEL, leituraAtual, textoSemLeitura } from '../../hooks/leitura'
 import styles from './Sidebar.module.css'
@@ -100,6 +102,21 @@ function RodapeMetricas() {
         </div>
       ))}
     </div>
+  )
+}
+
+// Aviso discreto de versão nova (RN29.7): ícone e texto, abre Configurações
+function AvisoVersaoNova({ onNavigate }: { onNavigate: (id: string) => void }) {
+  const { fase } = useAtualizacao()
+  if (fase.tipo !== 'disponivel' && fase.tipo !== 'baixando' && fase.tipo !== 'pronto') return null
+  const texto = fase.tipo === 'pronto' ? `Reiniciar para ${fase.versao}` : `Versão ${fase.versao} disponível`
+  return (
+    <button className={`${styles.navItem} ${styles.avisoVersao}`} onClick={() => onNavigate('configuracoes')} title={texto}>
+      <span className={styles.navIcon}>
+        <Download size={16} strokeWidth={1.5} aria-hidden="true" />
+      </span>
+      <span className={styles.navLabel}>{texto}</span>
+    </button>
   )
 }
 
@@ -193,6 +210,7 @@ export function Sidebar({ activeItem, onNavigate }: SidebarProps) {
         ))}
       </nav>
 
+      <AvisoVersaoNova onNavigate={onNavigate} />
       <RodapeMetricas />
     </aside>
   )

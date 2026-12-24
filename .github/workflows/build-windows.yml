@@ -1,12 +1,27 @@
 name: build-windows
 
-# Só roda quando o dono dispara na mão (aba Actions, "Run workflow"). Não publica nada.
+# Dois jeitos de rodar:
+# - na mão (aba Actions, "Run workflow"): só gera o artefato `otimizaai-windows`, não publica nada;
+# - ao subir uma tag `vX.Y.Z`: gera o instalador NSIS assinado e publica a Release do GitHub com o
+#   instalador, o .sig e o latest.json, de onde o app instalado se atualiza (RN29, D-086).
 on:
   workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+# contents: write para criar a Release e subir os arquivos
+permissions:
+  contents: write
 
 jobs:
   windows:
     runs-on: windows-latest
+    env:
+      # Chave privada minisign (segredo do repositório, sem senha). Com `createUpdaterArtifacts` o build
+      # exige a chave, também no disparo manual.
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,8 +33,42 @@ jobs:
         with:
           workspaces: src-tauri
       - run: npm ci
-      - run: npm run tauri build -- --bundles nsis
+
+      # A versão do app (3 arquivos) precisa bater com a tag, senão o latest.json aponta para a versão errada
+      - name: Conferir versão com a tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          conf=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          pkg=$(node -p "require('./package.json').version")
+          cargo=$(sed -n 's/^version = "\(.*\)"/\1/p' src-tauri/Cargo.toml | head -n 1)
+          echo "tag=$tag tauri.conf.json=$conf package.json=$pkg Cargo.toml=$cargo"
+          if [ "$tag" != "$conf" ] || [ "$tag" != "$pkg" ] || [ "$tag" != "$cargo" ]; then
+            echo "::error::A versão nos 3 arquivos precisa ser igual à tag (sem o v)."
+            exit 1
+          fi
+
+      - name: Lançar (tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: OtimizaAí ${{ github.ref_name }}
+          releaseBody: Instale pelo próprio app (Configurações, Atualizações) ou baixe o instalador abaixo.
+          releaseDraft: false
+          prerelease: false
+          uploadUpdaterJson: true
+          updaterJsonPreferNsis: true
+          args: --bundles nsis
+
+      - name: Build manual (sem publicar)
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        run: npm run tauri build -- --bundles nsis
       - uses: actions/upload-artifact@v4
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
         with:
           name: otimizaai-windows
           path: |

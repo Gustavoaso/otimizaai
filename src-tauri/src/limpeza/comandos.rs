@@ -31,6 +31,13 @@ pub fn agora() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
 }
 
+impl EstadoLimpeza {
+    /// Apagar ou restaurar em andamento (a atualização espera, RN29.6)
+    pub fn ocupado(&self) -> bool {
+        self.ocupada.load(std::sync::atomic::Ordering::SeqCst)
+    }
+}
+
 pub(super) fn travar<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
