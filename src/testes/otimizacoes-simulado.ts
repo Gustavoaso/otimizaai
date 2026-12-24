@@ -6,11 +6,9 @@ import type {
   ListaInicializacao,
   ListaRam,
   LoteOtimizacao,
-  Perfil,
   ResultadoDesfazer,
   ResultadoFechamento,
   ResultadoInicializacao,
-  ResultadoPerfil,
 } from '../hooks/otimizacoes'
 
 function ajuste(id: ItemAjuste['ajuste'], titulo: string, categoria: ItemAjuste['categoria'], extra: Partial<ItemAjuste> = {}): ItemAjuste {
@@ -37,18 +35,6 @@ export const AJUSTES: ItemAjuste[] = [
   ajuste('dicas', 'Dicas, sugestões e anúncios no menu Iniciar', 'privacidade_conforto', { erro_leitura: 'Não consegui ler a chave do registro.' }),
 ]
 
-export const PERFIS: Perfil[] = [
-  {
-    id: 'jogo',
-    titulo: 'Jogo',
-    descricao: 'Máximo de quadros e menos engasgos.',
-    itens: [{ tipo: 'ajuste', ajuste: 'game_dvr' }, { tipo: 'inicializacao' }],
-    vazio: false,
-  },
-  { id: 'dia_a_dia', titulo: 'Dia a dia', descricao: 'Sistema leve para trabalho e estudo.', itens: [{ tipo: 'inicializacao' }], vazio: false },
-  { id: 'privacidade', titulo: 'Privacidade', descricao: 'Menos coleta e menos propaganda.', itens: [], vazio: true },
-]
-
 export const INICIALIZACAO: ListaInicializacao = {
   ativos: 3,
   apps: [
@@ -70,24 +56,6 @@ export const RESULTADO_INICIALIZACAO: ResultadoInicializacao = {
 }
 
 export const RESULTADO_DESFAZER: ResultadoDesfazer = { desfeitos: 2, falhas: [], apps_ativos: 3 }
-
-export const RESULTADO_PERFIL_FALHOU: ResultadoPerfil = {
-  lote_id: 40,
-  inicializacao: null,
-  itens: [
-    { item: { tipo: 'ajuste', ajuste: 'game_dvr' }, estado: 'falhou', motivo: 'Não consegui devolver o valor; o ajuste pode ter ficado alterado.', registro_id: null },
-    { item: { tipo: 'inicializacao' }, estado: 'sem_apps', motivo: null, registro_id: null },
-  ],
-}
-
-export const RESULTADO_PERFIL_OK: ResultadoPerfil = {
-  lote_id: 41,
-  inicializacao: RESULTADO_INICIALIZACAO,
-  itens: [
-    { item: { tipo: 'ajuste', ajuste: 'game_dvr' }, estado: 'aplicado', motivo: null, registro_id: 51 },
-    { item: { tipo: 'inicializacao' }, estado: 'aplicado', motivo: null, registro_id: null },
-  ],
-}
 
 export const HISTORICO: LoteOtimizacao[] = [
   {
@@ -150,10 +118,8 @@ type Respostas = Record<string, unknown>
 export function responderOtimizacoes(trocas: Respostas = {}, erros: Record<string, string> = {}) {
   const base: Respostas = {
     get_ajustes: AJUSTES,
-    get_perfis: PERFIS,
     get_inicializacao: INICIALIZACAO,
     aplicar_ajuste: { ajuste: 'game_dvr', estado: 'aplicado', registro_id: 77 },
-    aplicar_perfil: RESULTADO_PERFIL_OK,
     aplicar_inicializacao: RESULTADO_INICIALIZACAO,
     desfazer_otimizacao: RESULTADO_DESFAZER,
     desfazer_lote_otimizacao: RESULTADO_DESFAZER,

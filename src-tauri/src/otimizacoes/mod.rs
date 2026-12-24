@@ -8,7 +8,6 @@ pub mod comandos;
 pub mod desfazer;
 pub mod inicializacao;
 pub mod modo_minimo;
-pub mod perfis;
 pub mod ram;
 pub mod registro;
 pub mod sistema;

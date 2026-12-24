@@ -143,7 +143,7 @@ export function AntesSalvo({ medicao, onOtimizacoes, onMedirDepois }: { medicao:
       </div>
       <h2 className={base.h2}>Agora aplique as otimizações</h2>
       <p className={base.muted}>
-        Aplique o perfil Jogos em Otimizações (com confirmação) e volte para medir o Depois, com o mesmo trecho do jogo. O resultado compara as duas.
+        Aplique os ajustes que quiser em Otimizações (com confirmação) e volte para medir o Depois, com o mesmo trecho do jogo. O resultado compara as duas.
       </p>
       <div className={base.acoes}>
         <button type="button" className={base.botao} onClick={onOtimizacoes}>

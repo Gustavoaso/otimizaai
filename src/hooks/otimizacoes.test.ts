@@ -7,14 +7,11 @@ import {
   formatarMemoria,
   mensagemDe,
   mudancasPendentes,
-  perfilTeveFalha,
-  podeDesfazerPerfil,
   tempoRelativo,
   type AppInicio,
   type ItemResultadoRam,
-  type ResultadoPerfil,
 } from './otimizacoes'
-import { RESULTADO_FECHAMENTO, RESULTADO_PERFIL_FALHOU, RESULTADO_PERFIL_OK } from '../testes/otimizacoes-simulado'
+import { RESULTADO_FECHAMENTO } from '../testes/otimizacoes-simulado'
 
 const app = (id: string, ativo: boolean): AppInicio => ({ id, nome: id, comando: `${id}.exe`, origem: 'Registro do usuário', ativo })
 
@@ -63,37 +60,6 @@ describe('apps de inicialização', () => {
     expect(ativosPrevistos(14, [{ id: 'A', ligar: false }, { id: 'B', ligar: false }, { id: 'C', ligar: true }])).toBe(13)
     expect(ativosPrevistos(1, [{ id: 'A', ligar: false }, { id: 'B', ligar: false }])).toBe(0)
     expect(ativosPrevistos(3, [])).toBe(3)
-  })
-})
-
-describe('perfil', () => {
-  it('oferece o Desfazer do lote quando um item falhou sem registro_id (o registro fica pendente)', () => {
-    expect(RESULTADO_PERFIL_FALHOU.itens[0]?.registro_id).toBeNull()
-    expect(podeDesfazerPerfil(RESULTADO_PERFIL_FALHOU)).toBe(true)
-    expect(perfilTeveFalha(RESULTADO_PERFIL_FALHOU)).toBe(true)
-  })
-
-  it('oferece o Desfazer quando algo foi aplicado e não oferece quando nada mudou', () => {
-    expect(podeDesfazerPerfil(RESULTADO_PERFIL_OK)).toBe(true)
-    expect(perfilTeveFalha(RESULTADO_PERFIL_OK)).toBe(false)
-    const nada: ResultadoPerfil = {
-      lote_id: 1,
-      inicializacao: null,
-      itens: [
-        { item: { tipo: 'ajuste', ajuste: 'dicas' }, estado: 'ja_aplicado', motivo: null, registro_id: null },
-        { item: { tipo: 'inicializacao' }, estado: 'sem_apps', motivo: null, registro_id: null },
-      ],
-    }
-    expect(podeDesfazerPerfil(nada)).toBe(false)
-  })
-
-  it('falha dentro da inicialização também mantém o Desfazer', () => {
-    const r: ResultadoPerfil = {
-      lote_id: 1,
-      itens: [],
-      inicializacao: { lote_id: 1, antes: 3, depois: null, itens: [{ id: 'A', nome: 'A', ligar: false, estado: 'falhou', registro_id: null, motivo: 'x' }] },
-    }
-    expect(podeDesfazerPerfil(r)).toBe(true)
   })
 })
 

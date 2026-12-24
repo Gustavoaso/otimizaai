@@ -13,22 +13,22 @@ function nomeItem(i: RegistroOtimizacao, titulos: Record<string, string>): strin
   return titulos[i.alvo] ?? i.alvo
 }
 
-function nomeOrigem(origem: string, titulosPerfil: Record<string, string>): string {
-  if (origem.startsWith('perfil:')) return `Perfil ${titulosPerfil[origem.slice(7)] ?? origem.slice(7)}`
+// Os perfis foram retirados (D-084), mas lotes antigos gravados como "perfil:<id>" continuam listados e desfazíveis
+function nomeOrigem(origem: string): string {
+  if (origem.startsWith('perfil:')) return `Lote antigo (perfil ${origem.slice(7)})`
   return ORIGEM[origem] ?? origem
 }
 
 interface Props {
   carga: Carga<LoteOtimizacao[]>
   titulos: Record<string, string>
-  titulosPerfil: Record<string, string>
   ocupado: boolean
   onDesfazerLote: (loteId: number) => void
   /** O Desfazer do Modo mínimo pede administrador e mora na aba dele (o backend recusa pelo histórico) */
   onAbrirModoMinimo: () => void
 }
 
-export function AbaHistorico({ carga, titulos, titulosPerfil, ocupado, onDesfazerLote, onAbrirModoMinimo }: Props) {
+export function AbaHistorico({ carga, titulos, ocupado, onDesfazerLote, onAbrirModoMinimo }: Props) {
   if (carga.tipo === 'carregando') {
     return <Centro papel="status" icone={<History size={24} strokeWidth={1.5} aria-hidden="true" />} titulo="Lendo o histórico…" />
   }
@@ -45,7 +45,7 @@ export function AbaHistorico({ carga, titulos, titulosPerfil, ocupado, onDesfaze
           <div key={l.id} className={styles.registro}>
             <div className={styles.registroTopo}>
               <div className={styles.textoLinha}>
-                <div className={styles.nomeProcesso}>{nomeOrigem(l.origem, titulosPerfil)}</div>
+                <div className={styles.nomeProcesso}>{nomeOrigem(l.origem)}</div>
                 <div className={styles.muted}>
                   {formatarQuando(l.criado_em)} · {l.itens.length} {l.itens.length === 1 ? 'alteração' : 'alterações'}
                   {l.apps_antes !== null && l.apps_depois !== null && ` · apps na inicialização: ${l.apps_antes} para ${l.apps_depois}`}

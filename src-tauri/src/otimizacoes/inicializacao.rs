@@ -83,7 +83,7 @@ fn erro_db(e: rusqlite::Error) -> String {
 
 /// Aplica o lote. Cada app só entra se estiver na lista que o sistema devolve agora (nunca confia
 /// no que a tela mandou); o estado anterior vai para o registro ANTES de mudar o app. Uma falha não
-/// impede as outras mudanças. `lote_id` vem de um perfil; sem ele cria o próprio lote.
+/// impede as outras mudanças. `lote_id` pode vir de fora; sem ele cria o próprio lote.
 pub fn aplicar(
     ini: &dyn Inicializacao,
     db: &Mutex<Db>,

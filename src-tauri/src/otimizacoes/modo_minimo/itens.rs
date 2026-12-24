@@ -225,45 +225,7 @@ impl Definicao {
     }
 }
 
-/// Perfis (premissa, RN24d.2): seleções pré-definidas; o usuário ainda marca e desmarca o que quiser
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Perfil {
-    Jogo,
-    Trabalho,
-}
-
-impl Perfil {
-    pub const TODOS: [Perfil; 2] = [Perfil::Jogo, Perfil::Trabalho];
-
-    pub fn titulo(self) -> &'static str {
-        match self {
-            Perfil::Jogo => "Jogo",
-            Perfil::Trabalho => "Trabalho",
-        }
-    }
-
-    // PREMISSA: a RN24d.2 diz "Jogo = Seguro, Xbox desmarcado" e "Trabalho = Seguro, impressão e
-    // Bluetooth mantidos". Lido como: o perfil marca o grupo Seguro e todo o "depende do uso",
-    // menos o que a frase manda manter. Sem essa leitura, os dois perfis seriam iguais ao padrão.
-    // Os itens que entraram com a D-082 (ALCANCE_ATLAS) ficam fora dos perfis: o usuário marca à mão
-    // (caminho conservador: o perfil não passa a desligar esses itens). Exceção: o item Bluetooth não
-    // está no ALCANCE_ATLAS e o perfil Jogo o desliga (só o Xbox fica), com BTAGService, BthAvctpSvc e
-    // BluetoothUserService, o que pode cortar controle Bluetooth.
-    // PREMISSA: Jogo pode desligar o Bluetooth, inclusive o de controle. Confirmar com: dono
-    fn mantidos(self) -> &'static [ItemMinimo] {
-        match self {
-            Perfil::Jogo => &[ItemMinimo::Xbox],
-            Perfil::Trabalho => &[ItemMinimo::Impressao, ItemMinimo::Bluetooth],
-        }
-    }
-
-    pub fn itens(self) -> Vec<ItemMinimo> {
-        ItemMinimo::TODOS.into_iter().filter(|i| !self.mantidos().contains(i) && !ALCANCE_ATLAS.contains(i)).collect()
-    }
-}
-
-/// Itens que entraram com a D-082 (alcance do Atlas OS); nenhum perfil os marca
+/// Itens que entraram com a D-082 (alcance do Atlas OS)
 pub const ALCANCE_ATLAS: [ItemMinimo; 3] = [ItemMinimo::PreCarregamento, ItemMinimo::Compartilhamento, ItemMinimo::DescobertaRede];
 
 // ---- Juntar serviços no mesmo svchost.exe (RN24d.6, D-082) ----
@@ -529,21 +491,6 @@ mod tests {
         let seguros: Vec<_> = DEFINICOES.iter().filter(|d| d.marcado_por_padrao()).map(|d| d.item).collect();
         assert_eq!(seguros, vec![ItemMinimo::Fax, ItemMinimo::RetailDemo, ItemMinimo::DiagTrack]);
         assert_eq!(DEFINICOES.iter().filter(|d| d.grupo == Grupo::DependeDoUso).count(), 11);
-    }
-
-    #[test]
-    fn perfis_marcam_o_seguro_e_mantem_o_que_a_regra_manda() {
-        let jogo = Perfil::Jogo.itens();
-        assert!(!jogo.contains(&ItemMinimo::Xbox));
-        assert!(jogo.contains(&ItemMinimo::Fax) && jogo.contains(&ItemMinimo::DiagTrack) && jogo.contains(&ItemMinimo::Busca));
-        let trabalho = Perfil::Trabalho.itens();
-        assert!(!trabalho.contains(&ItemMinimo::Impressao) && !trabalho.contains(&ItemMinimo::Bluetooth));
-        assert!(trabalho.contains(&ItemMinimo::Xbox) && trabalho.contains(&ItemMinimo::RetailDemo));
-        for p in Perfil::TODOS {
-            assert!(DEFINICOES.iter().filter(|d| d.marcado_por_padrao()).all(|d| p.itens().contains(&d.item)));
-            // Os itens da D-082 só entram se o usuário marcar
-            assert!(ALCANCE_ATLAS.iter().all(|i| !p.itens().contains(i)), "{p:?}");
-        }
     }
 
     #[test]

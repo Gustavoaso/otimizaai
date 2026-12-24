@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 // @ts-expect-error sem @types/node no projeto (mesmo caso de tokens/theme.test.ts)
 import { readFileSync } from 'node:fs'
-import { itensParaPlanejar, marcadosDoPerfil, marcadosPorPadrao, podeMarcar, TITULOS_MODO_MINIMO, tituloAlvoModoMinimo, type ItemVisivelMinimo, type ListaModoMinimo } from './modoMinimo'
+import { itensParaPlanejar, marcadosPorPadrao, podeMarcar, TITULOS_MODO_MINIMO, tituloAlvoModoMinimo, type ItemVisivelMinimo, type ListaModoMinimo } from './modoMinimo'
 
 const itensRs = readFileSync('src-tauri/src/otimizacoes/modo_minimo/itens.rs', 'utf8')
 
@@ -28,7 +28,6 @@ function lista(itens: ItemVisivelMinimo[]): ListaModoMinimo {
     motivo: null,
     itens,
     juntar: null,
-    perfis: [{ perfil: 'jogo', titulo: 'Jogo', itens: ['fax', 'xbox', 'mapas'] }],
     ha_item_aplicado: false,
     reinicio_pendente: false,
     fase: { tipo: 'ocioso' },
@@ -62,12 +61,6 @@ describe('modoMinimo: regras da tela (RN24d)', () => {
   it('padrão: só o que o backend marca por padrão e pode ser marcado', () => {
     expect(marcadosPorPadrao(lista([item('fax'), item('xbox')]))).toEqual(['fax'])
     expect(marcadosPorPadrao(lista([item('fax', { estado: 'desligado' }), item('xbox')]))).toEqual([])
-  })
-
-  it('perfil troca a seleção pelos itens dele que podem ser marcados; perfil inexistente zera', () => {
-    const l = lista([item('fax'), item('mapas', { estado: 'indisponivel' }), item('xbox'), item('busca')])
-    expect(marcadosDoPerfil(l, 'jogo')).toEqual(['fax', 'xbox'])
-    expect(marcadosDoPerfil(l, 'trabalho')).toEqual([])
   })
 
   it('planeja na ordem da lista e ignora o que não pode ser marcado', () => {

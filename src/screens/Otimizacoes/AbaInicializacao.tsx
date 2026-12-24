@@ -90,7 +90,7 @@ export function AbaInicializacao({ carga, mudancas, marcas, ocupado, onAlternar,
             )}
           </div>
           <p className={styles.muted} style={{ marginTop: 8 }}>
-            Contar apps é o que o OtimizaAí mede aqui; não prometo tempo de inicialização. Nenhum app vem marcado: o perfil Dia a dia inclui este item, mas quem escolhe é você. Desligar não apaga o programa; ligar de novo restaura.
+            Contar apps é o que o OtimizaAí mede aqui; não prometo tempo de inicialização. Nenhum app vem marcado: quem escolhe é você. Desligar não apaga o programa; ligar de novo restaura.
           </p>
         </div>
 

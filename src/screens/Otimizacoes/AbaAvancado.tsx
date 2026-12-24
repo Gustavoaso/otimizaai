@@ -216,7 +216,7 @@ export function AbaAvancado({ carga, plano, esperando, resultados, erro, ocupado
                 <Chip tom="info" icone={<KeyRound size={13} aria-hidden="true" />}>Administrador</Chip>
               </span>
             </div>
-            <p className={styles.muted} style={{ marginTop: 4 }}>Reduz a segurança do computador. Só Windows. Nenhum item entra em perfil.</p>
+            <p className={styles.muted} style={{ marginTop: 4 }}>Reduz a segurança do computador. Só Windows.</p>
           </div>
           {lista.itens.map(item => (
             <Linha

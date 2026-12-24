@@ -792,23 +792,10 @@ mod tests {
     }
 
     #[test]
-    fn nenhum_perfil_inclui_item_do_avancado() {
-        use crate::otimizacoes::perfis::{ItemPerfil, perfis};
+    fn ajuste_individual_nao_conhece_item_do_avancado() {
         use crate::otimizacoes::tipos::Ajuste;
-        let textos: Vec<&str> = ItemAvancado::TODOS.iter().map(|i| i.texto()).collect();
-        for so in [So::Windows, So::MacOs, So::Outro] {
-            for p in perfis(so) {
-                let json = serde_json::to_string(&p.itens).unwrap();
-                for t in &textos {
-                    assert!(!json.contains(t), "{:?} {so:?} inclui {t}", p.id);
-                }
-            }
-        }
-        // E a tela não consegue pedir um deles por perfil: o tipo do item de perfil não os conhece
-        for t in &textos {
-            assert!(serde_json::from_str::<ItemPerfil>(&format!(r#"{{"tipo":"ajuste","ajuste":"{t}"}}"#)).is_err());
-            assert!(serde_json::from_str::<ItemPerfil>(&format!(r#"{{"tipo":"{t}"}}"#)).is_err());
-            assert!(Ajuste::de_texto(t).is_none());
+        for i in ItemAvancado::TODOS {
+            assert!(Ajuste::de_texto(i.texto()).is_none());
         }
     }
 }

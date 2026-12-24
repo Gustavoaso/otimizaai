@@ -3,7 +3,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { mensagemDe } from './otimizacoes'
 import type { Carga } from './useOtimizacoes'
 import type { AcaoAvancado } from './avancado'
-import { itensParaPlanejar, marcadosDoPerfil, marcadosPorPadrao, type ItemMinimo, type ListaModoMinimo, type PerfilMinimo, type PlanoModoMinimo, type ResultadoModoMinimo } from './modoMinimo'
+import { itensParaPlanejar, marcadosPorPadrao, type ItemMinimo, type ListaModoMinimo, type PlanoModoMinimo, type ResultadoModoMinimo } from './modoMinimo'
 
 /**
  * Estado do Modo mínimo (RN24d). Lê só quando `ativo` vira verdadeiro (a primeira vez que a aba abre).
@@ -54,13 +54,6 @@ export function useModoMinimo(ativo: boolean) {
       return lista.includes(item) ? lista.filter(i => i !== item) : [...lista, item]
     })
   }, [])
-
-  const usarPerfil = useCallback(
-    (perfil: PerfilMinimo) => {
-      if (carga.tipo === 'pronto') setMarcados(marcadosDoPerfil(carga.dados, perfil))
-    },
-    [carga],
-  )
 
   /** Planeja e abre a caixa; a trava é solta até o "sim" */
   const planejar = useCallback(async (pedido: () => Promise<PlanoModoMinimo>) => {
@@ -116,7 +109,6 @@ export function useModoMinimo(ativo: boolean) {
     erro,
     alternar,
     alternarJuntar: () => setJuntar(j => !j),
-    usarPerfil,
     pedirAplicar,
     pedirDesfazer,
     confirmar,

@@ -119,7 +119,7 @@ Mexer só depois da Fase 3 (pedido do dono, 2026-12-12), exceto o logo, que é d
 ## Esperando você
 - Confirmar (D-060): prazo de 3 s por amostra (até 30 s), foco inicial do diálogo em "Cancelar", texto "10 conexões TCP".
 - [teste] Avançado (0095adf, f6a17c3): numa VM Windows, compilar `windows.rs` e conferir UAC (código 1223), chaves do registro (HAGS, VBS/HVCI, mitigações, telemetria), Desfazer e a tela aberta. Pendente da tela: texto para o estado parcial; risco médio vai direto ao UAC sem caixa extra (decidir).
-- [teste] Etapa 3: abrir Otimizações e Liberar RAM no app (barra de fechamento com a fase "Esperando 3 s", "Ver Dia a dia" no perfil vazio) e compilar/testar no Windows e no Mac os trechos sob `cfg`.
+- [teste] Etapa 3: abrir Otimizações e Liberar RAM no app (barra de fechamento com a fase "Esperando 3 s") e compilar/testar no Windows e no Mac os trechos sob `cfg`.
 - Explorar disco (2a41583): conferir com o app aberto (visual, `PROPORCAO_MAPA` do mapa) e `testador-usuario`; clippy não instalado. Sugestões do revisor: raiz que é symlink/junction para nuvem passa pelo filtro (usar `canonicalize`); `iniciar_varredura` troca o resultado antes de a nova começar.
 - Confirmar (D-027): coleta recomeça 5 s após um pânico.
 - Confirmar (D-029): coleta recomeça após 10 s sem ciclo concluído, mais 5 s de espera.

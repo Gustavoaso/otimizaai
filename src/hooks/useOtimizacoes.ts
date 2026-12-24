@@ -4,14 +4,11 @@ import {
   mensagemDe,
   mudancasPendentes,
   type ItemAjuste,
-  type ItemPerfil,
   type ListaInicializacao,
   type LoteOtimizacao,
-  type Perfil,
   type ResultadoAjuste,
   type ResultadoDesfazer,
   type ResultadoInicializacao,
-  type ResultadoPerfil,
 } from './otimizacoes'
 
 export type Carga<T> = { tipo: 'carregando' } | { tipo: 'erro'; mensagem: string } | { tipo: 'pronto'; dados: T }
@@ -19,17 +16,15 @@ export type Carga<T> = { tipo: 'carregando' } | { tipo: 'erro'; mensagem: string
 /** O que a última ação fez; fica à vista (com Desfazer) até o usuário dispensar */
 export type Resposta =
   | { tipo: 'ajuste'; titulo: string; resultado: ResultadoAjuste }
-  | { tipo: 'perfil'; titulo: string; resultado: ResultadoPerfil }
   | { tipo: 'inicializacao'; resultado: ResultadoInicializacao }
   | { tipo: 'desfeito'; resultado: ResultadoDesfazer }
 
 interface Ajustes {
   ajustes: ItemAjuste[]
-  perfis: Perfil[]
 }
 
 /**
- * Estado da tela Otimizações: ajustes, perfis e apps de inicialização. Nada muda no sistema sem o
+ * Estado da tela Otimizações: ajustes e apps de inicialização. Nada muda no sistema sem o
  * chamador ter pedido (a confirmação é da tela). Uma ação por vez, como no backend.
  */
 export function useOtimizacoes() {
@@ -45,8 +40,8 @@ export function useOtimizacoes() {
 
   const lerAjustes = useCallback(
     () =>
-      Promise.all([invoke<ItemAjuste[]>('get_ajustes'), invoke<Perfil[]>('get_perfis')]).then(
-        ([lista, perfis]): Carga<Ajustes> => ({ tipo: 'pronto', dados: { ajustes: lista, perfis } }),
+      invoke<ItemAjuste[]>('get_ajustes').then(
+        (lista): Carga<Ajustes> => ({ tipo: 'pronto', dados: { ajustes: lista } }),
         (erro): Carga<Ajustes> => ({ tipo: 'erro', mensagem: mensagemDe(erro) }),
       ),
     [],
@@ -113,16 +108,6 @@ export function useOtimizacoes() {
     [executar],
   )
 
-  const aplicarPerfil = useCallback(
-    (perfil: Pick<Perfil, 'id' | 'titulo'>, itens: ItemPerfil[], apps: string[]) =>
-      executar(`Aplicando o perfil ${perfil.titulo}`, async () => ({
-        tipo: 'perfil',
-        titulo: perfil.titulo,
-        resultado: await invoke<ResultadoPerfil>('aplicar_perfil', { perfil: perfil.id, itens, apps }),
-      })),
-    [executar],
-  )
-
   const aplicarInicializacao = useCallback(
     (mudancas: { id: string; ligar: boolean }[]) =>
       executar('Aplicando a inicialização', async () => ({
@@ -172,7 +157,6 @@ export function useOtimizacoes() {
     versao,
     recarregar,
     aplicarAjuste,
-    aplicarPerfil,
     aplicarInicializacao,
     desfazerRegistro,
     desfazerLote,

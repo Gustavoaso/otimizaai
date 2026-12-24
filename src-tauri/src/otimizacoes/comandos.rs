@@ -1,12 +1,11 @@
 //! Commands das Otimizações e do Liberar RAM. A tela só manda ids de listas fechadas que o backend
-//! gerou (ajuste, perfil, id de app, PID da última lista); nenhum command aceita caminho, comando
+//! gerou (ajuste, id de app, PID da última lista); nenhum command aceita caminho, comando
 //! ou valor, e nenhum pede administrador (RN24a, D-035). Trabalho de sistema roda fora da thread
 //! da interface e uma ação que muda algo por vez.
 
 use super::ajustes::{self, ItemAjuste, ResultadoAjuste};
 use super::desfazer::{self, Contexto, ResultadoDesfazer};
 use super::inicializacao::{self, ListaInicializacao, Mudanca, ResultadoInicializacao};
-use super::perfis::{self, ItemPerfil, Perfil, PerfilId, ResultadoPerfil};
 use super::ram::{self, ContextoFechar, ContextoProtecao, Diagnostico, Fase, ListaRam, ProcessosSysinfo, ResultadoFechamento, Visao};
 use super::registro::{self, Fechamento, Lote, travar};
 use super::sistema;
@@ -65,7 +64,7 @@ fn erro_db(e: rusqlite::Error) -> String {
     format!("Não foi possível ler o registro: {e}")
 }
 
-// ---- Ajustes e perfis ----
+// ---- Ajustes ----
 
 #[tauri::command]
 pub async fn get_ajustes(app: AppHandle) -> Result<Vec<ItemAjuste>, String> {
@@ -83,25 +82,6 @@ pub async fn aplicar_ajuste(app: AppHandle, ajuste: Ajuste) -> Result<ResultadoA
         let _trava = Trava::pegar(&estado.ocupada)?;
         let sis = sistema::do_sistema();
         ajustes::aplicar(sis.as_ref(), &app.state::<EstadoColeta>().db, So::atual(), ajuste, None, agora())
-    })
-    .await
-}
-
-#[tauri::command]
-pub fn get_perfis() -> Vec<Perfil> {
-    perfis::perfis(So::atual())
-}
-
-/// `itens` e `apps` são o que o usuário confirmou; o backend recusa o que não é do perfil
-#[tauri::command]
-pub async fn aplicar_perfil(app: AppHandle, perfil: PerfilId, itens: Vec<ItemPerfil>, apps: Vec<String>) -> Result<ResultadoPerfil, String> {
-    em_segundo_plano(move || {
-        let estado = app.state::<EstadoOtimizacoes>();
-        let _trava = Trava::pegar(&estado.ocupada)?;
-        let sis = sistema::do_sistema();
-        let ini = sistema::inicializacao_do_sistema(&pasta_do_usuario(&app)?);
-        let ctx = Contexto { sis: sis.as_ref(), ini: ini.as_ref(), db: &app.state::<EstadoColeta>().db, so: So::atual() };
-        perfis::aplicar(&ctx, perfil, &itens, &apps, agora())
     })
     .await
 }
@@ -139,7 +119,7 @@ pub async fn desfazer_otimizacao(app: AppHandle, registro_id: i64) -> Result<Res
     .await
 }
 
-/// "Desfazer os 3" e "Desfazer o perfil"
+/// "Desfazer os 3" (lote)
 #[tauri::command]
 pub async fn desfazer_lote_otimizacao(app: AppHandle, lote_id: i64) -> Result<ResultadoDesfazer, String> {
     em_segundo_plano(move || {

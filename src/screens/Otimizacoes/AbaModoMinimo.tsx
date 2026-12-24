@@ -9,7 +9,6 @@ import {
   type ItemMinimo,
   type ItemVisivelMinimo,
   type ListaModoMinimo,
-  type PerfilMinimo,
   type PlanoModoMinimo,
   type ResultadoModoMinimo,
 } from '../../hooks/modoMinimo'
@@ -31,7 +30,6 @@ interface Props {
   ocupadoGeral: boolean
   onAlternar: (item: ItemMinimo) => void
   onAlternarJuntar: () => void
-  onPerfil: (perfil: PerfilMinimo) => void
   onAplicar: () => void
   onDesfazer: () => void
   onConfirmar: () => void
@@ -271,21 +269,6 @@ export function AbaModoMinimo(p: Props) {
             <p className={styles.muted} style={{ marginTop: 4 }}>
               Desliga serviços do Windows que você não usa. Muda só como o serviço inicia: vale após reiniciar. O Windows vai pedir permissão de administrador (UAC). Só Windows.
             </p>
-            <div className={styles.chips} style={{ margin: '10px 0 6px' }} role="group" aria-label="Perfis">
-              {lista.perfis.map(perfil => (
-                <button
-                  key={perfil.perfil}
-                  type="button"
-                  className={`${styles.botao} ${styles.pequeno}`}
-                  disabled={travado}
-                  aria-label={`Pré-marcar o perfil ${perfil.titulo}`}
-                  onClick={() => p.onPerfil(perfil.perfil)}
-                >
-                  {perfil.titulo}
-                </button>
-              ))}
-              <span className={styles.muted}>Os perfis só marcam os itens; você revisa antes de aplicar.</span>
-            </div>
           </div>
 
           {GRUPOS.map(g => {

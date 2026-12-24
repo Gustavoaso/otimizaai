@@ -169,7 +169,7 @@ mod tests {
     #[test]
     fn lote_misto_de_ajuste_e_app_volta_tudo() {
         let (s, i, d) = (SistemaFalso::default(), InicializacaoFalsa::com(&[("A", true)]), db());
-        let lote = registro::novo_lote(&travar(&d), 1, "perfil:jogo").unwrap();
+        let lote = registro::novo_lote(&travar(&d), 1, "ajustes").unwrap();
         ajustes::aplicar(&s, &d, So::Windows, Ajuste::GameDvr, Some(lote), 1).unwrap();
         aplicar_apps(&i, &d, &desligar(&["A"]), Some(lote), 1).unwrap();
         let res = desfazer_lote(&ctx(&s, &i, &d), lote).unwrap();

@@ -308,8 +308,6 @@ pub fn run() {
             limpeza::comandos::verificar_aviso_limpeza,
             otimizacoes::comandos::get_ajustes,
             otimizacoes::comandos::aplicar_ajuste,
-            otimizacoes::comandos::get_perfis,
-            otimizacoes::comandos::aplicar_perfil,
             otimizacoes::comandos::get_inicializacao,
             otimizacoes::comandos::aplicar_inicializacao,
             otimizacoes::comandos::desfazer_otimizacao,

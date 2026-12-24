@@ -14,7 +14,7 @@ import styles from './Otimizacoes.module.css'
 type Aba = 'ajustes' | 'inicializacao' | 'modo_minimo' | 'avancado' | 'historico'
 
 const ABAS: { id: Aba; titulo: string }[] = [
-  { id: 'ajustes', titulo: 'Perfis e ajustes' },
+  { id: 'ajustes', titulo: 'Ajustes' },
   { id: 'inicializacao', titulo: 'Apps de inicialização' },
   { id: 'modo_minimo', titulo: 'Modo mínimo' },
   { id: 'avancado', titulo: 'Avançado' },
@@ -34,7 +34,6 @@ export function Otimizacoes() {
 
   const pronto = o.ajustes.tipo === 'pronto' ? o.ajustes.dados : null
   const titulos = Object.fromEntries((pronto?.ajustes ?? []).map(a => [a.ajuste, a.titulo]))
-  const titulosPerfil = Object.fromEntries((pronto?.perfis ?? []).map(p => [p.id, p.titulo]))
 
   return (
     <div className={styles.pagina}>
@@ -92,10 +91,8 @@ export function Otimizacoes() {
       {aba === 'ajustes' && (
         <AbaAjustes
           carga={o.ajustes}
-          inicializacao={o.inicializacao}
           ocupado={o.ocupado !== null || ocupadoAvancado}
           onAplicarAjuste={o.aplicarAjuste}
-          onAplicarPerfil={o.aplicarPerfil}
           onDesfazer={o.desfazerRegistro}
           onRecarregar={o.recarregar}
         />
@@ -124,7 +121,6 @@ export function Otimizacoes() {
           ocupadoGeral={o.ocupado !== null || av.esperando !== null}
           onAlternar={mm.alternar}
           onAlternarJuntar={mm.alternarJuntar}
-          onPerfil={mm.usarPerfil}
           onAplicar={mm.pedirAplicar}
           onDesfazer={mm.pedirDesfazer}
           onConfirmar={mm.confirmar}
@@ -147,7 +143,7 @@ export function Otimizacoes() {
         />
       )}
       {aba === 'historico' && (
-        <AbaHistorico carga={historico} titulos={titulos} titulosPerfil={titulosPerfil} ocupado={o.ocupado !== null || ocupadoAvancado} onDesfazerLote={o.desfazerLote} onAbrirModoMinimo={() => setAba('modo_minimo')} />
+        <AbaHistorico carga={historico} titulos={titulos} ocupado={o.ocupado !== null || ocupadoAvancado} onDesfazerLote={o.desfazerLote} onAbrirModoMinimo={() => setAba('modo_minimo')} />
       )}
       </div>
     </div>

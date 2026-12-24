@@ -506,3 +506,9 @@
 **Decisão:** perfis Jogo e Trabalho ficam como estão (premissa D-081 confirmada); o usuário pode marcar ou desmarcar qualquer item.
 **Descartado:** Jogo manter o Bluetooth.
 **Afeta:** src-tauri/src/otimizacoes/modo_minimo/itens.rs
+
+## D-084 · 2026-12-24 · dono · aprovada
+**Contexto:** o dono achou os perfis "inúteis para o app".
+**Decisão:** removidos os perfis das Otimizações (Jogo, Dia a dia, Privacidade; RN21, RN24a.8) e do Modo mínimo (Jogo, Trabalho; RN24d.2); a aba "Perfis e ajustes" virou "Ajustes". Lotes antigos com origem `perfil:<id>` seguem listados e desfazíveis ("Lote antigo (perfil <id>)"); sem mudança de banco nem apagar dado. Sobra "perfil" só em outro sentido (perfil de navegador na Limpeza).
+**Descartado:** manter só os perfis do Modo mínimo; apagar os lotes antigos.
+**Afeta:** src-tauri/src/otimizacoes/ (perfis.rs removido), src/screens/Otimizacoes/, docs/regras-de-negocio.md (RN21, RN24a.8, RN24d.2)

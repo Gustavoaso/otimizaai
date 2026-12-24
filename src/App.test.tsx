@@ -4,7 +4,7 @@ import { invoke } from '@tauri-apps/api/core'
 import App from './App'
 import { responderComando } from './testes/respostas-tauri'
 import { PLANO } from './testes/limpeza-simulado'
-import { AJUSTES, INICIALIZACAO, LISTA_RAM, PERFIS } from './testes/otimizacoes-simulado'
+import { AJUSTES, INICIALIZACAO, LISTA_RAM } from './testes/otimizacoes-simulado'
 
 // Mock Tauri API — não há IPC em testes unitários
 vi.mock('@tauri-apps/api/core', () => ({
@@ -75,13 +75,12 @@ describe('App', () => {
     expect(screen.getByText('Só leitura')).toBeInTheDocument()
   })
 
-  it('o item Otimizações da sidebar abre a tela com os perfis e os ajustes', async () => {
-    invokeMock.mockImplementation(responderComando({ get_ajustes: AJUSTES, get_perfis: PERFIS, get_inicializacao: INICIALIZACAO }))
+  it('o item Otimizações da sidebar abre a tela com os ajustes', async () => {
+    invokeMock.mockImplementation(responderComando({ get_ajustes: AJUSTES, get_inicializacao: INICIALIZACAO }))
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Otimizações' }))
     await act(() => vi.advanceTimersByTimeAsync(0))
     expect(screen.getByRole('heading', { level: 1, name: 'Otimizações' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^Jogo/ })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /Desempenho/ })).toBeInTheDocument()
   })
 

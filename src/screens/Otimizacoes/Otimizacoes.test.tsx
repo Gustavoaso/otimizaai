@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { invoke } from '@tauri-apps/api/core'
 import { Otimizacoes } from './Otimizacoes'
-import { HISTORICO, RESULTADO_PERFIL_FALHOU, responderOtimizacoes } from '../../testes/otimizacoes-simulado'
+import { HISTORICO, responderOtimizacoes } from '../../testes/otimizacoes-simulado'
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }))
 
@@ -21,12 +21,13 @@ describe('Otimizações: ajustes', () => {
   beforeEach(() => vi.clearAllMocks())
   afterEach(cleanup)
 
-  it('mostra "Lendo…" e depois perfis, ajustes por categoria e o cartão da Onda 3', async () => {
+  it('mostra "Lendo…" e depois ajustes por categoria e o cartão da Onda 3', async () => {
     invokeMock.mockImplementation(responderOtimizacoes())
     render(<Otimizacoes />)
     expect(screen.getByRole('status')).toHaveTextContent('Lendo os ajustes…')
     await screen.findByRole('heading', { name: /Desempenho/ })
-    expect(screen.getByRole('button', { name: /Jogo/ })).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Perfis' })).not.toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Ajustes' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /Privacidade e conforto/ })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /chega na Onda 3/ })).toBeInTheDocument()
     expect(screen.getByText('4 ajustes disponíveis · nada muda sem o seu OK.')).toBeInTheDocument()
@@ -110,71 +111,6 @@ describe('Otimizações: ajustes', () => {
   })
 })
 
-describe('Otimizações: perfis', () => {
-  beforeEach(() => vi.clearAllMocks())
-  afterEach(cleanup)
-
-  it('aplica o perfil com os itens e só os apps que o usuário marcou', async () => {
-    await abrir()
-    fireEvent.click(screen.getByRole('button', { name: /^Jogo/ }))
-    expect(screen.getByText(/Nenhum app vem marcado/)).toBeInTheDocument()
-    expect(screen.getByRole('checkbox', { name: 'Spotify' })).not.toBeChecked()
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Spotify' }))
-    fireEvent.click(botao('Revisar e aplicar'))
-    const caixa = screen.getByRole('dialog', { name: 'Aplicar o perfil Jogo?' })
-    expect(within(caixa).getByText('Desligar 1 app da inicialização')).toBeInTheDocument()
-    expect(chamadas('aplicar_perfil')).toHaveLength(0)
-    fireEvent.click(within(caixa).getByRole('button', { name: 'Aplicar perfil' }))
-    await waitFor(() =>
-      expect(chamadas('aplicar_perfil')).toEqual([
-        ['aplicar_perfil', { perfil: 'jogo', itens: [{ tipo: 'ajuste', ajuste: 'game_dvr' }, { tipo: 'inicializacao' }], apps: ['Spotify'] }],
-      ]),
-    )
-    const resultado = await screen.findByRole('status', { name: 'Resultado da ação' })
-    expect(resultado).toHaveTextContent('Apps ativos na inicialização: 3 para 1')
-    fireEvent.click(within(resultado).getByRole('button', { name: 'Desfazer o perfil' }))
-    await waitFor(() => expect(chamadas('desfazer_lote_otimizacao')).toEqual([['desfazer_lote_otimizacao', { loteId: 41 }]]))
-  })
-
-  it('perfil sem nenhum app marcado manda a lista vazia', async () => {
-    await abrir()
-    fireEvent.click(screen.getByRole('button', { name: /^Dia a dia/ }))
-    fireEvent.click(botao('Revisar e aplicar'))
-    expect(screen.getByText('Apps de inicialização: nenhum app marcado, nada a fazer')).toBeInTheDocument()
-    fireEvent.click(botao('Aplicar perfil'))
-    await waitFor(() => expect(chamadas('aplicar_perfil')[0]?.[1]).toMatchObject({ perfil: 'dia_a_dia', apps: [] }))
-  })
-
-  it('desmarcar todos os itens desliga "Revisar e aplicar"', async () => {
-    await abrir()
-    fireEvent.click(screen.getByRole('button', { name: /^Dia a dia/ }))
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Apps de inicialização' }))
-    expect(botao('Revisar e aplicar')).toBeDisabled()
-  })
-
-  it('perfil que falhou sem registro_id ainda oferece o Desfazer do lote e avisa que pode ter ficado alterado', async () => {
-    await abrir({ aplicar_perfil: RESULTADO_PERFIL_FALHOU })
-    fireEvent.click(screen.getByRole('button', { name: /^Jogo/ }))
-    fireEvent.click(botao('Revisar e aplicar'))
-    fireEvent.click(botao('Aplicar perfil'))
-    const resultado = await screen.findByRole('status', { name: 'Resultado da ação' })
-    expect(resultado).toHaveTextContent('concluído com falha')
-    expect(resultado).toHaveTextContent('Não consegui devolver o valor')
-    expect(resultado).toHaveTextContent('pode ter ficado alterado')
-    fireEvent.click(within(resultado).getByRole('button', { name: 'Desfazer o perfil' }))
-    await waitFor(() => expect(chamadas('desfazer_lote_otimizacao')).toEqual([['desfazer_lote_otimizacao', { loteId: 40 }]]))
-  })
-
-  it('perfil vazio no sistema explica o motivo e leva ao Dia a dia', async () => {
-    await abrir()
-    fireEvent.click(screen.getByRole('button', { name: /^Privacidade/ }))
-    expect(screen.getByRole('heading', { name: 'Privacidade não tem ajustes neste sistema' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Revisar e aplicar' })).not.toBeInTheDocument()
-    fireEvent.click(botao('Ver Dia a dia'))
-    expect(screen.getByRole('heading', { name: 'Perfil Dia a dia' })).toBeInTheDocument()
-  })
-})
-
 describe('Otimizações: apps de inicialização', () => {
   beforeEach(() => vi.clearAllMocks())
   afterEach(cleanup)
@@ -254,7 +190,7 @@ describe('Otimizações: histórico', () => {
   it('lista os lotes dos últimos 30 dias e desfaz o lote', async () => {
     await abrir({ get_historico_otimizacoes: HISTORICO })
     fireEvent.click(screen.getByRole('tab', { name: 'Histórico' }))
-    expect(await screen.findByText('Perfil Jogo')).toBeInTheDocument()
+    expect(await screen.findByText('Lote antigo (perfil jogo)')).toBeInTheDocument()
     expect(screen.getByText(/apps na inicialização: 3 para 2/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Desfazer o lote/ }))
     await waitFor(() => expect(chamadas('desfazer_lote_otimizacao')).toEqual([['desfazer_lote_otimizacao', { loteId: 9 }]]))

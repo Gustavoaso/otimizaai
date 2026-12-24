@@ -1,24 +1,17 @@
 import { Undo2, X } from 'lucide-react'
 import type { Resposta } from '../../hooks/useOtimizacoes'
-import { perfilTeveFalha, podeDesfazerPerfil, type ItemMudanca, type ResultadoItemPerfil, type ResultadoInicializacao } from '../../hooks/otimizacoes'
+import type { ItemMudanca, ResultadoInicializacao } from '../../hooks/otimizacoes'
 import { Chip } from './Chips'
 import styles from './Otimizacoes.module.css'
 
 interface Props {
   resposta: Resposta
-  /** id do ajuste -> título, para nomear os itens do perfil */
+  /** id do ajuste -> título, para nomear os itens desfeitos */
   titulos: Record<string, string>
   ocupado: boolean
   onDesfazerRegistro: (registroId: number) => void
   onDesfazerLote: (loteId: number) => void
   onDispensar: () => void
-}
-
-const TEXTO_ITEM_PERFIL: Record<ResultadoItemPerfil['estado'], string> = {
-  aplicado: 'Aplicado',
-  ja_aplicado: 'Já estava assim',
-  falhou: 'Falhou',
-  sem_apps: 'Nenhum app marcado',
 }
 
 function ContagemApps({ r }: { r: ResultadoInicializacao }) {
@@ -78,40 +71,6 @@ export function RespostaAcao({ resposta, titulos, ocupado, onDesfazerRegistro, o
             ? 'O valor anterior fica guardado por 30 dias.'
             : 'O sistema já estava neste valor. Nada foi alterado nem registrado.'}
         </p>
-      </section>
-    )
-  }
-
-  if (resposta.tipo === 'perfil') {
-    const r = resposta.resultado
-    const falhou = perfilTeveFalha(r)
-    return (
-      <section className={styles.resposta} role="status" aria-label="Resultado da ação">
-        <div className={styles.respostaTopo}>
-          <h2 className={styles.h2}>Perfil {resposta.titulo}: {falhou ? 'concluído com falha' : 'concluído'}</h2>
-          {podeDesfazerPerfil(r) && (
-            <button type="button" className={styles.botao} disabled={ocupado} onClick={() => onDesfazerLote(r.lote_id)}>
-              <Undo2 size={14} aria-hidden="true" />
-              Desfazer o perfil
-            </button>
-          )}
-          {dispensar}
-        </div>
-        <ul className={styles.itensPainel}>
-          {r.itens.map((i, n) => (
-            <li key={n}>
-              <Chip tom={i.estado === 'falhou' ? 'critico' : i.estado === 'aplicado' ? 'ok' : 'neutro'}>{TEXTO_ITEM_PERFIL[i.estado]}</Chip>
-              <span>{i.item.tipo === 'ajuste' ? (titulos[i.item.ajuste] ?? i.item.ajuste) : 'Apps de inicialização'}</span>
-              {i.motivo && <span className={styles.muted}>{i.motivo}</span>}
-            </li>
-          ))}
-        </ul>
-        {r.inicializacao && <ContagemApps r={r.inicializacao} />}
-        {falhou && (
-          <p className={styles.muted}>
-            Um item falhou. Ele pode ter ficado alterado: &quot;Desfazer o perfil&quot; devolve tudo que este perfil mexeu.
-          </p>
-        )}
       </section>
     )
   }

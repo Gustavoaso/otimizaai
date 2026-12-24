@@ -52,10 +52,6 @@ function lista(trocas: Partial<Record<ItemMinimo, Partial<ItemVisivelMinimo>>> =
       desfazivel: false,
       reinicio_pendente: false,
     },
-    perfis: [
-      { perfil: 'jogo', titulo: 'Jogo', itens: ['fax', 'retail_demo', 'impressao', 'bluetooth', 'mapas'] },
-      { perfil: 'trabalho', titulo: 'Trabalho', itens: ['fax', 'retail_demo', 'xbox', 'mapas'] },
-    ],
     ha_item_aplicado: false,
     reinicio_pendente: false,
     fase: { tipo: 'ocioso' },
@@ -170,20 +166,14 @@ describe('Otimizações: Modo mínimo (RN24d)', () => {
     expect(screen.getByRole('button', { name: 'Aplicar…' })).toBeDisabled()
   })
 
-  it('perfis só pré-marcam, com os itens que vêm do backend', async () => {
+  it('não há perfis: só o padrão vem marcado e o usuário marca item a item', async () => {
     await abrir()
-    fireEvent.click(await screen.findByRole('button', { name: 'Pré-marcar o perfil Trabalho' }))
-    expect(caixa('Xbox')).toBeChecked()
-    expect(caixa('Mapas')).toBeChecked()
-    expect(caixa('Impressão')).not.toBeChecked()
-    expect(caixa('Bluetooth')).not.toBeChecked()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Pré-marcar o perfil Jogo' }))
+    await screen.findByRole('checkbox', { name: 'Marcar Fax' })
+    expect(screen.queryByRole('group', { name: 'Perfis' })).not.toBeInTheDocument()
+    expect(caixa('Fax')).toBeChecked()
     expect(caixa('Xbox')).not.toBeChecked()
-    expect(caixa('Impressão')).toBeChecked()
-    expect(caixa('Bluetooth')).toBeChecked()
-    // Nenhuma chamada de ação: o perfil não aplica nada
-    expect(chamadas('planejar_modo_minimo')).toHaveLength(0)
+    fireEvent.click(caixa('Xbox'))
+    expect(caixa('Xbox')).toBeChecked()
   })
 
   it('confirmação lista o que será desligado e o que se perde, com Cancelar em foco; cancelar não confirma nem executa', async () => {
@@ -287,7 +277,6 @@ describe('Otimizações: Modo mínimo (RN24d)', () => {
     expect(await screen.findByText(/O Windows pediu permissão de administrador/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Aplicar…' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Desfazer…' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Pré-marcar o perfil Jogo' })).toBeDisabled()
     expect(caixa('Fax')).toBeDisabled()
   })
 

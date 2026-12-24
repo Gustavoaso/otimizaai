@@ -22,7 +22,6 @@ export type ItemMinimo =
 
 export type GrupoMinimo = 'seguro' | 'depende_do_uso'
 export type EstadoItemMinimo = 'ativo' | 'parcial' | 'desligado' | 'indisponivel'
-export type PerfilMinimo = 'jogo' | 'trabalho'
 export type FaseModoMinimo = { tipo: 'ocioso' } | { tipo: 'aguardando_permissao' }
 
 export interface ServicoVisivelMinimo {
@@ -56,19 +55,12 @@ export interface AjusteJuntarVisivel {
   reinicio_pendente: boolean
 }
 
-export interface PerfilVisivelMinimo {
-  perfil: PerfilMinimo
-  titulo: string
-  itens: ItemMinimo[]
-}
-
 export interface ListaModoMinimo {
   disponivel: boolean
   motivo: string | null
   itens: ItemVisivelMinimo[]
   /** `null` fora do Windows */
   juntar: AjusteJuntarVisivel | null
-  perfis: PerfilVisivelMinimo[]
   ha_item_aplicado: boolean
   reinicio_pendente: boolean
   fase: FaseModoMinimo
@@ -158,12 +150,6 @@ export function podeMarcar(i: ItemVisivelMinimo): boolean {
 /** Padrão da RN24d.1: o grupo Seguro marcado, o resto desmarcado */
 export function marcadosPorPadrao(lista: ListaModoMinimo): ItemMinimo[] {
   return lista.itens.filter(i => i.marcado_por_padrao && podeMarcar(i)).map(i => i.item)
-}
-
-/** Perfil só pré-marca (RN24d.2): troca a seleção pelos itens do perfil que podem ser marcados */
-export function marcadosDoPerfil(lista: ListaModoMinimo, perfil: PerfilMinimo): ItemMinimo[] {
-  const doPerfil = lista.perfis.find(p => p.perfil === perfil)?.itens ?? []
-  return lista.itens.filter(i => doPerfil.includes(i.item) && podeMarcar(i)).map(i => i.item)
 }
 
 /** Itens marcados na ordem da lista (a mesma ordem canônica do backend) */

@@ -36,7 +36,7 @@ fn com_contexto<T>(app: &AppHandle, f: impl FnOnce(&Contexto) -> T) -> T {
     f(&ctx)
 }
 
-/// Itens, `Start` atual de cada serviço, perfis e se há item já aplicado (só leitura)
+/// Itens, `Start` atual de cada serviço e se há item já aplicado (só leitura)
 #[tauri::command]
 pub async fn get_modo_minimo(app: AppHandle) -> Result<ListaModoMinimo, String> {
     em_segundo_plano(move || Ok(com_contexto(&app, servico::listar))).await

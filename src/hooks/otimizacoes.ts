@@ -26,18 +26,6 @@ export interface ItemAjuste {
   aplicado_em: number | null
 }
 
-export type PerfilId = 'jogo' | 'dia_a_dia' | 'privacidade'
-
-export type ItemPerfil = { tipo: 'ajuste'; ajuste: AjusteId } | { tipo: 'inicializacao' }
-
-export interface Perfil {
-  id: PerfilId
-  titulo: string
-  descricao: string
-  itens: ItemPerfil[]
-  vazio: boolean
-}
-
 export interface ResultadoAjuste {
   ajuste: AjusteId
   estado: 'aplicado' | 'ja_aplicado'
@@ -78,21 +66,6 @@ export interface ResultadoInicializacao {
   itens: ItemMudanca[]
   antes: number
   depois: number | null
-}
-
-export type EstadoItemPerfil = 'aplicado' | 'ja_aplicado' | 'falhou' | 'sem_apps'
-
-export interface ResultadoItemPerfil {
-  item: ItemPerfil
-  estado: EstadoItemPerfil
-  motivo: string | null
-  registro_id: number | null
-}
-
-export interface ResultadoPerfil {
-  lote_id: number
-  itens: ResultadoItemPerfil[]
-  inicializacao: ResultadoInicializacao | null
 }
 
 export interface FalhaDesfazer {
@@ -268,19 +241,6 @@ export function mudancasPendentes(apps: AppInicio[], marcas: ReadonlyMap<string,
 /** Contagem prevista de apps ativos se as mudanças pendentes forem aplicadas */
 export function ativosPrevistos(ativos: number, mudancas: Mudanca[]): number {
   return Math.max(0, ativos + mudancas.reduce((soma, m) => soma + (m.ligar ? 1 : -1), 0))
-}
-
-/**
- * Há algo para o "Desfazer o perfil"? Item que falhou ao devolver não tem registro_id, mas o
- * registro fica Pendente no lote (D-045): o Desfazer do lote precisa continuar à vista.
- */
-export function podeDesfazerPerfil(r: ResultadoPerfil): boolean {
-  const mexeu = (e: string) => e === 'aplicado' || e === 'falhou'
-  return r.itens.some(i => mexeu(i.estado)) || (r.inicializacao?.itens.some(i => mexeu(i.estado)) ?? false)
-}
-
-export function perfilTeveFalha(r: ResultadoPerfil): boolean {
-  return r.itens.some(i => i.estado === 'falhou') || (r.inicializacao?.itens.some(i => i.estado === 'falhou') ?? false)
 }
 
 export type EstadoPrograma = 'fechado' | 'parcial' | 'acesso_negado' | 'ja_encerrado' | 'protegido' | 'falhou'

@@ -4,7 +4,7 @@
 //! id do plano (D-035). Não para o serviço: o efeito vale após reiniciar.
 
 use super::elevacao::{ElevadorMinimo, Juntar, PedidoMinimo, Valor};
-use super::itens::{self, EstadoItem, Grupo, ID_JUNTAR, ItemMinimo, LeituraServico, Perfil, SPLIT_JUNTAR, SPLIT_NOME, ServicoAnterior, SplitAnterior, caminho_servico};
+use super::itens::{self, EstadoItem, Grupo, ID_JUNTAR, ItemMinimo, LeituraServico, SPLIT_JUNTAR, SPLIT_NOME, ServicoAnterior, SplitAnterior, caminho_servico};
 use crate::historico::db::Db;
 use crate::otimizacoes::avancado::elevacao::ResultadoElevacao;
 use crate::otimizacoes::avancado::itens::{Acao, RegistroMaquina, so_windows};
@@ -149,20 +149,12 @@ pub struct AjusteVisivel {
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub struct PerfilVisivel {
-    pub perfil: Perfil,
-    pub titulo: &'static str,
-    pub itens: Vec<ItemMinimo>,
-}
-
-#[derive(Debug, Clone, Serialize)]
 pub struct ListaModoMinimo {
     pub disponivel: bool,
     pub motivo: Option<&'static str>,
     pub itens: Vec<ItemVisivel>,
     /// `None` fora do Windows
     pub juntar: Option<AjusteVisivel>,
-    pub perfis: Vec<PerfilVisivel>,
     /// Algum item (ou o juntar) já aplicado que o Desfazer pode restaurar
     pub ha_item_aplicado: bool,
     pub reinicio_pendente: bool,
@@ -171,10 +163,9 @@ pub struct ListaModoMinimo {
 
 pub fn listar(ctx: &Contexto) -> ListaModoMinimo {
     let fase = *travar_mapa(ctx.fase);
-    let perfis = Perfil::TODOS.iter().map(|p| PerfilVisivel { perfil: *p, titulo: p.titulo(), itens: p.itens() }).collect();
     // Fora do Windows: "indisponível" sem erro e sem tocar em nada
     if let Err(motivo) = so_windows(ctx.so) {
-        return ListaModoMinimo { disponivel: false, motivo: Some(motivo), itens: vec![], juntar: None, perfis, ha_item_aplicado: false, reinicio_pendente: false, fase };
+        return ListaModoMinimo { disponivel: false, motivo: Some(motivo), itens: vec![], juntar: None, ha_item_aplicado: false, reinicio_pendente: false, fase };
     }
     let mut juntos = vec![];
     let itens: Vec<ItemVisivel> = itens::DEFINICOES
@@ -200,7 +191,7 @@ pub fn listar(ctx: &Contexto) -> ListaModoMinimo {
     };
     let ha_item_aplicado = itens.iter().any(|i| i.desfazivel) || juntar.desfazivel;
     let reinicio = itens.iter().any(|i| i.reinicio_pendente) || juntar.reinicio_pendente;
-    ListaModoMinimo { disponivel: true, motivo: None, itens, juntar: Some(juntar), perfis, ha_item_aplicado, reinicio_pendente: reinicio, fase }
+    ListaModoMinimo { disponivel: true, motivo: None, itens, juntar: Some(juntar), ha_item_aplicado, reinicio_pendente: reinicio, fase }
 }
 
 fn item_visivel(ctx: &Contexto, def: &'static itens::Definicao, lido: Result<Vec<LeituraServico>, String>) -> ItemVisivel {
@@ -780,7 +771,6 @@ mod tests {
         // Serviço que não existe nesta edição
         let retail = l.itens.iter().find(|i| i.item == RetailDemo).unwrap();
         assert_eq!((retail.estado, retail.servicos[0].start), (EstadoItem::Indisponivel, None));
-        assert_eq!(l.perfis.len(), 2);
     }
 
     #[test]
@@ -809,7 +799,6 @@ mod tests {
         c.so = So::MacOs;
         let l = listar(&c.ctx());
         assert!(!l.disponivel && l.motivo.is_some() && l.itens.is_empty());
-        assert_eq!(l.perfis.len(), 2);
         assert!(planejar_aplicar(&c.ctx(), &[Fax], false).is_err());
         assert!(planejar_aplicar(&c.ctx(), &[], true).is_err());
         assert!(planejar_desfazer(&c.ctx()).is_err());
