@@ -40,6 +40,14 @@ jobs:
           dotnet-version: 8.0.x
       - name: Compilar sensores-helper
         run: dotnet publish sensores-helper/sensores-helper.csproj -c Release -o src-tauri/recursos/sensores-helper
+      - name: Conferir o sensores-helper e tirar símbolos de depuração
+        shell: pwsh
+        run: |
+          if (-not (Test-Path src-tauri/recursos/sensores-helper/sensores-helper.exe)) {
+            Write-Error "sensores-helper.exe não foi gerado pelo dotnet publish"
+            exit 1
+          }
+          Remove-Item src-tauri/recursos/sensores-helper/*.pdb -ErrorAction SilentlyContinue
 
       # A versão do app (3 arquivos) precisa bater com a tag, senão o latest.json aponta para a versão errada
       - name: Conferir versão com a tag
