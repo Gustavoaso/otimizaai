@@ -29,7 +29,7 @@ const GRUPOS = [
 const INICIO_DIA = new Date(2026, 0, 1, 0, 0, 0).getTime() / 1000
 // Uma hora por média, a partir de 00:00 local; `incompleta` marca índices
 const horasDe = (medias: number[], incompletas: number[] = []) =>
-  medias.map((media, i) => ({ hora: INICIO_DIA + i * 3600, media, maximo: media + 5, amostras: 3600, incompleta: incompletas.includes(i) }))
+  medias.map((media, i) => ({ hora: INICIO_DIA + i * 3600, media, minimo: media - 5, maximo: media + 5, amostras: 3600, incompleta: incompletas.includes(i) }))
 
 interface Cenario {
   historico?: Record<string, ReturnType<typeof serie>>

@@ -186,7 +186,7 @@ function CorpoPainel({ abaAtiva, janela, cabecalho, painel }: PropsPainel & { pa
         <div>
           Pico<b>{estatisticas ? unidadeEstat(estatisticas.pico) : '—'}</b>
         </div>
-        <div title={em24h ? 'O histórico de 24 h guarda só a média e o máximo de cada hora' : undefined}>
+        <div title={em24h ? 'Menor valor entre as horas das últimas 24 h' : undefined}>
           Mínimo<b>{estatisticas ? (estatisticas.minimo !== null ? unidadeEstat(estatisticas.minimo) : 'n/d') : '—'}</b>
         </div>
         <div title={em24h ? 'Hora cheia em que ocorreu o pico' : undefined}>

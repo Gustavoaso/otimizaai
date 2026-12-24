@@ -125,14 +125,15 @@ export function estatisticasDe(pontos: PontoHistorico[]): Estatisticas | null {
   return { media: soma / validos.length, pico: maior.valor, minimo: menor.valor, picoEm: maior.timestamp }
 }
 
-/** 24 h: o banco resume por hora (média, máximo, amostras); não guarda o menor valor, então o mínimo fica sem leitura */
+/** 24 h: o banco resume por hora (média, mínimo, máximo, amostras, D-091); o mínimo é o menor das horas com amostra */
 export function estatisticasDasHoras(horas: HoraHistorico[]): Estatisticas | null {
   const com = horas.filter((h) => h.amostras > 0)
   if (com.length === 0) return null
   const amostras = com.reduce((s, h) => s + h.amostras, 0)
   const media = com.reduce((s, h) => s + h.media * h.amostras, 0) / amostras
   const maior = com.reduce((m, h) => (h.maximo > m.maximo ? h : m), com[0] as HoraHistorico)
-  return { media, pico: maior.maximo, minimo: null, picoEm: maior.hora }
+  const minimo = Math.min(...com.map((h) => h.minimo))
+  return { media, pico: maior.maximo, minimo, picoEm: maior.hora }
 }
 
 export function horaDoPico(unix: number, janela24h: boolean): string {

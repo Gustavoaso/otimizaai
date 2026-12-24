@@ -97,13 +97,13 @@ describe('estatísticas', () => {
     expect(estatisticasDe([])).toBeNull()
     expect(estatisticasDe([p(1, Number.NaN)])).toBeNull()
   })
-  it('24 h: média ponderada pelas amostras, maior máximo, sem mínimo', () => {
+  it('24 h: média ponderada pelas amostras, maior máximo, menor mínimo (só horas com amostra)', () => {
     const horas = [
-      { hora: 0, media: 20, maximo: 40, amostras: 3600, incompleta: false },
-      { hora: 3600, media: 60, maximo: 90, amostras: 1200, incompleta: true },
-      { hora: 7200, media: 99, maximo: 99, amostras: 0, incompleta: true },
+      { hora: 0, media: 20, minimo: 8, maximo: 40, amostras: 3600, incompleta: false },
+      { hora: 3600, media: 60, minimo: 12, maximo: 90, amostras: 1200, incompleta: true },
+      { hora: 7200, media: 99, minimo: 1, maximo: 99, amostras: 0, incompleta: true },
     ]
-    expect(estatisticasDasHoras(horas)).toEqual({ media: 30, pico: 90, minimo: null, picoEm: 3600 })
+    expect(estatisticasDasHoras(horas)).toEqual({ media: 30, pico: 90, minimo: 8, picoEm: 3600 })
     expect(estatisticasDasHoras([])).toBeNull()
   })
   it('hora do pico: hh:mm nas janelas curtas e hora cheia em 24 h', () => {

@@ -4,6 +4,7 @@ import { invoke } from '@tauri-apps/api/core'
 export interface HoraHistorico {
   hora: number // Unix timestamp (segundos) do início da hora
   media: number
+  minimo: number
   maximo: number
   amostras: number
   incompleta: boolean
