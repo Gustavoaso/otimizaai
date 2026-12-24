@@ -41,3 +41,9 @@ target/
 
 # PresentMon baixado por scripts/baixar-presentmon.sh (D-050): nao vai para o git
 src-tauri/recursos/presentmon/*.exe
+
+# sensores-helper compilado (dotnet publish, D-090): saída do build, não vai para o git
+src-tauri/recursos/sensores-helper/*
+!src-tauri/recursos/sensores-helper/LEIA-ME.txt
+sensores-helper/bin/
+sensores-helper/obj/
