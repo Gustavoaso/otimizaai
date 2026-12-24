@@ -1,147 +1,224 @@
-.sidebar {
+/* Medidas do mockup R2 (docs/mockups/redesign2-r2-2026-12-20.html): .sb, .brand, .grp, .ni, .cnt, .sbf */
+.sb {
   width: var(--sidebar-width);
   min-width: var(--sidebar-width);
   height: 100%;
-  background: var(--side-bg);
-  border-right: 1px solid var(--side-border);
+  flex-shrink: 0;
+  background: var(--c-side);
+  border-right: 1px solid var(--c-line);
+  padding: var(--sp-4) var(--sp-3) var(--sp-3);
   display: flex;
   flex-direction: column;
+  gap: 1px;
   overflow: hidden;
-}
-
-.logo {
-  padding: 20px 16px 16px;
-  /* A sidebar é escura nos dois temas: o texto herdaria a cor do tema claro (escura) */
-  color: var(--side-text);
   font-family: var(--font-body);
-  font-weight: 500;
-  font-size: 17px;
-  letter-spacing: -0.01em;
-  border-bottom: 1px solid var(--side-border);
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--c-text);
 }
 
-.logoAcento {
-  color: var(--accent);
-}
-
-.nav {
-  flex: 1;
-  padding: 12px 8px;
+.brand {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 var(--sp-2) var(--sp-3);
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+
+.mk {
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--c-text);
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.mk::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c-text);
+}
+
+/* Sem barra de rolagem no tamanho do mockup; em janela baixa a lista rola */
+.nav {
+  min-height: 0;
   overflow-y: auto;
+  scrollbar-width: thin;
+  /* O traço do item ativo fica no padding da sidebar: a faixa rolável precisa cobri-lo */
+  margin: 0 calc(-1 * var(--sp-3));
+  padding: 0 var(--sp-3);
 }
 
-.secaoLabel {
-  font-family: var(--font-body);
-  font-size: 10px;
+.grp {
+  padding: 12px var(--sp-2) 4px;
+  font-size: 12px;
+  color: var(--c-text3);
   font-weight: 500;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--side-text-secondary);
-  padding: 12px 8px 4px;
-  display: block;
 }
 
-.navItem {
+.ni {
   display: flex;
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 8px 10px;
-  border: none;
-  border-left: 2px solid transparent;
-  border-radius: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-sm);
   background: transparent;
-  color: var(--side-text-secondary);
-  font-family: var(--font-body);
-  font-size: 13px;
-  cursor: pointer;
-  text-align: left;
-  transition: background 0.15s, color 0.15s;
-}
-
-.navItem:hover {
-  background: var(--side-hover);
-  color: var(--side-text);
-}
-
-.navItemActive {
-  background: rgba(198, 244, 50, 0.06);
-  border-left-color: var(--accent);
-  color: var(--side-text);
-}
-
-.navIcon {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-}
-
-.navLabel {
-  flex: 1;
-}
-
-/* Footer strip */
-.footer {
-  height: var(--footer-height);
-  border-top: 1px solid var(--side-border);
-  display: grid;
-  /* 2 x 2: "Indisponível" não cabe em quatro colunas */
-  grid-template-columns: repeat(2, 1fr);
-  align-content: center;
-  padding: 0 8px;
-  gap: 2px 4px;
-  line-height: 1.1;
-  flex-shrink: 0;
-}
-
-.footerMetrica {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.footerLabel {
-  font-family: var(--font-body);
-  font-size: 9px;
+  color: var(--c-text2);
+  font: inherit;
   font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--side-text-secondary);
+  text-align: left;
+  cursor: pointer;
+  position: relative;
 }
 
-.footerValor {
+.ni svg {
+  flex-shrink: 0;
+}
+
+.ni:hover {
+  color: var(--c-text);
+}
+
+.ni:focus-visible {
+  outline: 2px solid var(--c-text);
+  outline-offset: -2px;
+}
+
+.on {
+  background: var(--c-surface2);
+  color: var(--c-text);
+  box-shadow: inset 0 0 0 1px var(--c-line);
+}
+
+.on::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 7px;
+  bottom: 7px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--c-text);
+}
+
+.nl {
+  white-space: nowrap;
+}
+
+.cnt {
+  margin-left: auto;
+  font-style: normal;
   font-family: var(--font-mono);
   font-size: 11px;
-  color: var(--side-text);
+  background: var(--c-surface2);
+  color: var(--c-text2);
+  border-radius: var(--chip-r);
+  padding: 0 6px;
+  box-shadow: inset 0 0 0 1px var(--c-line);
+}
+
+.sbf {
+  margin-top: auto;
+  padding: var(--sp-3) var(--sp-2) 0;
+  border-top: 1px solid var(--c-line);
+  font-size: 12px;
+  color: var(--c-text2);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sbfLinha {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+
+.mono {
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
 }
 
 /* Benchmark de FPS fora do Windows: visível, mas desativado, com o motivo escrito */
-.navItemDesativado {
+.desativado {
   opacity: 0.55;
   cursor: not-allowed;
-  border-style: dashed;
-  border-color: var(--side-border);
 }
 
-.navItemDesativado:hover {
-  background: transparent;
-  color: var(--side-text-secondary);
+.desativado:hover {
+  color: var(--c-text2);
 }
 
-.navNota {
+.nota {
+  margin-left: auto;
   font-size: 10px;
   white-space: nowrap;
-  color: var(--side-text-secondary);
 }
 
-/* Versão nova (RN29.7): fica logo acima do rodapé, com borda tracejada para não parecer item de navegação */
+/* Versão nova (RN29.7): logo acima do rodapé, com borda tracejada para não parecer item de navegação */
 .avisoVersao {
-  width: auto;
-  margin: 0 8px 8px;
-  border: 1px dashed var(--side-border);
-  color: var(--side-text);
+  width: 100%;
+  margin-top: var(--sp-2);
+  box-shadow: none;
+  border: 1px dashed var(--c-line);
+  color: var(--c-text);
+}
+
+/* Janela estreita (mockup, container < 900 px): só ícones */
+@media (max-width: 900px) {
+  .sb {
+    width: var(--sidebar-collapsed);
+    min-width: var(--sidebar-collapsed);
+    padding: var(--sp-3) var(--sp-2);
+  }
+
+  .nav {
+    margin: 0 calc(-1 * var(--sp-2));
+    padding: 0 var(--sp-2);
+  }
+
+  .brand {
+    padding: 0 0 10px;
+    justify-content: center;
+  }
+
+  .bn,
+  .nl,
+  .cnt,
+  .nota,
+  .sbf {
+    display: none;
+  }
+
+  .grp {
+    height: 1px;
+    background: var(--c-line);
+    padding: 0;
+    margin: 7px 4px;
+  }
+
+  .grp span {
+    display: none;
+  }
+
+  .ni {
+    justify-content: center;
+    padding: 0;
+    height: 32px;
+  }
+
+  .on::before {
+    left: -8px;
+  }
 }

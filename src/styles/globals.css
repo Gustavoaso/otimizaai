@@ -47,6 +47,7 @@
   --p-gr-400: #8D929B;
   --p-gr-200: #D9DCE1;
   --p-gr-off: #2F3238;
+  --p-dot-d: #2A2D32;
   --p-amber-400: #FFB224;
   --p-amber-950: #3A2A08;
   --p-red-400: #FF6459;
@@ -61,6 +62,7 @@
   --p-pa-500: #565C67;
   --p-pa-ink: #1B1E23;
   --p-pa-off: #DCDFE4;
+  --p-dot-l: #C9CCD2;
   --p-amber-700: #8F5400;
   --p-amber-100: #F8E7C6;
   --p-red-700: #B3261E;
@@ -75,6 +77,7 @@
   --c-surface2: var(--p-gr-850);
   --c-line: var(--p-gr-750);
   --c-off: var(--p-gr-off);
+  --c-dot: var(--p-dot-d);
   --c-ctl: var(--p-gr-600);
   --c-text: var(--p-gr-50);
   --c-text2: var(--p-gr-300);
@@ -97,6 +100,7 @@
   --c-surface2: var(--p-pa-75);
   --c-line: var(--p-pa-300);
   --c-off: var(--p-pa-off);
+  --c-dot: var(--p-dot-l);
   --c-ctl: var(--p-pa-400);
   --c-text: var(--p-pa-900);
   --c-text2: var(--p-pa-600);

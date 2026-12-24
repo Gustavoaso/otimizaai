@@ -1,0 +1,40 @@
+.segs {
+  display: grid;
+  gap: 2px;
+  height: 10px;
+}
+
+.segs i {
+  border-radius: 2px;
+  background: var(--c-off);
+}
+
+.segs i.on {
+  background: var(--c-lv0);
+}
+
+.segs i.w {
+  background: var(--c-warn);
+}
+
+.segs i.c {
+  background: var(--c-crit);
+}
+
+/* Barra do Health Score */
+.grande {
+  height: 18px;
+  gap: 3px;
+}
+
+/* Barra de cada linha da lista de componentes */
+.linha {
+  height: 5px;
+  gap: 1.5px;
+}
+
+@media (max-width: 900px) {
+  .grande {
+    height: 12px;
+  }
+}

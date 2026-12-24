@@ -9,7 +9,7 @@ export type SerieHistorica =
   | { estado: 'indisponivel' }
   | { estado: 'pronto'; pontos: PontoHistorico[]; lidoEm: number }
 
-export function useSerieHistorica(tipo: string, janelaSegundos: number): SerieHistorica {
+export function useSerieHistorica(tipo: string, janelaSegundos: number, releituraMs = RELEITURA_MS): SerieHistorica {
   const [leitura, setLeitura] = useState<{ tipo: string; serie: SerieHistorica } | null>(null)
 
   useEffect(() => {
@@ -26,12 +26,12 @@ export function useSerieHistorica(tipo: string, janelaSegundos: number): SerieHi
     }
 
     ler()
-    const timer = setInterval(ler, RELEITURA_MS)
+    const timer = setInterval(ler, releituraMs)
     return () => {
       ativo = false
       clearInterval(timer)
     }
-  }, [tipo, janelaSegundos])
+  }, [tipo, janelaSegundos, releituraMs])
 
   // Leitura de outro tipo não vale para este
   return leitura?.tipo === tipo ? leitura.serie : { estado: 'carregando' }

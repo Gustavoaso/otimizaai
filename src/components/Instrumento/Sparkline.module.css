@@ -1,0 +1,65 @@
+.sp {
+  position: relative;
+  height: 26px;
+  margin-right: 5px;
+}
+
+.sp svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.sl {
+  fill: none;
+  stroke: var(--c-lv0);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.sa {
+  fill: var(--c-lv0);
+  opacity: 0.12;
+}
+
+.ed {
+  position: absolute;
+  right: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  transform: translate(50%, -50%);
+  background: var(--c-lv0);
+}
+
+.w .sl {
+  stroke: var(--c-warn);
+}
+
+.w .sa {
+  fill: var(--c-warn);
+}
+
+.w .ed {
+  background: var(--c-warn);
+}
+
+/* Crítico: mesma forma do atenção, na cor crítica */
+.c .sl {
+  stroke: var(--c-crit);
+}
+
+.c .sa {
+  fill: var(--c-crit);
+}
+
+.c .ed {
+  background: var(--c-crit);
+}
+
+@media (max-width: 900px) {
+  .sp {
+    display: none;
+  }
+}

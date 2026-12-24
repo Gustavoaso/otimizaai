@@ -1,0 +1,29 @@
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: var(--chip-r);
+  background: var(--c-surface2);
+  color: var(--c-text2);
+  box-shadow: inset 0 0 0 1px var(--c-line);
+  white-space: nowrap;
+}
+
+.tag svg {
+  flex-shrink: 0;
+}
+
+.warn {
+  background: var(--c-warnbg);
+  color: var(--c-warn);
+  box-shadow: none;
+}
+
+.crit {
+  background: var(--c-critbg);
+  color: var(--c-crit);
+  box-shadow: none;
+}

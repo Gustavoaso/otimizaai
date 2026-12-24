@@ -32,9 +32,9 @@ describe('App', () => {
   it('renderiza sem erros', async () => {
     render(<App />)
     await act(() => vi.advanceTimersByTimeAsync(0))
-    // Verifica que o app renderizou mostrando o logotipo (texto distribuído entre nós)
-    const logo = screen.getByText((_content, element) => element?.textContent === 'OtimizaAí')
-    expect(logo).toBeInTheDocument()
+    // Verifica que o app renderizou mostrando o logotipo e a Visão Geral
+    expect(screen.getByText('OtimizaAí')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Visão Geral' })).toBeInTheDocument()
   })
 
   it.each([
@@ -93,9 +93,26 @@ describe('App', () => {
     expect(screen.getByRole('checkbox', { name: 'Marcar Google Chrome' })).not.toBeChecked()
   })
 
+  it('a Visão Geral diz há quantos segundos foi a última leitura, e não inventa horário sem leitura', async () => {
+    invokeMock.mockImplementation(async () => Promise.reject('sem IPC'))
+    render(<App />)
+    await act(() => vi.advanceTimersByTimeAsync(3000))
+    expect(screen.getByText('Sem leitura', { selector: 'span' })).toBeInTheDocument()
+    cleanup()
+
+    invokeMock.mockImplementation(responderComando())
+    render(<App />)
+    await act(() => vi.advanceTimersByTimeAsync(1000))
+    expect(screen.getByText('Atualizado há 0 s')).toBeInTheDocument()
+    invokeMock.mockImplementation(async () => Promise.reject('sem IPC'))
+    await act(() => vi.advanceTimersByTimeAsync(3000))
+    expect(screen.getByText('Atualizado há 3 s')).toBeInTheDocument()
+  })
+
   it('não mostra horário de atualização sem nenhuma leitura', async () => {
     invokeMock.mockImplementation(async () => Promise.reject('sem IPC'))
     render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'CPU' }))
     await act(() => vi.advanceTimersByTimeAsync(3000))
     expect(screen.getByLabelText('Última atualização')).toHaveTextContent('Sem leitura')
   })
@@ -103,6 +120,7 @@ describe('App', () => {
   it('o horário é o da última leitura que respondeu, e para se a coleta parar', async () => {
     vi.setSystemTime(new Date(2026, 0, 1, 12, 0, 0))
     render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'CPU' }))
     await act(() => vi.advanceTimersByTimeAsync(1000))
     expect(screen.getByLabelText('Última atualização')).toHaveTextContent('12:00:01')
 

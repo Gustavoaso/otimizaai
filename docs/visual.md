@@ -1,6 +1,6 @@
 # Identidade visual — OtimizaAí
 
-Direção "Instrumento" (D-074): monocromática, de precisão; a cor só aparece quando algo pede atenção. Referência: [mockup R2](mockups/redesign2-r2-2026-12-20.html) (tokens em 3 camadas no topo do arquivo). Este arquivo vence a skill onde diferir. Tokens em `src/tokens/theme.ts` (etapa 1 feita: tokens e fontes; telas a migrar, ver roadmap).
+Direção "Instrumento" (D-074): monocromática, de precisão; a cor só aparece quando algo pede atenção. Referência: [mockup R2](mockups/redesign2-r2-2026-12-20.html) (tokens em 3 camadas no topo do arquivo). Este arquivo vence a skill onde diferir. Tokens em `src/tokens/theme.ts` (etapas 1 e 2 feitas: tokens, fontes, Sidebar e Visão Geral; demais telas a migrar, ver roadmap).
 
 - **Público:** usuário técnico avançado que quer dados reais, não enfeite.
 - **Personalidade:** Precision + Professional; denso mas respirando.
@@ -42,6 +42,12 @@ Raios 6 / 10 / 14 px (chip e item de menu / controle / card) · espaçamento 4, 
 - **Gráfico de área:** linha contínua em `lv0`, gradiente 32% → 0%, grade de pontos ao fundo, linha pontilhada do período anterior; janela de 60 s no card e 5 min no detalhe.
 - **Estado sem leitura (Indisponível/Sem leitura):** nunca só um traço; ícone tracejado, texto curto do motivo e ação ("Ativar leitura de sensores") quando houver.
 - **Chip de estado:** ícone com forma própria (check, triângulo, menos) mais texto; em janela estreita, só o ícone (RN13).
+
+## Sidebar e Visão Geral (etapa 2, D-087)
+
+- **Sidebar:** grupos Monitoramento, Ferramentas, Jogos e Sistema; ícones Lucide 17 px (traço 1,9); item ativo com fundo elevado e traço de 2 px na borda; contadores em Plex Mono ao lado de Diagnóstico (achados Crítico/Atenção) e Otimizações (ajustes não aplicados); rodapé "Histórico 24 h" com `hh:mm gravados`. Abaixo de 900 px: 58 px, só ícones, grupos viram linha.
+- **Visão Geral:** cabeçalho próprio (título, "Atualizado há N s", "Coleta a cada 1 s", seletor 1 min / 5 min / 1 h / 24 h que comanda o gráfico), Health Score com régua de 50 segmentos e nota por componente, gráfico com abas CPU/RAM/Disco/Rede e lista "Componentes" (6 linhas). Componentes em `src/components/Instrumento/` (Segmentos, ChipEstado, Sparkline) e `src/screens/Dashboard/`.
+- Sem leitura: linha com ícone tracejado, motivo e "Sem leitura". O botão "Ativar leitura de sensores" do mockup está fora (sem ação no app).
 
 ## Outros
 
