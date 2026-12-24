@@ -71,19 +71,23 @@ describe('telas de detalhe', () => {
 
   it('CPU: mostra o que a coleta entrega e marca o resto como indisponível', async () => {
     await abrir(<DetalheCpu />)
-    expect(dado('Uso total')).toBe('Uso total55%Normal')
-    expect(dado('Temperatura')).toBe('Temperatura62 °CNormal')
-    expect(dado('Frequência')).toBe('Frequência3200 MHz')
-    expect(dado('Tensão')).toBe('TensãoIndisponível')
+    expect(dado('Uso')).toBe('Uso55%')
+    expect(dado('Temperatura')).toBe('Temperatura62 °C')
+    expect(dado('Frequência')).toBe('Frequência3,20 GHz')
+    expect(dado('Núcleos / threads')).toBe('Núcleos / threads1 / 2')
+    expect(dado('Base / máx.')).toBe('Base / máx.Indisponível')
     expect(screen.getByText('92%')).toBeInTheDocument()
+    expect(screen.getByText('2 de 2 threads ativas')).toBeInTheDocument()
+    expect(screen.getByText(/ainda não coleta o uso de CPU por processo/)).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('CPU: diz em texto o estado de cada núcleo, não só pela cor (RN13)', async () => {
     const cpu = { ...(RESPOSTAS['get_metricas_cpu'] as object), uso_por_nucleo: [40, 75, 90] }
     await abrir(<DetalheCpu />, { get_metricas_cpu: cpu })
-    const nucleos = screen.getAllByRole('listitem').map((item) => item.textContent)
-    expect(nucleos).toEqual(['Núcleo 040%Normal', 'Núcleo 175%Atenção', 'Núcleo 290%Crítico'])
+    // A barra segmentada diz o estado no rótulo de leitor de tela; o texto visível é o percentual
+    const threads = screen.getAllByRole('img', { name: /^T\d/ }).map((barra) => barra.getAttribute('aria-label'))
+    expect(threads).toEqual(['T0: 40%, Normal', 'T1: 75%, Atenção', 'T2: 90%, Crítico'])
   })
 
   it('CPU: sem sensor de temperatura e sem frequência, não inventa valor', async () => {
@@ -122,7 +126,7 @@ describe('telas de detalhe', () => {
       uso_fonte: 'wmi',
     }
     await abrir(<DetalheCpu />, { get_metricas_cpu: cpu })
-    expect(dado('Uso total')).toBe('Uso totalIndisponível')
+    expect(dado('Uso')).toBe('UsoIndisponível')
     expect(screen.getAllByText(/nem pela leitura alternativa/).length).toBeGreaterThan(0)
     expect(screen.getByText(/Detalhe técnico: consulta Processor: HRESULT Call failed with: 0x80041010/)).toBeInTheDocument()
   })
@@ -130,8 +134,26 @@ describe('telas de detalhe', () => {
   it('CPU: com a leitura alternativa (WMI) avisa a origem do uso', async () => {
     const cpu = { ...(RESPOSTAS['get_metricas_cpu'] as object), uso_fonte: 'wmi' }
     await abrir(<DetalheCpu />, { get_metricas_cpu: cpu })
-    expect(dado('Uso total')).toBe('Uso total55%Normal')
+    expect(dado('Uso')).toBe('Uso55%')
     expect(screen.getByText(/leitura alternativa do Windows \(WMI\)/)).toBeInTheDocument()
+  })
+
+  it('CPU: uso em estado de atenção diz o estado em texto e o cabeçalho tem janela e voltar', async () => {
+    const cpu = { ...(RESPOSTAS['get_metricas_cpu'] as object), uso_total: 95 }
+    const navegar = vi.fn()
+    invokeMock.mockImplementation(responderComando({ get_metricas_cpu: cpu }))
+    render(
+      <ProvedorMetricas>
+        <DetalheCpu onNavegar={navegar} />
+      </ProvedorMetricas>,
+    )
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(dado('Uso')).toBe('Uso95%Crítico')
+    expect(screen.getByText('Coleta a cada 1 s')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '1 h' }))
+    expect(screen.getByRole('button', { name: '1 h' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar para a Visão Geral' }))
+    expect(navegar).toHaveBeenCalledWith('visao-geral')
   })
 
   it('CPU: a partir de 85 °C mostra o alerta da RN03', async () => {

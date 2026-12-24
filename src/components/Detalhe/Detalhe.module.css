@@ -7,6 +7,23 @@
   gap: var(--card-gap);
 }
 
+/* Padrão Instrumento (mockup R2, .main): sem rolagem, a tela se reparte em cartões */
+.instrumento {
+  overflow: hidden;
+  padding: 18px 24px;
+  gap: var(--sp-3);
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--c-text);
+}
+
+@media (max-width: 900px) {
+  .instrumento {
+    padding: 12px 16px;
+    gap: 10px;
+  }
+}
+
 /* Os cartões não encolhem: a tela rola */
 .tela > * {
   flex-shrink: 0;

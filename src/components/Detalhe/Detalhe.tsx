@@ -15,12 +15,15 @@ interface TelaDetalheProps {
   carregado: boolean
   erro: boolean
   children: () => ReactNode
+  // Telas no padrão "Instrumento" (mockup R2): cabeçalho próprio, sem rolagem e com as medidas do mockup
+  cabecalho?: ReactNode
 }
 
 // Estados comuns das telas de detalhe: carregando, coleta indisponível e conteúdo
-export function TelaDetalhe({ carregado, erro, children }: TelaDetalheProps) {
+export function TelaDetalhe({ carregado, erro, children, cabecalho }: TelaDetalheProps) {
   return (
-    <div className={styles.tela}>
+    <div className={`${styles.tela} ${cabecalho ? styles.instrumento : ''}`}>
+      {cabecalho}
       {erro && (
         <p className={styles.alerta} role="alert">
           {carregado

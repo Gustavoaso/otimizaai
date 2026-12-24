@@ -2,7 +2,7 @@ import styles from './Segmentos.module.css'
 
 // Barra segmentada da direção "Instrumento" (docs/visual.md): neutra até 70%, atenção de 70% a 90%,
 // crítico acima. O estado por extenso fica no chip de quem usa a barra (RN13).
-export type TamanhoSegmentos = 'grande' | 'linha'
+export type TamanhoSegmentos = 'grande' | 'linha' | 'thread'
 
 export function segmentosPreenchidos(pct: number, total: number): number {
   if (!Number.isFinite(pct)) return 0

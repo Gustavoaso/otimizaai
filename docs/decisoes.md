@@ -536,3 +536,9 @@
 **Decisão:** (N2) notas por componente viram rampa linear 0–100 (uso 60/75/90 %, temperatura da CPU 60/70/85 °C, disco 65/80/95 %); exatamente 90 % de uso agora dá 0 (antes 50). (N2) vazão de disco = soma do `disk_usage()` dos processos pelo tempo real entre coletas, só no maior volume; sem leitura mostra a capacidade (RN14a). (N1) a tela mostra só "ler", como o mockup.
 **Descartado:** atualizar o `sysinfo` (dependência nova, N3); mostrar "ler e escrever".
 **Afeta:** 456bec4 · src-tauri/src/health.rs, coleta/disco.rs, src/screens/Dashboard, docs/regras-de-negocio.md (RN04, RN14g)
+
+## D-089 · 2026-12-24 · agente (N1/N2) · a confirmar com o dono
+**Contexto:** etapa 3 do D-074: Detalhe da CPU idêntico ao mockup R2 (`id="cpu"` e `id="cpu-alt"`).
+**Decisão:** (N1) cabeçalho das telas Instrumento virou `CabecalhoInstrumento` (Visão Geral e CPU); o gráfico reaproveita o de `GraficoVisaoGeral` sem abas; barra de thread é `Segmentos` de 16 passos. (N2) sem dado, o app diz "Indisponível" em vez de inventar: modelo da CPU (subtítulo "Modelo sem leitura"), Base / máx. e card Processos (a coleta não mede CPU por processo); no lugar do botão "Ativar leitura de sensores" (sem ação no app, como em D-087) ficam os avisos de leitura ausente. Estado em texto (RN13): chip só em Atenção/Crítico no Uso e na Temperatura e nome do estado no rótulo de cada barra de thread. Saíram da tela Boost, Tensão, Consumo, C-states e o gráfico de temperatura (não estão no mockup). A CPU deixou de usar o `Header` comum.
+**Descartado:** command Rust novo para modelo, frequência base e processos (escopo e dependência); botão sem ação.
+**Afeta:** src/screens/Detalhe/DetalheCpu*, src/components/Instrumento/CabecalhoInstrumento*, src/components/Detalhe, src/screens/Dashboard, src/App.tsx

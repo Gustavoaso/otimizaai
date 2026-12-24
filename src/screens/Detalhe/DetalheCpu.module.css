@@ -1,36 +1,133 @@
-.nucleos {
-  list-style: none;
+/* Medidas do mockup R2 (docs/mockups/redesign2-r2-2026-12-20.html): .cg, .card, .kv, .lower, .tg */
+.cg {
+  flex: 1;
+  min-height: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  grid-template-columns: 1fr 300px;
+  grid-template-rows: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-bd);
+  border-radius: var(--card-r);
+  padding: var(--card-p);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.kv {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+
+.dados {
+  margin: 0;
+}
+
+.r {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px var(--sp-4);
+  border-bottom: 1px solid var(--c-line);
+  color: var(--c-text2);
+}
+
+.r dd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.r b {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: var(--c-text);
+  font-size: 14px;
+  letter-spacing: -0.03em;
+}
+
+/* Onde o mockup tem o botão: aqui ficam os avisos de leitura ausente */
+.fx {
+  padding: var(--sp-3) var(--sp-4);
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
   gap: 8px;
 }
 
-.nucleo {
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 8px 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.lower {
+  grid-column: 1 / 3;
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: var(--sp-3);
+  min-height: 0;
 }
 
-.nome {
-  font-size: 11px;
-  color: var(--text-secondary);
-}
-
-.uso {
-  font-family: var(--font-mono);
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
-}
-
-.nivel {
-  font-size: 11px;
+.lower h2 {
+  font-size: 13px;
   font-weight: 600;
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  color: var(--c-text);
+  letter-spacing: normal;
+  text-transform: none;
 }
 
-.barra {
-  height: 2px;
-  border-radius: 1px;
+.lower h2 span {
+  font-weight: 400;
+  color: var(--c-text2);
+  font-size: 12px;
+}
+
+.tg {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px 22px;
+}
+
+.tg li {
+  display: grid;
+  grid-template-columns: 26px 1fr 38px;
+  gap: 8px;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  color: var(--c-text2);
+}
+
+.tg b {
+  font-weight: 500;
+  color: var(--c-text);
+  text-align: right;
+}
+
+/* Janela estreita (mockup, container < 900 px) */
+@media (max-width: 900px) {
+  .cg {
+    grid-template-columns: 1fr 220px;
+  }
+
+  .lower {
+    grid-template-columns: 1fr;
+  }
+
+  .lower .card:last-child {
+    display: none;
+  }
+
+  .tg {
+    gap: 5px 16px;
+  }
 }
