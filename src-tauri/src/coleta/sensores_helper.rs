@@ -22,8 +22,12 @@ const TEMPERATURA_MAXIMA_C: f64 = 150.0;
 const TAMANHO_MAXIMO_BYTES: u64 = 512;
 
 pub const NOME_AUXILIAR: &str = "sensores-helper.exe";
-const ARQUIVO_SAIDA: &str = "sensores-saida.json";
-const ARQUIVO_PARAR: &str = "sensores-parar";
+/// Nomes dos arquivos de troca de UMA execução. Cada ativação tem o seu id: o "parar" de uma execução nunca é
+/// apagado nem reaproveitado, então um auxiliar que sobrou vivo (PowerShell fechado à força) ainda vê o próprio
+/// "parar" e sai, e uma execução nova nunca é parada nem alimentada por arquivo da antiga
+pub fn nomes_da_execucao(id: &str) -> (String, String) {
+    (format!("sensores-saida-{id}.json"), format!("sensores-parar-{id}"))
+}
 
 /// O que a UI vê. Motivos de erro são códigos curtos que a tela traduz (`src/hooks/sensores.ts`)
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -244,14 +248,29 @@ pub fn montar_script(exe: &str, saida: &str, parar: &str, pid_app: u32) -> Resul
     ))
 }
 
-/// Onde o Tauri coloca o recurso: `sensores-helper/` na pasta de recursos (ou `recursos/sensores-helper/`)
+/// Remove o prefixo `\\?\` que `canonicalize` põe no Windows (o PowerShell e a lista de caminhos seguros usam a forma comum)
+fn sem_prefixo_verbatim(caminho: PathBuf) -> PathBuf {
+    let texto = caminho.to_string_lossy();
+    match texto.strip_prefix("\\\\?\\") {
+        Some(resto) if resto.as_bytes().get(1) == Some(&b':') => PathBuf::from(resto),
+        _ => caminho,
+    }
+}
+
+/// Onde o Tauri coloca o recurso: `sensores-helper/` na pasta de recursos (ou `recursos/sensores-helper/`).
+/// O arquivo só vale se, canonicalizado (links resolvidos), continuar dentro da pasta de recursos: processo
+/// elevado nunca sai de lá. PREMISSA: com a instalação perMachine (Program Files) só administrador grava
+/// nessa pasta (D-035, D-090); sem isso a checagem não protegeria nada. Conferir em VM Windows.
 pub fn localizar_auxiliar(pasta_de_recursos: &Path) -> Option<PathBuf> {
+    let raiz = pasta_de_recursos.canonicalize().ok()?;
     [
         pasta_de_recursos.join("sensores-helper").join(NOME_AUXILIAR),
         pasta_de_recursos.join("recursos").join("sensores-helper").join(NOME_AUXILIAR),
     ]
     .into_iter()
-    .find(|c| c.is_file())
+    .filter_map(|c| c.canonicalize().ok())
+    .find(|c| c.is_file() && c.starts_with(&raiz))
+    .map(sem_prefixo_verbatim)
 }
 
 // ---- Commands (a UI só liga e desliga; o caminho do auxiliar nunca vem dela) ----
@@ -311,16 +330,16 @@ mod windows_impl {
         if std::fs::create_dir_all(&pasta).is_err() {
             return erro("pasta_de_dados");
         }
-        let (saida, parar) = (pasta.join(ARQUIVO_SAIDA), pasta.join(ARQUIVO_PARAR));
+        // Arquivos próprios desta execução: nada de apagar o "parar" de uma execução anterior que pode ainda estar viva
+        let id = format!("{}-{}", std::process::id(), SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map_or(0, |d| d.as_millis()));
+        let (nome_saida, nome_parar) = nomes_da_execucao(&id);
+        let (saida, parar) = (pasta.join(nome_saida), pasta.join(nome_parar));
         {
             let mut e = estado();
             if let Err(atual) = comecar(&mut e, parar.clone()) {
                 return atual;
             }
         }
-        // O "parar" velho e a saída velha saem antes de iniciar, senão o auxiliar novo sairia na hora
-        let _ = std::fs::remove_file(&parar);
-        let _ = std::fs::remove_file(&saida);
         let script = match montar_script(&exe.to_string_lossy(), &saida.to_string_lossy(), &parar.to_string_lossy(), std::process::id()) {
             Ok(s) => s,
             Err(_) => {
@@ -349,6 +368,9 @@ mod windows_impl {
             }
         };
         let mut parada_em: Option<Instant> = None;
+        // Depois de fechar o PowerShell à força o auxiliar pode seguir vivo: o arquivo de saída fica (ele
+        // mesmo apaga ao ver o "parar", que nunca é removido)
+        let mut fechou_a_forca = false;
         let final_ = loop {
             match filho.try_wait() {
                 Ok(Some(status)) => break interpretar_codigo(status.code()),
@@ -361,12 +383,15 @@ mod windows_impl {
             }
             if parada_em.is_some_and(|t| t.elapsed() > PRAZO_PARADA) {
                 let _ = filho.kill();
+                fechou_a_forca = true;
             }
             let dados = ler_saida(saida, SystemTime::now());
             registrar_leitura(&mut estado(), dados, Instant::now());
             std::thread::sleep(PASSO);
         };
-        let _ = std::fs::remove_file(saida);
+        if !fechou_a_forca {
+            let _ = std::fs::remove_file(saida);
+        }
         finalizar(&mut estado(), final_);
     }
 }
@@ -574,6 +599,52 @@ mod tests {
         assert_eq!(localizar_auxiliar(&raiz), None);
         std::fs::create_dir_all(raiz.join("sensores-helper")).unwrap();
         std::fs::write(raiz.join("sensores-helper").join(NOME_AUXILIAR), b"x").unwrap();
-        assert_eq!(localizar_auxiliar(&raiz), Some(raiz.join("sensores-helper").join(NOME_AUXILIAR)));
+        let esperado = raiz.join("sensores-helper").join(NOME_AUXILIAR).canonicalize().unwrap();
+        assert_eq!(localizar_auxiliar(&raiz), Some(esperado));
+    }
+
+    // Link dentro da pasta de recursos que aponta para fora dela: processo elevado nunca roda de lá
+    #[cfg(unix)]
+    #[test]
+    fn recusa_o_auxiliar_que_resolve_para_fora_da_pasta_de_recursos() {
+        let base = std::env::temp_dir().join(format!("otimizaai-aux-fora-{}", std::process::id()));
+        let raiz = base.join("recursos-do-app");
+        let fora = base.join("fora");
+        std::fs::create_dir_all(raiz.join("sensores-helper")).unwrap();
+        std::fs::create_dir_all(&fora).unwrap();
+        std::fs::write(fora.join(NOME_AUXILIAR), b"x").unwrap();
+        let _ = std::fs::remove_file(raiz.join("sensores-helper").join(NOME_AUXILIAR));
+        std::os::unix::fs::symlink(fora.join(NOME_AUXILIAR), raiz.join("sensores-helper").join(NOME_AUXILIAR)).unwrap();
+        assert_eq!(localizar_auxiliar(&raiz), None);
+    }
+
+    #[test]
+    fn tira_o_prefixo_verbatim_so_de_caminho_com_unidade() {
+        assert_eq!(sem_prefixo_verbatim(PathBuf::from("\\\\?\\C:\\App\\x.exe")), PathBuf::from("C:\\App\\x.exe"));
+        assert_eq!(sem_prefixo_verbatim(PathBuf::from("\\\\?\\UNC\\srv\\x")), PathBuf::from("\\\\?\\UNC\\srv\\x"));
+        assert_eq!(sem_prefixo_verbatim(PathBuf::from("C:\\App")), PathBuf::from("C:\\App"));
+    }
+
+    #[test]
+    fn cada_execucao_tem_arquivos_proprios() {
+        let (saida_a, parar_a) = nomes_da_execucao("10-1");
+        let (saida_b, parar_b) = nomes_da_execucao("10-2");
+        assert_ne!(parar_a, parar_b);
+        assert_ne!(saida_a, saida_b);
+        assert_eq!((saida_a.as_str(), parar_a.as_str()), ("sensores-saida-10-1.json", "sensores-parar-10-1"));
+    }
+
+    // Dentro de aspas simples do PowerShell, $, crase e ; são texto: o caminho segue inteiro e a aspa simples é dobrada
+    #[test]
+    fn caracteres_de_shell_no_caminho_ficam_literais() {
+        for c in ["C:\\Users\\a$b\\h.exe", "C:\\Users\\a`b\\h.exe", "C:\\Users\\a;b\\h.exe", "C:\\Users\\$(calc)\\h.exe"] {
+            assert!(caminho_seguro(c), "{c}");
+            let s = montar_script(c, "C:\\D\\s", "C:\\D\\p", 1).unwrap();
+            assert!(s.contains(&format!("-FilePath '{c}' ")), "{c}");
+        }
+        let s = montar_script("C:\\x'; calc; '\\h.exe", "C:\\D\\s", "C:\\D\\p", 1).unwrap();
+        assert!(s.contains("-FilePath 'C:\\x''; calc; ''\\h.exe' "));
+        let s = montar_script("C:\\h.exe", "C:\\D\\a$b;`c", "C:\\D\\p", 1).unwrap();
+        assert!(s.contains("-ArgumentList '\"C:\\D\\a$b;`c\" \"C:\\D\\p\" 1'"));
     }
 }

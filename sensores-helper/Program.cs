@@ -18,6 +18,31 @@ if (args.Length != 3 || !int.TryParse(args[2], NumberStyles.None, CultureInfo.In
 var saida = args[0];
 var parar = args[1];
 
+// Processo elevado nunca segue link: pasta de troca e arquivos (saída, .tmp, parar) não podem ser ponto de reanálise
+// (junction/symlink), senão um processo comum redirecionaria a escrita ou a remoção para outro lugar. Erro na checagem = recusa.
+static bool ComLink(string caminho)
+{
+    try
+    {
+        if (!File.Exists(caminho) && !Directory.Exists(caminho)) return false;
+        return (File.GetAttributes(caminho) & FileAttributes.ReparsePoint) != 0;
+    }
+    catch (Exception) { return true; }
+}
+
+static bool TrocaSegura(string saida, string parar)
+{
+    var pasta = Path.GetDirectoryName(saida);
+    return pasta is not null && pasta == Path.GetDirectoryName(parar)
+        && !ComLink(pasta) && !ComLink(saida) && !ComLink(saida + ".tmp") && !ComLink(parar);
+}
+
+if (!TrocaSegura(saida, parar))
+{
+    Console.Error.WriteLine("erro_troca: pasta ou arquivo de troca com link, ou em pastas diferentes");
+    return 65;
+}
+
 // "parar" já existe: o dono desativou enquanto o UAC estava aberto. Sai sem carregar driver.
 if (File.Exists(parar)) return 0;
 
@@ -46,9 +71,10 @@ static float? Maior(IHardware hw, params string[] preferidos)
 static void Atualizar(IHardware hw) { hw.Update(); foreach (var sub in hw.SubHardware) Atualizar(sub); }
 
 // Arquivo temporário novo (CreateNew, sem seguir link plantado) e rename sobre o destino: o app nunca lê meio JSON
-static void Gravar(string saida, string json)
+static void Gravar(string saida, string parar, string json)
 {
     var tmp = saida + ".tmp";
+    if (!TrocaSegura(saida, parar)) return;
     try
     {
         File.Delete(tmp);
@@ -75,13 +101,13 @@ try
         var campos = new List<string>();
         if (cpu is float c) campos.Add($"\"cpu_temp\":{c.ToString("0.0", CultureInfo.InvariantCulture)}");
         if (gpu is float g) campos.Add($"\"gpu_temp\":{g.ToString("0.0", CultureInfo.InvariantCulture)}");
-        Gravar(saida, "{" + string.Join(",", campos) + "}");
+        Gravar(saida, parar, "{" + string.Join(",", campos) + "}");
         Thread.Sleep(1000);
     }
 }
 finally
 {
     pc.Close();
-    try { File.Delete(saida); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+    try { if (TrocaSegura(saida, parar)) File.Delete(saida); } catch (IOException) { } catch (UnauthorizedAccessException) { }
 }
 return 0;
