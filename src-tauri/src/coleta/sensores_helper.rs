@@ -273,6 +273,19 @@ pub fn localizar_auxiliar(pasta_de_recursos: &Path) -> Option<PathBuf> {
     .map(sem_prefixo_verbatim)
 }
 
+/// Só vale rodar elevado de pasta que fica dentro de uma das bases protegidas (Program Files). Compara por
+/// componentes de caminho (sem diferenciar maiúsculas, como o Windows) para `C:\\Program Files X` não passar.
+pub fn dentro_de_pasta_protegida(pasta: &Path, bases: &[PathBuf]) -> bool {
+    let minusculo = |p: &Path| -> Vec<String> {
+        p.components().map(|c| c.as_os_str().to_string_lossy().to_lowercase()).collect()
+    };
+    let alvo = minusculo(pasta);
+    bases.iter().filter(|b| b.components().count() > 1).any(|b| {
+        let base = minusculo(b);
+        alvo.len() > base.len() && alvo[..base.len()] == base[..]
+    })
+}
+
 // ---- Commands (a UI só liga e desliga; o caminho do auxiliar nunca vem dela) ----
 
 #[tauri::command]
@@ -326,6 +339,10 @@ mod windows_impl {
         let Some(exe) = localizar_auxiliar(&recursos) else {
             return erro("auxiliar_ausente");
         };
+        let bases: Vec<PathBuf> = ["ProgramFiles", "ProgramW6432"].iter().filter_map(|v| std::env::var_os(v)).map(|v| sem_prefixo_verbatim(PathBuf::from(v))).collect();
+        if !dentro_de_pasta_protegida(&exe, &bases) {
+            return erro("fora_do_program_files");
+        }
         let pasta = dados.join("sensores");
         if std::fs::create_dir_all(&pasta).is_err() {
             return erro("pasta_de_dados");
@@ -616,6 +633,19 @@ mod tests {
         let _ = std::fs::remove_file(raiz.join("sensores-helper").join(NOME_AUXILIAR));
         std::os::unix::fs::symlink(fora.join(NOME_AUXILIAR), raiz.join("sensores-helper").join(NOME_AUXILIAR)).unwrap();
         assert_eq!(localizar_auxiliar(&raiz), None);
+    }
+
+    #[test]
+    fn so_aceita_auxiliar_dentro_de_program_files() {
+        // Barra comum: vale nos dois sistemas
+        let bases_u = vec![PathBuf::from("/Program Files")];
+        let u = |c: &str| dentro_de_pasta_protegida(&PathBuf::from(c), &bases_u);
+        assert!(u("/program files/OtimizaAi/sensores-helper/x.exe"));
+        assert!(!u("/Program Files X/OtimizaAi/x.exe"));
+        assert!(!u("/Users/ana/AppData/Local/OtimizaAi/x.exe"));
+        assert!(!u("/Program Files"));
+        assert!(u("/Program Files/a"));
+        assert!(!dentro_de_pasta_protegida(Path::new("/x"), &[PathBuf::from("/")]));
     }
 
     #[test]
