@@ -26,6 +26,8 @@ export function textoErroSensores(motivo: string): string {
   switch (motivo) {
     case 'auxiliar_ausente':
       return 'o programa de leitura de sensores não está instalado junto com o app.'
+    case 'fora_do_program_files':
+      return 'o app precisa estar instalado em Program Files (instalação para todos os usuários) para ativar esta leitura com segurança.'
     case 'sensores_nao_abriram':
       return 'o driver de sensores não carregou neste computador.'
     case 'auxiliar_encerrou':
