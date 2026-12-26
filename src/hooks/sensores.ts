@@ -1,15 +1,15 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 
-// Estado da leitura de sensores com administrador (RN30). Espelha `EstadoSensores` de coleta/sensores_helper.rs.
+// Estado da leitura de sensores com administrador (RN30, D-092). Espelha `EstadoSensores` de coleta/sensores_helper.rs.
+// A leitura liga sozinha: a tela só mostra o estado, sem comando para ligar ou desligar.
 export type EstadoSensores =
   | { estado: 'inativo' }
-  | { estado: 'aguardando_uac' }
+  | { estado: 'iniciando' }
   | { estado: 'ativo' }
-  | { estado: 'recusado' }
   | { estado: 'erro'; motivo: string }
 
-const ESTADOS = ['inativo', 'aguardando_uac', 'ativo', 'recusado', 'erro']
+const ESTADOS = ['inativo', 'iniciando', 'ativo', 'erro']
 const INTERVALO_MS = 2000
 
 /** Resposta de fora (command) que não bate com o contrato vira "inativo", nunca estado inventado */
@@ -27,26 +27,20 @@ export function textoErroSensores(motivo: string): string {
     case 'auxiliar_ausente':
       return 'o programa de leitura de sensores não está instalado junto com o app.'
     case 'fora_do_program_files':
-      return 'o app precisa estar instalado em Program Files (instalação para todos os usuários) para ativar esta leitura com segurança.'
-    case 'sensores_nao_abriram':
-      return 'o driver de sensores não carregou neste computador.'
-    case 'auxiliar_encerrou':
-      return 'o programa de leitura de sensores parou sozinho.'
-    case 'encerrando_anterior':
-      return 'a leitura anterior ainda está encerrando; tente de novo em alguns segundos.'
-    case 'so_windows':
-      return 'a leitura de sensores com administrador só existe no Windows.'
-    case 'nao_iniciou':
-    case 'powershell':
-    case 'powershell_encerrado':
-      return 'o Windows não conseguiu iniciar o programa de leitura.'
+      return 'o app precisa estar instalado em Program Files (instalação para todos os usuários) para esta leitura funcionar com segurança.'
+    case 'tarefa_nao_iniciou':
+      return 'o Windows não iniciou a tarefa de sensores. Reinstale o app; em conta de usuário padrão (sem administrador) esta leitura não funciona.'
+    case 'auxiliar_nao_subiu':
+      return 'o programa de leitura não respondeu em cerca de 10 segundos; o app tenta de novo em instantes.'
+    case 'auxiliar_parou':
+      return 'o programa de leitura de sensores parou; o app tenta de novo em instantes.'
     default:
-      return 'erro ao iniciar a leitura de sensores.'
+      return 'não foi possível iniciar a leitura de sensores.'
   }
 }
 
-/** Estado da leitura de sensores, atualizado a cada 2 s (o UAC e a queda do auxiliar acontecem fora da tela) */
-export function useSensores() {
+/** Estado da leitura de sensores, atualizado a cada 2 s (o auxiliar sobe e cai fora da tela) */
+export function useSensores(): EstadoSensores {
   const [estado, setEstado] = useState<EstadoSensores>({ estado: 'inativo' })
 
   useEffect(() => {
@@ -64,18 +58,5 @@ export function useSensores() {
     }
   }, [])
 
-  const chamar = useCallback(
-    (comando: 'ativar_sensores' | 'desativar_sensores') =>
-      invoke<unknown>(comando).then(
-        v => setEstado(lerEstado(v)),
-        () => setEstado({ estado: 'erro', motivo: 'nao_iniciou' }),
-      ),
-    [],
-  )
-
-  return {
-    estado,
-    ativar: useCallback(() => chamar('ativar_sensores'), [chamar]),
-    desativar: useCallback(() => chamar('desativar_sensores'), [chamar]),
-  }
+  return estado
 }

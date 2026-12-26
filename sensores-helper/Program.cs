@@ -1,25 +1,28 @@
-// sensores-helper (D-090, RN30): só lê. Chamado só pelo app, com 3 argumentos fixos (nunca vindos da tela):
-//   sensores-helper <arquivo de saída> <arquivo "parar"> <PID do app>
-// Roda elevado (ShellExecute/UAC não permite ligar pipes), então a troca é por arquivos na pasta de dados do app:
-// grava o JSON por rename atômico a cada segundo; encerra se o arquivo "parar" existir OU se o app morrer;
-// remove o arquivo de saída ao sair. Formato: {"cpu_temp":55.0,"gpu_temp":48.0}
+// sensores-helper (D-090, D-092, RN30): só lê. Iniciado pela tarefa agendada "OtimizaAi-Sensores" (criada pelo instalador,
+// privilégio alto, SEM argumentos): qualquer argumento é recusado, então nenhum processo comum consegue usá-lo para
+// escrever em lugar escolhido por ele.
+// Troca com o app: pasta fixa %ProgramData%\OtimizaAi\sensores\, criada aqui (elevado) com escrita só para
+// Administradores/SYSTEM e leitura para Users. Recusa a pasta que for link, de outro dono ou com escrita para outros.
+// Grava sensores.json por rename atômico a cada segundo e encerra quando nenhum processo do app (otimizaai.exe da mesma
+// pasta de instalação) existe há cerca de 3 s; apaga a saída ao sair. Formato: {"cpu_temp":55.0,"gpu_temp":48.0}
 // (campo ausente = sensor não entregou; nunca 0 inventado).
-// Códigos de saída: 0 normal, 2 a biblioteca/driver não abriu, 64 argumentos inválidos.
+// Códigos de saída: 0 normal, 2 a biblioteca/driver não abriu, 64 argumentos, 65 pasta de troca insegura.
 using System.Diagnostics;
 using System.Globalization;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using LibreHardwareMonitor.Hardware;
 
-if (args.Length != 3 || !int.TryParse(args[2], NumberStyles.None, CultureInfo.InvariantCulture, out var pidApp)
-    || !Path.IsPathRooted(args[0]) || !Path.IsPathRooted(args[1]))
+if (args.Length != 0)
 {
-    Console.Error.WriteLine("uso: sensores-helper <saida> <parar> <pid>");
+    Console.Error.WriteLine("uso: sensores-helper (sem argumentos)");
     return 64;
 }
-var saida = args[0];
-var parar = args[1];
 
-// Processo elevado nunca segue link: pasta de troca e arquivos (saída, .tmp, parar) não podem ser ponto de reanálise
-// (junction/symlink), senão um processo comum redirecionaria a escrita ou a remoção para outro lugar. Erro na checagem = recusa.
+static SecurityIdentifier Sid(WellKnownSidType tipo) => new(tipo, null);
+
+// Processo elevado nunca segue link: pasta e arquivos (saída, .tmp) não podem ser ponto de reanálise
+// (junction/symlink). Erro na checagem = recusa.
 static bool ComLink(string caminho)
 {
     try
@@ -30,32 +33,93 @@ static bool ComLink(string caminho)
     catch (Exception) { return true; }
 }
 
-static bool TrocaSegura(string saida, string parar)
+// Pasta de confiança: existe, não é link, dono Administradores/SYSTEM e nenhuma regra de escrita para outra conta
+static bool PastaConfiavel(string pasta)
 {
-    var pasta = Path.GetDirectoryName(saida);
-    return pasta is not null && pasta == Path.GetDirectoryName(parar)
-        && !ComLink(pasta) && !ComLink(saida) && !ComLink(saida + ".tmp") && !ComLink(parar);
+    try
+    {
+        var info = new DirectoryInfo(pasta);
+        if (!info.Exists || (info.Attributes & FileAttributes.ReparsePoint) != 0) return false;
+        var admins = Sid(WellKnownSidType.BuiltinAdministratorsSid);
+        var sistema = Sid(WellKnownSidType.LocalSystemSid);
+        var seguranca = info.GetAccessControl();
+        if (seguranca.GetOwner(typeof(SecurityIdentifier)) is not SecurityIdentifier dono || (!dono.Equals(admins) && !dono.Equals(sistema))) return false;
+        const FileSystemRights escrita = FileSystemRights.WriteData | FileSystemRights.AppendData | FileSystemRights.WriteExtendedAttributes
+            | FileSystemRights.WriteAttributes | FileSystemRights.Delete | FileSystemRights.DeleteSubdirectoriesAndFiles
+            | FileSystemRights.ChangePermissions | FileSystemRights.TakeOwnership;
+        foreach (FileSystemAccessRule regra in seguranca.GetAccessRules(true, true, typeof(SecurityIdentifier)))
+        {
+            if (regra.AccessControlType != AccessControlType.Allow || (regra.FileSystemRights & escrita) == 0) continue;
+            if (regra.IdentityReference is not SecurityIdentifier quem || (!quem.Equals(admins) && !quem.Equals(sistema))) return false;
+        }
+        return true;
+    }
+    catch (Exception) { return false; }
 }
 
-if (!TrocaSegura(saida, parar))
+// PREMISSA: o token elevado de administrador pode definir o dono como o grupo Administradores ao criar a pasta. Conferir numa VM Windows.
+static bool GarantirPasta(string pasta)
 {
-    Console.Error.WriteLine("erro_troca: pasta ou arquivo de troca com link, ou em pastas diferentes");
+    try
+    {
+        if (!Directory.Exists(pasta) && !File.Exists(pasta))
+        {
+            var admins = Sid(WellKnownSidType.BuiltinAdministratorsSid);
+            var seguranca = new DirectorySecurity();
+            seguranca.SetAccessRuleProtection(true, false);
+            seguranca.SetOwner(admins);
+            var heranca = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
+            seguranca.AddAccessRule(new FileSystemAccessRule(admins, FileSystemRights.FullControl, heranca, PropagationFlags.None, AccessControlType.Allow));
+            seguranca.AddAccessRule(new FileSystemAccessRule(Sid(WellKnownSidType.LocalSystemSid), FileSystemRights.FullControl, heranca, PropagationFlags.None, AccessControlType.Allow));
+            seguranca.AddAccessRule(new FileSystemAccessRule(Sid(WellKnownSidType.BuiltinUsersSid), FileSystemRights.ReadAndExecute, heranca, PropagationFlags.None, AccessControlType.Allow));
+            new DirectoryInfo(pasta).Create(seguranca);
+        }
+        return PastaConfiavel(pasta);
+    }
+    catch (Exception) { return false; }
+}
+
+var raiz = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "OtimizaAi");
+var pasta = Path.Combine(raiz, "sensores");
+if (!GarantirPasta(raiz) || !GarantirPasta(pasta))
+{
+    Console.Error.WriteLine("erro_troca: pasta de troca ausente, com link, de outro dono ou com escrita para outros");
     return 65;
 }
+var saida = Path.Combine(pasta, "sensores.json");
 
-// "parar" já existe: o dono desativou enquanto o UAC estava aberto. Sai sem carregar driver.
-if (File.Exists(parar)) return 0;
+static bool TrocaSegura(string saida) => !ComLink(saida) && !ComLink(saida + ".tmp");
+
+// O app é o otimizaai.exe da pasta de instalação (a pasta acima de sensores-helper\), conferido pelo caminho da imagem
+var pastaDoAuxiliar = Path.GetDirectoryName(Environment.ProcessPath);
+var pastaDaInstalacao = pastaDoAuxiliar is null ? null : Path.GetDirectoryName(pastaDoAuxiliar);
+if (pastaDaInstalacao is null)
+{
+    Console.Error.WriteLine("erro_troca: pasta de instalação desconhecida");
+    return 65;
+}
+var exeDoApp = Path.GetFullPath(Path.Combine(pastaDaInstalacao, "otimizaai.exe"));
+
+static bool AppVivo(string exeDoApp)
+{
+    foreach (var p in Process.GetProcessesByName("otimizaai"))
+    {
+        using (p)
+        {
+            try
+            {
+                var imagem = p.MainModule?.FileName;
+                if (imagem is not null && string.Equals(Path.GetFullPath(imagem), exeDoApp, StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            catch (Exception) { }
+        }
+    }
+    return false;
+}
 
 var pc = new Computer { IsCpuEnabled = true, IsGpuEnabled = true };
 try { pc.Open(); }
 catch (Exception e) { Console.Error.WriteLine($"erro_abrir: {e.Message}"); return 2; }
-
-static bool AppVivo(int pid)
-{
-    try { using var p = Process.GetProcessById(pid); return !p.HasExited; }
-    catch (ArgumentException) { return false; }
-    catch (InvalidOperationException) { return false; }
-}
 
 static float? Maior(IHardware hw, params string[] preferidos)
 {
@@ -71,10 +135,10 @@ static float? Maior(IHardware hw, params string[] preferidos)
 static void Atualizar(IHardware hw) { hw.Update(); foreach (var sub in hw.SubHardware) Atualizar(sub); }
 
 // Arquivo temporário novo (CreateNew, sem seguir link plantado) e rename sobre o destino: o app nunca lê meio JSON
-static void Gravar(string saida, string parar, string json)
+static void Gravar(string saida, string json)
 {
     var tmp = saida + ".tmp";
-    if (!TrocaSegura(saida, parar)) return;
+    if (!TrocaSegura(saida)) return;
     try
     {
         File.Delete(tmp);
@@ -88,8 +152,12 @@ static void Gravar(string saida, string parar, string json)
 
 try
 {
-    while (!File.Exists(parar) && AppVivo(pidApp))
+    var semApp = Stopwatch.StartNew();
+    while (true)
     {
+        if (AppVivo(exeDoApp)) semApp.Restart();
+        else if (semApp.Elapsed >= TimeSpan.FromSeconds(3)) break;
+
         float? cpu = null, gpu = null;
         foreach (var hw in pc.Hardware)
         {
@@ -101,13 +169,13 @@ try
         var campos = new List<string>();
         if (cpu is float c) campos.Add($"\"cpu_temp\":{c.ToString("0.0", CultureInfo.InvariantCulture)}");
         if (gpu is float g) campos.Add($"\"gpu_temp\":{g.ToString("0.0", CultureInfo.InvariantCulture)}");
-        Gravar(saida, parar, "{" + string.Join(",", campos) + "}");
+        Gravar(saida, "{" + string.Join(",", campos) + "}");
         Thread.Sleep(1000);
     }
 }
 finally
 {
     pc.Close();
-    try { if (TrocaSegura(saida, parar)) File.Delete(saida); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+    try { if (TrocaSegura(saida)) File.Delete(saida); } catch (IOException) { } catch (UnauthorizedAccessException) { }
 }
 return 0;

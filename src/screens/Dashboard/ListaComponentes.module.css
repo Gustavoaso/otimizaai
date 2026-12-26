@@ -125,42 +125,12 @@
   letter-spacing: 0;
 }
 
-/* Rodapé da lista (mockup R2: .lc .fx, .btn, .note) */
+/* Rodapé da lista: só o estado da leitura de sensores (D-092; no mockup R2 havia o botão) */
 .fx {
   padding: var(--sp-3) var(--sp-4);
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: var(--r-md);
-  background: var(--btn-bg);
-  color: var(--btn-fg);
-  font-family: inherit;
-  font-size: inherit;
-  font-weight: 600;
-  width: 100%;
-  cursor: pointer;
-}
-
-.btn:disabled {
-  cursor: default;
-  opacity: 0.7;
-}
-
-/* Estados fora do mockup (Cancelar do aviso): mesmo botão, só sem o preenchimento */
-.btnSec {
-  background: transparent;
-  color: var(--c-text);
-  box-shadow: inset 0 0 0 1px var(--c-line);
 }
 
 .note {
@@ -171,32 +141,9 @@
   line-height: 1.35;
 }
 
-.aviso {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-.acoes {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
 @media (max-width: 900px) {
   .fx {
     padding: 8px 12px;
-  }
-
-  .fx .padrao {
-    display: none;
-  }
-
-  .btn {
-    height: 32px;
-    font-size: 12px;
   }
 
   .lc h2 {
