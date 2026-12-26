@@ -257,6 +257,8 @@ pub fn run() {
             app.manage(EstadoColeta::new(Coletor::new(), db));
             // Coleta e gravação rodam aqui, não na UI: o WebView atrasa timers sem foco
             gravacao::iniciar(app.handle().clone());
+            // Sensores com administrador (RN30, D-092): dispara a tarefa agendada e vigia a saída; fora do Windows não faz nada
+            coleta::sensores_helper::iniciar(app.handle());
             Ok(())
         })
         .plugin(tauri_plugin_notification::init())
@@ -349,9 +351,7 @@ pub fn run() {
             dns::comandos::voltar_dns,
             dns::comandos::desfazer_dns,
             dns::comandos::dispensar_dns,
-            coleta::sensores_helper::get_estado_sensores,
-            coleta::sensores_helper::ativar_sensores,
-            coleta::sensores_helper::desativar_sensores
+            coleta::sensores_helper::get_estado_sensores
         ])
         .build(tauri::generate_context!())
         .unwrap_or_else(|e| {
@@ -359,12 +359,7 @@ pub fn run() {
             eprintln!("O OtimizaAí não conseguiu iniciar: {e}");
             std::process::exit(1);
         })
-        .run(|_app, evento| {
-            // Fechar o app pede ao auxiliar de sensores (RN30) que saia; ele também sai sozinho se o app morrer
-            if let tauri::RunEvent::Exit = evento {
-                coleta::sensores_helper::parar_ao_fechar();
-            }
-        });
+        .run(|_app, _evento| {});
 }
 
 #[cfg(test)]

@@ -40,14 +40,14 @@ Raios 6 / 10 / 14 px (chip e item de menu / controle / card) · espaçamento 4, 
 - **Health Score:** régua de 50 segmentos com a nota em Plex Mono grande, ao lado dos fatores que pesaram.
 - **Lista de componentes:** linha com ícone em quadrado suave, nome, sparkline, valor mono e chip de estado; barras segmentadas para uso.
 - **Gráfico de área:** linha contínua em `lv0`, gradiente 32% → 0%, grade de pontos ao fundo, linha pontilhada do período anterior; janela de 60 s no card e 5 min no detalhe.
-- **Estado sem leitura (Indisponível/Sem leitura):** nunca só um traço; ícone tracejado, texto curto do motivo e ação ("Ativar leitura de sensores") quando houver.
+- **Estado sem leitura (Indisponível/Sem leitura):** nunca só um traço; ícone tracejado, texto curto do motivo e ação quando houver (a leitura de sensores não tem ação: liga sozinha, D-092).
 - **Chip de estado:** ícone com forma própria (check, triângulo, menos) mais texto; em janela estreita, só o ícone (RN13).
 
 ## Sidebar e Visão Geral (etapa 2, D-087)
 
 - **Sidebar:** grupos Monitoramento, Ferramentas, Jogos e Sistema; ícones Lucide 17 px (traço 1,9); item ativo com fundo elevado e traço de 2 px na borda; contadores em Plex Mono ao lado de Diagnóstico (achados Crítico/Atenção) e Otimizações (ajustes não aplicados); rodapé "Histórico 24 h" com `hh:mm gravados`. Abaixo de 900 px: 58 px, só ícones, grupos viram linha.
 - **Visão Geral:** cabeçalho próprio (título, "Atualizado há N s", "Coleta a cada 1 s", seletor 1 min / 5 min / 1 h / 24 h que comanda o gráfico), Health Score com régua de 50 segmentos e nota por componente, gráfico com abas CPU/RAM/Disco/Rede e lista "Componentes" (6 linhas). Componentes em `src/components/Instrumento/` (Segmentos, ChipEstado, Sparkline) e `src/screens/Dashboard/`.
-- Sem leitura: linha com ícone tracejado, motivo e "Sem leitura". O botão "Ativar leitura de sensores" do mockup está fora (sem ação no app).
+- Sem leitura: linha com ícone tracejado, motivo e "Sem leitura". O botão "Ativar leitura de sensores" do mockup está fora: no lugar fica só o estado da leitura (D-092).
 
 ## Outros
 
