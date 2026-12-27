@@ -819,3 +819,39 @@
   height: 100%;
   background: var(--accent);
 }
+
+/* Movimento (D-094): hover e clique suaves; só em controles interativos */
+.botao,
+.linhaBotao {
+  transition: background-color var(--mv-rapido) var(--mv-curva), color var(--mv-rapido) var(--mv-curva), border-color var(--mv-rapido) var(--mv-curva), transform var(--mv-rapido) var(--mv-curva);
+}
+
+.botao:active:not(:disabled),
+.linhaBotao:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Movimento (D-094): o botão do interruptor desliza em 220 ms */
+.interruptor {
+  transition: background-color var(--mv-medio) var(--mv-curva), border-color var(--mv-medio) var(--mv-curva);
+}
+
+.interruptor > i {
+  transition: left var(--mv-medio) var(--mv-curva), background-color var(--mv-medio) var(--mv-curva);
+}
+
+/* Movimento (D-094): modal de confirmação entra com fade e 4 px em 220 ms */
+.fundo {
+  animation: mv-fade var(--mv-medio) var(--mv-curva) backwards;
+}
+
+.modal {
+  animation: mv-entra var(--mv-medio) var(--mv-curva) backwards;
+}
+
+/* Sinal de "feito" (D-094): check entra em escala .9 para 1 em 180 ms */
+.checkFeito {
+  flex-shrink: 0;
+  color: var(--text-primary);
+  animation: mv-feito 180ms var(--mv-curva) backwards;
+}

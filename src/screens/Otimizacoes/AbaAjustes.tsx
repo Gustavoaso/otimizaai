@@ -105,7 +105,7 @@ export function AbaAjustes({ carga, ocupado, onAplicarAjuste, onDesfazer, onReca
               <h2 id={`cat-${cat.id}`} className={styles.secao}>
                 {cat.titulo} · {itens.length} {itens.length === 1 ? 'item' : 'itens'}
               </h2>
-              <div className={styles.lista}>
+              <div className={`${styles.lista} mv-cascata`}>
                 {itens.map(item => (
                   <Linha key={item.ajuste} item={item} agora={agora} ocupado={ocupado} onAplicar={() => setConfirmando(item)} onDesfazer={onDesfazer} />
                 ))}

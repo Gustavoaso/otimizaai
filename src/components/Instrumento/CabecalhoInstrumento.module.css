@@ -98,3 +98,12 @@
     padding: 3px 8px;
   }
 }
+
+/* Movimento (D-094): feedback sem mudar o visual estático do mockup R2 */
+.seg button {
+  transition: background-color var(--mv-rapido) var(--mv-curva), color var(--mv-rapido) var(--mv-curva), transform var(--mv-rapido) var(--mv-curva);
+}
+
+.seg button:active {
+  transform: scale(0.97);
+}

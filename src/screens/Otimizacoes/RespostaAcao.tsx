@@ -1,4 +1,4 @@
-import { Undo2, X } from 'lucide-react'
+import { CheckCircle2, Undo2, X } from 'lucide-react'
 import type { Resposta } from '../../hooks/useOtimizacoes'
 import type { ItemMudanca, ResultadoInicializacao } from '../../hooks/otimizacoes'
 import { Chip } from './Chips'
@@ -56,6 +56,7 @@ export function RespostaAcao({ resposta, titulos, ocupado, onDesfazerRegistro, o
     return (
       <section className={styles.resposta} role="status" aria-label="Resultado da ação">
         <div className={styles.respostaTopo}>
+          {estado === 'aplicado' && <CheckCircle2 size={18} className={styles.checkFeito} aria-hidden="true" />}
           <Chip tom={estado === 'aplicado' ? 'ok' : 'neutro'}>{estado === 'aplicado' ? 'Aplicado' : 'Já estava assim'}</Chip>
           <h2 className={styles.h2}>{resposta.titulo}</h2>
           {estado === 'aplicado' && registro_id !== null && (
@@ -82,6 +83,7 @@ export function RespostaAcao({ resposta, titulos, ocupado, onDesfazerRegistro, o
     return (
       <section className={styles.resposta} role="status" aria-label="Resultado da ação">
         <div className={styles.respostaTopo}>
+          {aplicados > 0 && <CheckCircle2 size={18} className={styles.checkFeito} aria-hidden="true" />}
           <h2 className={styles.h2}>Apps de inicialização: {aplicados} {aplicados === 1 ? 'mudança aplicada' : 'mudanças aplicadas'}</h2>
           {podeDesfazer && (
             <button type="button" className={styles.botao} disabled={ocupado} onClick={() => onDesfazerLote(r.lote_id)}>
@@ -106,6 +108,7 @@ export function RespostaAcao({ resposta, titulos, ocupado, onDesfazerRegistro, o
   return (
     <section className={styles.resposta} role="status" aria-label="Resultado da ação">
       <div className={styles.respostaTopo}>
+        {falhas.length === 0 && <CheckCircle2 size={18} className={styles.checkFeito} aria-hidden="true" />}
         <Chip tom={falhas.length > 0 ? 'aviso' : 'ok'}>{falhas.length > 0 ? 'Desfeito em parte' : 'Desfeito'}</Chip>
         <h2 className={styles.h2}>{desfeitos} {desfeitos === 1 ? 'item devolvido' : 'itens devolvidos'} ao valor anterior</h2>
         {dispensar}

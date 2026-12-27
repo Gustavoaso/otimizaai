@@ -40,7 +40,7 @@ export function AbaHistorico({ carga, titulos, ocupado, onDesfazerLote, onAbrirM
   }
   return (
     <div className={styles.rolagem}>
-      <div className={styles.lista}>
+      <div className={`${styles.lista} mv-cascata`}>
         {carga.dados.map(l => (
           <div key={l.id} className={styles.registro}>
             <div className={styles.registroTopo}>

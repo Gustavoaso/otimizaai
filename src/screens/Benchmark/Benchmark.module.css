@@ -61,3 +61,12 @@
 .linhaFps { fill: none; stroke: var(--accent-text); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 .pontoFps { fill: var(--accent-text); }
 .eixoFps { stroke: var(--divider); stroke-width: 1; }
+
+/* Movimento (D-094): hover e clique suaves; só em controles interativos */
+.botaoPrimario {
+  transition: background-color var(--mv-rapido) var(--mv-curva), color var(--mv-rapido) var(--mv-curva), border-color var(--mv-rapido) var(--mv-curva), transform var(--mv-rapido) var(--mv-curva);
+}
+
+.botaoPrimario:active:not(:disabled) {
+  transform: scale(0.97);
+}

@@ -103,8 +103,7 @@
 .botao:focus-visible,
 .linhaBotao:focus-visible,
 .cartaoBotao:focus-visible,
-.peca:focus-visible,
-.aba:focus-visible {
+.peca:focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: 2px;
 }
@@ -440,4 +439,19 @@ button.peca:hover { filter: brightness(1.12); }
 
 @media (prefers-reduced-motion: no-preference) {
   .progresso > i { transition: width 0.2s linear; }
+}
+
+/* Movimento (D-094): hover e clique suaves; só em controles interativos */
+.botao,
+.linhaBotao,
+.cartaoBotao,
+button.peca {
+  transition: background-color var(--mv-rapido) var(--mv-curva), color var(--mv-rapido) var(--mv-curva), border-color var(--mv-rapido) var(--mv-curva), transform var(--mv-rapido) var(--mv-curva);
+}
+
+.botao:active:not(:disabled),
+.linhaBotao:active:not(:disabled),
+.cartaoBotao:active:not(:disabled),
+button.peca:active:not(:disabled) {
+  transform: scale(0.97);
 }

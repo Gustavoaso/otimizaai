@@ -44,3 +44,8 @@
     height: 12px;
   }
 }
+
+/* Movimento (D-094): a cor do segmento muda em 200 ms; a barra em si não se move */
+.segs i {
+  transition: background-color 200ms var(--mv-curva);
+}

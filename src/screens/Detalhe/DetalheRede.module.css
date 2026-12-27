@@ -123,3 +123,21 @@
   gap: 8px;
   margin-top: 4px;
 }
+
+/* Movimento (D-094): hover e clique suaves; só em controles interativos */
+.botao {
+  transition: background-color var(--mv-rapido) var(--mv-curva), color var(--mv-rapido) var(--mv-curva), border-color var(--mv-rapido) var(--mv-curva), transform var(--mv-rapido) var(--mv-curva);
+}
+
+.botao:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Movimento (D-094): modal de confirmação entra com fade e 4 px em 220 ms */
+.fundo {
+  animation: mv-fade var(--mv-medio) var(--mv-curva) backwards;
+}
+
+.modal {
+  animation: mv-entra var(--mv-medio) var(--mv-curva) backwards;
+}

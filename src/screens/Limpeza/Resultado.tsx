@@ -2,9 +2,9 @@ import { AlertTriangle, CheckCircle2, Undo2 } from 'lucide-react'
 import { formatarItens, formatarMb, type ResultadoDesfazer, type ResultadoLimpeza } from '../../hooks/limpeza'
 import styles from './Limpeza.module.css'
 
-function Numero({ rotulo, valor, nota }: { rotulo: string; valor: string; nota?: string | undefined }) {
+function Numero({ rotulo, valor, nota, destaque }: { rotulo: string; valor: string; nota?: string | undefined; destaque?: boolean }) {
   return (
-    <div className={styles.numero}>
+    <div className={destaque ? `${styles.numero} ${styles.numeroDestaque}` : styles.numero}>
       <span className={styles.eyebrow}>{rotulo}</span>
       <span className={styles.numeroValor}>{valor}</span>
       {nota && <span className={styles.muted}>{nota}</span>}
@@ -38,7 +38,7 @@ export function ResultadoMover({
       <div className={styles.card}>
         <div className={styles.registroTopo} style={{ padding: 0 }}>
           <span className={`${styles.chip} ${styles.chipOk}`}>
-            <CheckCircle2 size={12} aria-hidden="true" />
+            <CheckCircle2 size={12} className={styles.checkFeito} aria-hidden="true" />
             Concluída
           </span>
           <h2 className={styles.modalTitulo} style={{ flex: 1 }}>
@@ -51,7 +51,7 @@ export function ResultadoMover({
             : 'Apagados de vez. Não existe Desfazer para este passo.'}
         </p>
         <div className={styles.numeros}>
-          <Numero rotulo={modo === 'mover' ? 'Movidos' : 'Apagados'} valor={formatarItens(resultado.quantidade)} nota={formatarMb(resultado.bytes)} />
+          <Numero rotulo={modo === 'mover' ? 'Movidos' : 'Apagados'} valor={formatarItens(resultado.quantidade)} nota={formatarMb(resultado.bytes)} destaque />
           <Numero rotulo="Pulados" valor={formatarItens(pulados.length)} nota={pulados.length > 0 ? 'Nada foi alterado neles' : undefined} />
           <Numero
             rotulo="Desfazer"

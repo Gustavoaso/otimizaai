@@ -227,7 +227,7 @@ export function Sugestoes({ plano, selecionados, erroAcao, onAlternarItem, onMar
         {alta.length > 0 && (
           <>
             <div className={styles.secao}>Recomendado · confiança alta</div>
-            <div className={styles.lista}>{alta.map(renderGrupo)}</div>
+            <div className={`${styles.lista} mv-cascata`}>{alta.map(renderGrupo)}</div>
           </>
         )}
         {(media.length > 0 || lixeira) && (

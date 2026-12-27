@@ -145,7 +145,7 @@ export function Historico({ estado, onDesfazer }: { estado: EstadoHistorico; onD
       <p className={styles.muted} style={{ marginBottom: 12 }}>
         Registro das limpezas dos últimos 30 dias, com o estado de cada item.
       </p>
-      <div className={styles.lista}>
+      <div className={`${styles.lista} mv-cascata`}>
         {estado.registros.map(r => (
           <Registro key={r.id} registro={r} onDesfazer={onDesfazer} />
         ))}

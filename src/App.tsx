@@ -93,7 +93,7 @@ function App() {
             {itemAtivo !== 'visao-geral' && itemAtivo !== 'cpu' && <Cabecalho titulo={titulo} />}
             <AvisoHistorico />
             <AvisoAtualizacao />
-            <div className={styles.tela}>
+            <div key={itemAtivo} className={`${styles.tela} mv-tela`}>
               <Tela onNavegar={setItemAtivo} />
             </div>
           </main>

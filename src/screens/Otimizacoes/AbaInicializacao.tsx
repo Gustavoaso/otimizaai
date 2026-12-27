@@ -105,7 +105,7 @@ export function AbaInicializacao({ carga, mudancas, marcas, ocupado, onAlternar,
         {visiveis.length === 0 ? (
           <p className={styles.muted}>Nenhum app corresponde ao filtro.</p>
         ) : (
-          <div className={styles.lista}>
+          <div className={`${styles.lista} mv-cascata`}>
             {visiveis.map(a => {
               const marca = marcas.get(a.id)
               const ligado = marca ?? a.ativo

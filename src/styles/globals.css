@@ -157,6 +157,11 @@
   --sidebar-width: 216px;
   --sidebar-collapsed: 58px;
   --footer-height: 48px;
+
+  /* Movimento (D-094, direção Instrumento): preciso, sem quique, sutil */
+  --mv-rapido: 140ms;
+  --mv-medio: 220ms;
+  --mv-curva: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 /* Aliases dos nomes antigos usados pelos CSS Modules das telas (migram nas etapas seguintes).
@@ -227,4 +232,63 @@ body {
 
 #root {
   height: 100%;
+}
+
+/* Movimento (D-094). Classes globais de entrada: só rodam ao montar o elemento, nunca a cada tick de 1 s. */
+@keyframes mv-entra {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes mv-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes mv-feito {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+/* Troca de tela: fade curto, sem deslocamento (não mexe no layout) */
+.mv-tela {
+  animation: mv-fade var(--mv-rapido) var(--mv-curva) backwards;
+}
+
+/* Painel de aba: os filhos diretos entram com fade e 4 px (o painel usa display: contents) */
+.mv-painel > * {
+  animation: mv-entra var(--mv-medio) var(--mv-curva) backwards;
+}
+
+/* Cascata de listas: 30 ms por item, no máximo 120 ms (do 5.º item em diante) */
+.mv-cascata > * {
+  animation: mv-entra var(--mv-medio) var(--mv-curva) backwards;
+}
+.mv-cascata > :nth-child(2) { animation-delay: 30ms; }
+.mv-cascata > :nth-child(3) { animation-delay: 60ms; }
+.mv-cascata > :nth-child(4) { animation-delay: 90ms; }
+.mv-cascata > :nth-child(n + 5) { animation-delay: 120ms; }
+
+/* Sinal de "feito": ícone de check entra em escala .9 para 1 */
+.mv-feito {
+  animation: mv-feito 180ms var(--mv-curva) backwards;
+}
+
+/* Movimento reduzido: some o que é decorativo; estados seguem legíveis (texto, símbolo, barra cheia) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
 }

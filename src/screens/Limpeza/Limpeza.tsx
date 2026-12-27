@@ -47,6 +47,8 @@ export function Limpeza() {
       </div>
       <Abas abas={abas} ativa={aba} onEscolher={setAba} rotulo="Seções da Limpeza" />
 
+      {/* display: contents mantém o layout; a classe anima os filhos ao trocar de aba (D-094) */}
+      <div key={aba} className="mv-painel" style={{ display: 'contents' }}>
       {aba === 'historico' && <Historico estado={historico} onDesfazer={desfazer} />}
       {aba === 'automatica' && <Automatica />}
       {aba === 'sugestoes' && (
@@ -126,6 +128,7 @@ export function Limpeza() {
           {fase.tipo === 'desfeito' && <ResultadoDesfeito resultado={fase.resultado} onConcluir={limpeza.analisar} />}
         </>
       )}
+      </div>
     </div>
   )
 }

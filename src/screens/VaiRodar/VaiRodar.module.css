@@ -102,3 +102,14 @@
 
 /* Detalhe técnico do erro de leitura (aparece em "Ver detalhes") */
 .detalhe { flex-basis: 100%; font-family: var(--font-mono); white-space: pre-wrap; }
+
+/* Movimento (D-094): hover e clique suaves; só em controles interativos */
+.botao,
+.linhaBotao {
+  transition: background-color var(--mv-rapido) var(--mv-curva), color var(--mv-rapido) var(--mv-curva), border-color var(--mv-rapido) var(--mv-curva), transform var(--mv-rapido) var(--mv-curva);
+}
+
+.botao:active:not(:disabled),
+.linhaBotao:active:not(:disabled) {
+  transform: scale(0.97);
+}

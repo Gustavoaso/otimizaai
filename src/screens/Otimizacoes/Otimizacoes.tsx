@@ -15,7 +15,6 @@ import styles from './Otimizacoes.module.css'
 
 type Aba = 'ajustes' | 'inicializacao' | 'modo_minimo' | 'avancado' | 'historico'
 
-
 export function Otimizacoes() {
   const o = useOtimizacoes()
   const historico = useHistoricoOtimizacoes(o.versao)
@@ -80,7 +79,7 @@ export function Otimizacoes() {
         </div>
       )}
 
-      <div role="tabpanel" id="painel-otimizacoes" aria-labelledby={`aba-${aba}`} style={{ display: 'contents' }}>
+      <div key={aba} role="tabpanel" id="painel-otimizacoes" aria-labelledby={`aba-${aba}`} className="mv-painel" style={{ display: 'contents' }}>
       {aba === 'ajustes' && (
         <AbaAjustes
           carga={o.ajustes}

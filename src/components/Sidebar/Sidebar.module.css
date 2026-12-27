@@ -222,3 +222,8 @@
     left: -8px;
   }
 }
+
+/* Movimento (D-094): só cor e fundo; medidas do mockup R2 intactas */
+.ni {
+  transition: color var(--mv-rapido) var(--mv-curva), background-color var(--mv-rapido) var(--mv-curva);
+}
