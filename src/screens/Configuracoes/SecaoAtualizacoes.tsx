@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { AlertTriangle, Check, Download, Loader, RefreshCw } from 'lucide-react'
 import { porcentagem, TEXTO_SEM_SUPORTE, useAtualizacao } from '../../hooks/atualizacao'
+import { classeGirar } from '../../components/Progresso/BarraIndeterminada'
 import styles from './Configuracoes.module.css'
 
 // Seção "Atualizações" (RN29): versão, verificar, instalar com progresso e reiniciar. Estado sempre com ícone e texto.
@@ -57,7 +58,7 @@ export function SecaoAtualizacoes() {
 
           {fase.tipo === 'verificando' && (
             <p role="status" className={styles.descricao}>
-              <Loader size={14} strokeWidth={1.5} aria-hidden="true" /> Verificando…
+              <Loader size={14} strokeWidth={1.5} className={classeGirar} aria-hidden="true" /> Verificando…
             </p>
           )}
           {fase.tipo === 'atualizado' && (
@@ -112,7 +113,7 @@ function ProgressoDownload({ baixado, total, versao }: { baixado: number; total:
   return (
     <div className={styles.cartaoAtualizacao}>
       <p className={styles.descricao}>
-        <Loader size={14} strokeWidth={1.5} aria-hidden="true" /> Baixando a versão <span className={styles.mono}>{versao}</span>:{' '}
+        <Loader size={14} strokeWidth={1.5} className={classeGirar} aria-hidden="true" /> Baixando a versão <span className={styles.mono}>{versao}</span>:{' '}
         {pct === null ? 'baixando…' : `${pct}%`}
       </p>
       <progress

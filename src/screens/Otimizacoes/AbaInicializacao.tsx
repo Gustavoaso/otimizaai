@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { AlertTriangle, Check, Power, RefreshCw } from 'lucide-react'
 import type { Carga } from '../../hooks/useOtimizacoes'
 import { ativosPrevistos, type ListaInicializacao, type Mudanca } from '../../hooks/otimizacoes'
+import { Filtros, type OpcaoFiltro } from '../../components/Abas/Abas'
 import { Centro } from './Centro'
 import { Chip } from './Chips'
 import { Confirmacao } from './Confirmacao'
+import { BarraIndeterminada } from '../../components/Progresso/BarraIndeterminada'
 import styles from './Otimizacoes.module.css'
 
 interface Props {
@@ -27,8 +29,8 @@ export function AbaInicializacao({ carga, mudancas, marcas, ocupado, onAlternar,
 
   if (carga.tipo === 'carregando') {
     return (
-      <Centro papel="status" icone={<Power size={24} strokeWidth={1.5} aria-hidden="true" />} titulo="Lendo os apps de inicialização…" texto="Só os itens do seu usuário. Nada é alterado.">
-        <div className={styles.progresso} aria-hidden="true"><i /></div>
+      <Centro papel="status" icone={<Power size={24} strokeWidth={1.5} aria-hidden="true" />} titulo="Lendo os apps de inicialização…" texto="O app só lê a lista. Nada é alterado.">
+        <BarraIndeterminada rotulo="Lendo os apps de inicialização…" comTempo />
       </Centro>
     )
   }
@@ -65,10 +67,11 @@ export function AbaInicializacao({ carga, mudancas, marcas, ocupado, onAlternar,
     if (filtro === 'nao_iniciam' && a.ativo) return false
     return a.nome.toLowerCase().includes(busca.trim().toLowerCase())
   })
-  const filtros: { id: Filtro; titulo: string }[] = [
-    { id: 'todos', titulo: `Todos ${apps.length}` },
-    { id: 'iniciam', titulo: `Iniciam ${nIniciam}` },
-    { id: 'nao_iniciam', titulo: `Não iniciam ${apps.length - nIniciam}` },
+  // Rótulos do mockup (D-094): Todos, Ligados, Desligados, cada um com a contagem em Plex Mono
+  const filtros: OpcaoFiltro<Filtro>[] = [
+    { id: 'todos', titulo: 'Todos', contador: apps.length },
+    { id: 'iniciam', titulo: 'Ligados', contador: nIniciam },
+    { id: 'nao_iniciam', titulo: 'Desligados', contador: apps.length - nIniciam },
   ]
   const previstos = ativosPrevistos(ativos, mudancas)
   const nomeDe = (id: string) => apps.find(a => a.id === id)?.nome ?? id
@@ -95,13 +98,7 @@ export function AbaInicializacao({ carga, mudancas, marcas, ocupado, onAlternar,
         </div>
 
         <div className={styles.filtros}>
-          <div className={styles.abas} role="group" aria-label="Filtro de apps">
-            {filtros.map(f => (
-              <button key={f.id} type="button" aria-pressed={filtro === f.id} className={`${styles.aba} ${filtro === f.id ? styles.abaAtiva : ''}`} onClick={() => setFiltro(f.id)}>
-                {f.titulo}
-              </button>
-            ))}
-          </div>
+          <Filtros opcoes={filtros} ativo={filtro} onEscolher={setFiltro} rotulo="Filtro de apps" />
           <input type="search" className={styles.busca} placeholder="Buscar app" aria-label="Buscar app" value={busca} onChange={e => setBusca(e.target.value)} />
         </div>
 

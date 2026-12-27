@@ -4,6 +4,7 @@ import { openUrl } from '@tauri-apps/plugin-opener'
 import { formatarDataDriver, linkSeguro, podeAbrirNoNavegador, type DriverVisivel, type LinkOficial } from '../../hooks/drivers'
 import { useDrivers } from '../../hooks/useDrivers'
 import { Chip } from './Chips'
+import { BarraIndeterminada } from '../../components/Progresso/BarraIndeterminada'
 import styles from './Otimizacoes.module.css'
 
 const AVISO = 'Mostra o que está instalado. O app não baixa nem instala drivers.'
@@ -94,7 +95,7 @@ export function SecaoDrivers() {
   if (carga.tipo === 'carregando') {
     corpo = (
       <div role="status" className={styles.driversEstado}>
-        <div className={styles.progresso} aria-hidden="true"><i /></div>
+        <BarraIndeterminada />
         <span className={styles.muted}>Lendo os drivers instalados...</span>
       </div>
     )

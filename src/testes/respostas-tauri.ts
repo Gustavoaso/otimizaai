@@ -34,6 +34,9 @@ export const RESPOSTAS: Record<string, unknown> = {
     score: 80, status: 'Ok', cpu_score: 80, gpu_score: 100, ram_score: 75, disco_score: 40,
   },
   get_historico: [],
+  // Os dois históricos do backend sempre devolvem lista; as abas leem o tamanho para o contador
+  get_historico_otimizacoes: [],
+  get_historico_limpeza: [],
   get_aviso_historico: null,
   get_atalhos_explorar: [],
   get_recentes_explorar: [],

@@ -250,7 +250,6 @@
 
 .progresso { height: 10px; border-radius: 5px; background: var(--track); overflow: hidden; flex: 1; }
 .progresso > i { display: block; height: 100%; border-radius: 5px; background: var(--accent-text); }
-.progressoIndeterminado > i { width: 100%; background-image: repeating-linear-gradient(135deg, transparent 0 6px, var(--control-border) 6px 7px); background-color: transparent; }
 
 /* Tabelas */
 .tabela { width: 100%; border-collapse: collapse; }
@@ -348,25 +347,6 @@ button.degrau { cursor: pointer; }
 button.degrau:hover { background: var(--surface-hover); }
 .degrauAtual { composes: degrau; color: var(--text-primary); background: var(--track); }
 .separador { color: var(--control-border); display: inline-flex; }
-
-.abas { display: inline-flex; gap: 3px; background: var(--track); padding: 3px; border-radius: 10px; margin-left: auto; }
-.aba {
-  height: 28px;
-  padding: 0 11px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  border-radius: 7px;
-  font-family: var(--font-body);
-  font-weight: 600;
-  font-size: 12px;
-  color: var(--text-secondary);
-  white-space: nowrap;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.abaAtiva { background: var(--surface); color: var(--text-primary); box-shadow: 0 0 0 1px var(--border); }
 
 .corpo { display: grid; gap: 12px; flex: 1; min-height: 0; }
 .corpoDividido { grid-template-columns: minmax(380px, 540px) 1fr; }

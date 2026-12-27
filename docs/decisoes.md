@@ -568,3 +568,9 @@
 **Decisão:** o instalador só registra `OtimizaAi-Sensores` se `$INSTDIR` estiver em Program Files, sem `..` e com conta sem caracteres de XML; fora disso apaga a tarefa antiga e instala sem sensores. A desinstalação apaga `%ProgramData%\OtimizaAi`. Pendente: testar o `.nsh` numa VM Windows (não compila no Linux).
 **Descartado:** registrar a tarefa em qualquer pasta (código elevado sem UAC se a pasta for gravável por usuário comum).
 **Afeta:** 367a97e, 13a2d2b · `src-tauri/instalador-hooks.nsh`, `sensores_helper.rs`
+
+## D-094 · 2026-12-27 · dono · aprovada
+**Contexto:** auditoria de design das Otimizações: abas com 28 px e contraste 1,39:1 da aba ativa, cinco cópias de CSS de abas, barra indeterminada parada e ícones de carregamento sem girar. O dono viu o mockup `docs/mockups/otimizacoes-menu-2026-12-27.html` com duas variações e escolheu a **B** ("sublinhado com acento de seleção").
+**Decisão:** abas sublinhadas de 44 px com barra de 3 px e indicador que desliza, num componente único (`src/components/Abas`), e uma barra indeterminada única (trecho de 38% correndo, 1,5 s). Nasce um acento único de seleção, `#4CC2FF` no escuro e `#005FB8` no claro (tokens `--c-sel`, `--c-onsel`, `--c-selbg`), usado só para seleção, foco e progresso, nunca para estado (Normal, Atenção e Crítico seguem neutro, âmbar e vermelho). Exceção registrada em `docs/visual.md`. A Sidebar e o seletor de janela da Visão Geral seguem presos ao mockup R2.
+**Descartado:** variação A (segmentado invertido, só neutros).
+**Afeta:** `src/components/Abas`, `src/components/Progresso`, `src/tokens/theme.ts`, `src/styles/globals.css` · `docs/visual.md`

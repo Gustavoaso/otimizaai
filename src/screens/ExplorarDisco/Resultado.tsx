@@ -13,6 +13,7 @@ import {
   TriangleAlert,
 } from 'lucide-react'
 import { useExplorar } from '../../hooks/explorar'
+import { Abas } from '../../components/Abas/Abas'
 import { Cabecalho, Recusa } from './Comum'
 import { ListaPastas } from './ListaPastas'
 import { MapaPastas } from './MapaPastas'
@@ -109,20 +110,15 @@ export function Resultado() {
             })}
           </ol>
         </nav>
-        <div className={styles.abas} role="tablist" aria-label="Modo de exibição">
-          {MODOS.map(({ id, rotulo, Icone }) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={modo === id}
-              className={`${styles.aba} ${modo === id ? styles.abaAtiva : ''}`}
-              onClick={() => setModo(id)}
-            >
-              <Icone size={14} strokeWidth={1.5} aria-hidden="true" />
-              {rotulo}
-            </button>
-          ))}
+        <div style={{ marginLeft: 'auto' }}>
+          <Abas
+            compacta
+            abas={MODOS.map(({ id, rotulo, Icone }) => ({ id, titulo: rotulo, Icone }))}
+            ativa={modo}
+            onEscolher={setModo}
+            rotulo="Modo de exibição"
+            prefixoId="modo"
+          />
         </div>
       </div>
 

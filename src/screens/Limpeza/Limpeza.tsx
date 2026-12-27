@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { AlertTriangle, Eraser, RefreshCw, Search } from 'lucide-react'
+import { AlertTriangle, Eraser, History, Power, RefreshCw, Search } from 'lucide-react'
+import { Abas, type ItemAba } from '../../components/Abas/Abas'
+import { BarraIndeterminada } from '../../components/Progresso/BarraIndeterminada'
 import { useHistoricoLimpeza, useLimpeza } from '../../hooks/useLimpeza'
 import { Automatica } from './Automatica'
 import { Historico } from './Historico'
@@ -8,12 +10,6 @@ import { Sugestoes } from './Sugestoes'
 import styles from './Limpeza.module.css'
 
 type Aba = 'sugestoes' | 'historico' | 'automatica'
-
-const ABAS: { id: Aba; titulo: string }[] = [
-  { id: 'sugestoes', titulo: 'Sugestões' },
-  { id: 'historico', titulo: 'Histórico' },
-  { id: 'automatica', titulo: 'Automática' },
-]
 
 export function Limpeza() {
   const limpeza = useLimpeza()
@@ -36,28 +32,20 @@ export function Limpeza() {
           ? 'Limpeza concluída.'
           : ''
 
+  const limpezas = historico.tipo === 'pronto' ? historico.registros.length : 0
+  const abas: ItemAba<Aba>[] = [
+    { id: 'sugestoes', titulo: 'Sugestões', Icone: Search },
+    { id: 'historico', titulo: 'Histórico', Icone: History, contador: limpezas || undefined },
+    { id: 'automatica', titulo: 'Automática', Icone: Power },
+  ]
+
   return (
     <div className={styles.pagina}>
-      <div className={styles.rolagem} style={{ flex: 'none', paddingBottom: 0, overflow: 'visible' }}>
-        <div className={styles.cabecalho} style={{ marginBottom: 0 }}>
-          {/* O título "Limpeza de disco" já está no cabeçalho do app (App.tsx): aqui só o subtítulo */}
-          <div className={styles.muted}>{subtitulo}</div>
-          <div className={styles.abas} role="tablist" aria-label="Seções da Limpeza">
-            {ABAS.map(a => (
-              <button
-                key={a.id}
-                type="button"
-                role="tab"
-                aria-selected={aba === a.id}
-                className={`${styles.aba} ${aba === a.id ? styles.abaAtiva : ''}`}
-                onClick={() => setAba(a.id)}
-              >
-                {a.titulo}
-              </button>
-            ))}
-          </div>
-        </div>
+      {/* O título "Limpeza de disco" já está no cabeçalho do app (App.tsx): aqui só o subtítulo e, numa linha própria, as abas */}
+      <div className={styles.topoPagina}>
+        <div className={styles.muted}>{subtitulo}</div>
       </div>
+      <Abas abas={abas} ativa={aba} onEscolher={setAba} rotulo="Seções da Limpeza" />
 
       {aba === 'historico' && <Historico estado={historico} onDesfazer={desfazer} />}
       {aba === 'automatica' && <Automatica />}
@@ -70,9 +58,7 @@ export function Limpeza() {
               </span>
               <h2 className={styles.h2}>Analisando…</h2>
               <p className={styles.muted}>O app lê só nomes, tamanhos e datas. Nada é alterado.</p>
-              <div className={styles.progresso} role="progressbar" aria-label="Analisando">
-                <i />
-              </div>
+              <BarraIndeterminada rotulo="Analisando" comTempo />
             </div>
           )}
 
@@ -123,9 +109,7 @@ export function Limpeza() {
               </span>
               <h2 className={styles.h2}>Trabalhando…</h2>
               <p className={styles.muted}>Confira o resultado quando terminar. Não feche o app.</p>
-              <div className={styles.progresso} role="progressbar" aria-label="Trabalhando">
-                <i />
-              </div>
+              <BarraIndeterminada rotulo="Trabalhando" />
             </div>
           )}
 

@@ -334,7 +334,7 @@ describe('Otimizações: Modo mínimo (RN24d)', () => {
     invokeMock.mockImplementation(async (comando: string) => (comando === 'get_modo_minimo' ? lista() : base(comando)))
     render(<Otimizacoes />)
     await screen.findByRole('heading', { name: /Desempenho/ })
-    fireEvent.click(screen.getByRole('tab', { name: 'Histórico' }))
+    fireEvent.click(screen.getByRole('tab', { name: /^Histórico/ }))
     expect(await screen.findByText('Modo mínimo', { selector: 'div' })).toBeInTheDocument()
     expect(screen.getByText('Xbox')).toBeInTheDocument()
     expect(screen.getByText('Juntar serviços no mesmo processo')).toBeInTheDocument()

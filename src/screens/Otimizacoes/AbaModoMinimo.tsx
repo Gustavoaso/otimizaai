@@ -17,6 +17,7 @@ import type { Carga } from '../../hooks/useOtimizacoes'
 import { Centro } from './Centro'
 import { Chip } from './Chips'
 import { Confirmacao } from './Confirmacao'
+import { BarraIndeterminada } from '../../components/Progresso/BarraIndeterminada'
 import styles from './Otimizacoes.module.css'
 
 interface Props {
@@ -259,7 +260,7 @@ export function AbaModoMinimo(p: Props) {
   if (carga.tipo === 'carregando') {
     return (
       <Centro papel="status" icone={<Layers size={24} strokeWidth={1.5} aria-hidden="true" />} titulo="Lendo o Modo mínimo…" texto="O app só lê o registro. Nada é alterado.">
-        <div className={styles.progresso} aria-hidden="true"><i /></div>
+        <BarraIndeterminada />
       </Centro>
     )
   }

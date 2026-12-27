@@ -9,6 +9,7 @@ import {
 import { Centro } from './Centro'
 import { Chip } from './Chips'
 import { Confirmacao } from './Confirmacao'
+import { BarraIndeterminada } from '../../components/Progresso/BarraIndeterminada'
 import styles from './Otimizacoes.module.css'
 
 interface Props {
@@ -74,7 +75,7 @@ export function AbaAjustes({ carga, ocupado, onAplicarAjuste, onDesfazer, onReca
   if (carga.tipo === 'carregando') {
     return (
       <Centro papel="status" icone={<SlidersHorizontal size={24} strokeWidth={1.5} aria-hidden="true" />} titulo="Lendo os ajustes…" texto="O app só lê as configurações. Nada é alterado.">
-        <div className={styles.progresso} aria-hidden="true"><i /></div>
+        <BarraIndeterminada />
       </Centro>
     )
   }

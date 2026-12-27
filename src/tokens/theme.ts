@@ -35,11 +35,15 @@ const primitivos = {
   'amber-100': '#F8E7C6',
   'red-700': '#B3261E',
   'red-100': '#F8DAD7',
+  // Acento único de seleção (D-094): só seleção, foco e progresso, nunca estado
+  'sel-d': '#4CC2FF',
+  'sel-l': '#005FB8',
 } as const
 
 const p = primitivos
 
 // Camada 2: papéis por tema. Estado normal é neutro; cor só em atenção e crítico.
+// Exceção (D-094): `sel`/`onsel` são o acento de seleção. `--c-selbg` (fundo da aba ativa) é só CSS: mistura de `sel` com a superfície.
 const escuro = {
   bg: p['gr-950'],
   side: p['gr-950'],
@@ -59,6 +63,8 @@ const escuro = {
   warnbg: p['amber-950'],
   crit: p['red-400'],
   critbg: p['red-950'],
+  sel: p['sel-d'],
+  onsel: p['gr-950'],
 } as const
 
 const claro: Record<keyof typeof escuro, string> = {
@@ -80,6 +86,8 @@ const claro: Record<keyof typeof escuro, string> = {
   warnbg: p['amber-100'],
   crit: p['red-700'],
   critbg: p['red-100'],
+  sel: p['sel-l'],
+  onsel: p['pa-50'],
 }
 
 export const theme = {
