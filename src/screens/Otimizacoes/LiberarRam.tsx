@@ -210,7 +210,7 @@ function Item({ g, marcado, onAlternar }: { g: GrupoProcesso; marcado: boolean; 
         <div className={styles.muted}>
           {g.protegido ? TEXTO_PROTECAO[g.protegido] : `${g.processos} ${g.processos === 1 ? 'processo' : 'processos'}`}
         </div>
-        <div className={styles.muted}>{descricao}</div>
+        {(!protegido || selo !== 'desconhecido') && <div className={styles.muted}>{descricao}</div>}
         {!protegido && (
           <div style={{ marginTop: 4 }}>
             <Chip tom={TOM_SELO[selo]} icone={ICONE_SELO[selo]}>{TEXTO_SELO[selo]}</Chip>
