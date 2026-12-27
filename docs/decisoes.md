@@ -562,3 +562,9 @@
 **Decisão:** os sensores (RN30) ligam sozinhos, sem botão, sem UAC depois da instalação e sem opção de desativar. O instalador NSIS (UAC do instalador = consentimento) registra a tarefa agendada `OtimizaAi-Sensores` (privilégio alto, só sob demanda, ação fixa sem argumentos) e a desinstalação a remove; o app a dispara ao abrir com `schtasks /run`. A troca passa para `%ProgramData%\OtimizaAi\sensores\`, pasta criada pelo auxiliar elevado com escrita só de Administradores/SYSTEM; o auxiliar encerra quando o app deixa de existir. Custo aceito: um auxiliar com poder alto registrado de forma permanente; só conta administradora inicia a tarefa. Revisa a D-090 nos pontos botão, UAC por clique e canal por arquivos na pasta do app. Diferença do mockup R2 (D-074): o botão "Ativar leitura de sensores" e a nota "Pede permissão ao sistema" saem; no lugar da lista Componentes fica só o estado da leitura.
 **Descartado:** UAC a cada abertura; tarefa com confirmação na primeira abertura.
 **Afeta:** sensores-helper/, src-tauri/instalador-hooks.nsh, src-tauri/tauri.conf.json, src-tauri/src/coleta/sensores_helper.rs, src/hooks/sensores.ts, src/screens/Dashboard · docs/regras-de-negocio.md (RN30) · docs/arquitetura.md · AGENTS.md (Stack)
+
+## D-093 · 2026-12-27 · agente N1 · aprovada
+**Contexto:** a tarefa agendada elevada dos sensores é criada pelo instalador (escolha do dono: sem botão, sem UAC a cada uso).
+**Decisão:** o instalador só registra `OtimizaAi-Sensores` se `$INSTDIR` estiver em Program Files, sem `..` e com conta sem caracteres de XML; fora disso apaga a tarefa antiga e instala sem sensores. A desinstalação apaga `%ProgramData%\OtimizaAi`. Pendente: testar o `.nsh` numa VM Windows (não compila no Linux).
+**Descartado:** registrar a tarefa em qualquer pasta (código elevado sem UAC se a pasta for gravável por usuário comum).
+**Afeta:** 367a97e, 13a2d2b · `src-tauri/instalador-hooks.nsh`, `sensores_helper.rs`
