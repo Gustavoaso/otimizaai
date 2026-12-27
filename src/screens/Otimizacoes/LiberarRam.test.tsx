@@ -33,6 +33,21 @@ describe('Liberar RAM: lista', () => {
     expect(screen.getByText('2.140 MB')).toBeInTheDocument()
   })
 
+  it('cada processo traz descrição e selo em texto; o desconhecido diz que não sabe', async () => {
+    const desconhecido: GrupoProcesso = {
+      nome: 'xyzabc.exe', nome_exibicao: 'xyzabc', exe: null, pids: [77], processos: 1, bytes: 50_000_000, protegido: null,
+    }
+    const lista = { ...LISTA_RAM, grupos: [...LISTA_RAM.grupos, desconhecido] }
+    await abrir({ get_lista_ram: lista })
+    expect(screen.getByText(/Google Chrome, navegador/)).toBeInTheDocument()
+    expect(screen.getAllByText('Seguro encerrar').length).toBeGreaterThan(0)
+    expect(screen.getByText('Não sei o que é: não encerre se não souber.')).toBeInTheDocument()
+    expect(screen.getByText('Não sei, não apague')).toBeInTheDocument()
+    // só descreve: nada vem marcado por causa do selo
+    expect(screen.getByRole('checkbox', { name: 'Marcar Google Chrome' })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Marcar xyzabc' })).not.toBeChecked()
+  })
+
   it('protegidos aparecem com cadeado e motivo em texto, sem caixa para marcar', async () => {
     await abrir()
     expect(screen.getByRole('heading', { name: 'Nunca fecho estes' })).toBeInTheDocument()

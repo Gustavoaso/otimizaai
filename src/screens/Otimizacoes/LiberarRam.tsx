@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { AlertTriangle, Check, History, Lock, MemoryStick, RefreshCw, X } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { AlertTriangle, Check, HelpCircle, History, Lock, MemoryStick, RefreshCw, X } from 'lucide-react'
 import { useLiberarRam } from '../../hooks/useLiberarRam'
 import type { Carga } from '../../hooks/useOtimizacoes'
 import {
@@ -17,6 +17,7 @@ import {
   type GrupoProcesso,
   type ResultadoFechamento,
 } from '../../hooks/otimizacoes'
+import { TEXTO_SELO, descreverProcesso, type Selo } from '../../hooks/processos-conhecidos'
 import { Centro } from './Centro'
 import { Chip } from './Chips'
 import { Confirmacao } from './Confirmacao'
@@ -187,8 +188,16 @@ function Resultado({ r, onConcluir, onHistorico }: {
   )
 }
 
+const TOM_SELO = { seguro: 'ok', cuidado: 'aviso', desconhecido: 'neutro' } as const
+const ICONE_SELO: Record<Selo, ReactNode> = {
+  seguro: <Check size={12} aria-hidden="true" />,
+  cuidado: <AlertTriangle size={12} aria-hidden="true" />,
+  desconhecido: <HelpCircle size={12} aria-hidden="true" />,
+}
+
 function Item({ g, marcado, onAlternar }: { g: GrupoProcesso; marcado: boolean; onAlternar: () => void }) {
   const protegido = g.protegido !== null
+  const { descricao, selo } = descreverProcesso(g.nome)
   return (
     <div className={`${styles.linha} ${marcado ? styles.linhaMarcada : ''}`}>
       {protegido ? (
@@ -201,6 +210,12 @@ function Item({ g, marcado, onAlternar }: { g: GrupoProcesso; marcado: boolean; 
         <div className={styles.muted}>
           {g.protegido ? TEXTO_PROTECAO[g.protegido] : `${g.processos} ${g.processos === 1 ? 'processo' : 'processos'}`}
         </div>
+        {(!protegido || selo !== 'desconhecido') && <div className={styles.muted}>{descricao}</div>}
+        {!protegido && (
+          <div style={{ marginTop: 4 }}>
+            <Chip tom={TOM_SELO[selo]} icone={ICONE_SELO[selo]}>{TEXTO_SELO[selo]}</Chip>
+          </div>
+        )}
       </div>
       <span className={styles.tamanho}>{formatarMb(g.bytes)}</span>
     </div>

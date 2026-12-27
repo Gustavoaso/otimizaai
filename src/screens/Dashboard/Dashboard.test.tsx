@@ -358,7 +358,7 @@ describe('Dashboard: gráfico', () => {
     expect(abas.map((a) => a.textContent)).toEqual(['CPU', 'RAM', 'Disco', 'Rede'])
     expect(abas.map((a) => a.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false', 'false'])
     expect(screen.getByRole('tabpanel', { name: 'CPU, 5 min' })).toHaveTextContent('55%')
-    expect(screen.getByRole('tabpanel')).toHaveTextContent('3,2 GHz · 2 threads ativas')
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('3,2 GHz · 55% de uso')
 
     fireEvent.click(screen.getByRole('tab', { name: 'RAM' }))
     await act(() => vi.advanceTimersByTimeAsync(0))

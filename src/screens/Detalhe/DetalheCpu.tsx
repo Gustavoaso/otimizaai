@@ -16,7 +16,6 @@ import {
   JANELA_5_MIN,
   JANELA_INICIAL,
   numero,
-  threadsAtivas,
 } from '../Dashboard/regras-visao-geral'
 import styles from './DetalheCpu.module.css'
 
@@ -71,8 +70,7 @@ export function DetalheCpu({ onNavegar }: { onNavegar?: (id: string) => void } =
         const cabecalhoGrafico = {
           valor: semUso ? null : { texto: metrica.uso_total?.toFixed(0) ?? '', unidade: '%' },
           semLeitura: INDISPONIVEL,
-          // PREMISSA: thread ativa = núcleo lógico com pelo menos 1% de uso na leitura atual
-          detalhe: `${threadsAtivas(metrica.uso_por_nucleo)} de ${metrica.num_nucleos_logicos} threads ativas`,
+          detalhe: semUso ? null : `${metrica.uso_total?.toFixed(0)}% de uso`,
         }
         return (
           <>

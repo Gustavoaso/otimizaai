@@ -33,7 +33,6 @@ import {
   nivelDaNota,
   numero,
   textoAtualizado,
-  threadsAtivas,
   type NivelNota,
 } from './regras-visao-geral'
 import styles from './Dashboard.module.css'
@@ -261,9 +260,8 @@ export function Dashboard() {
     cpu: {
       valor: metricaCpu && metricaCpu.uso_total !== null ? { texto: metricaCpu.uso_total.toFixed(0), unidade: '%' } : null,
       semLeitura: metricaCpu ? INDISPONIVEL : semCpu,
-      // PREMISSA: thread ativa = núcleo lógico com pelo menos 1% de uso na leitura atual
       detalhe: metricaCpu
-        ? `${metricaCpu.frequencia_mhz > 0 ? `${gigahertz(metricaCpu.frequencia_mhz)} · ` : ''}${threadsAtivas(metricaCpu.uso_por_nucleo)} threads ativas`
+        ? `${metricaCpu.frequencia_mhz > 0 ? `${gigahertz(metricaCpu.frequencia_mhz)} · ` : ''}${metricaCpu.uso_total !== null ? `${metricaCpu.uso_total.toFixed(0)}% de uso` : INDISPONIVEL}`
         : null,
     },
     ram: {

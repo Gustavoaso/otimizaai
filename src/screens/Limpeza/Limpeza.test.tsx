@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+// @ts-expect-error sem @types/node no projeto (mesmo caso de tokens/theme.test.ts)
+import { readFileSync } from 'node:fs'
 import { invoke } from '@tauri-apps/api/core'
 import { Limpeza } from './Limpeza'
 import { HISTORICO, PLANO_VAZIO, RESULTADO_MOVER, responderLimpeza } from '../../testes/limpeza-simulado'
@@ -16,6 +18,26 @@ async function abrir(trocas: Record<string, unknown> = {}, erros: Record<string,
   render(<Limpeza />)
   await screen.findByRole('heading', { name: 'Temporários do usuário' })
 }
+
+// O jsdom não aplica CSS de módulo: lê o arquivo para provar que a animação existe
+const css = readFileSync('src/screens/Limpeza/Limpeza.module.css', 'utf8')
+
+describe('Limpeza: barra de progresso', () => {
+  afterEach(cleanup)
+
+  it('é indeterminada (sem valor) e rotulada em texto enquanto analisa', () => {
+    invokeMock.mockImplementation(responderLimpeza())
+    render(<Limpeza />)
+    const barraAnalise = screen.getByRole('progressbar', { name: 'Analisando' })
+    expect(barraAnalise).not.toHaveAttribute('aria-valuenow')
+  })
+
+  it('o CSS anima a barra e para a animação com prefers-reduced-motion', () => {
+    expect(css).toMatch(/@keyframes correrBarra/)
+    expect(css).toMatch(/\.progresso > i \{[^}]*animation: correrBarra/)
+    expect(css).toMatch(/prefers-reduced-motion: reduce\)\s*\{\s*\.progresso > i \{[^}]*animation: none/)
+  })
+})
 
 describe('Limpeza: sugestões', () => {
   beforeEach(() => vi.clearAllMocks())
