@@ -18,26 +18,73 @@
   Push $R1
   Push $R2
   Push $R3
-  ; XML na pasta de instalação (só administrador grava ali): um processo comum não troca o arquivo entre escrever e registrar
+  Push $R4
+  Push $R5
+  Push $R6
+  Push $R7
   ReadEnvStr $R1 USERDOMAIN
   ReadEnvStr $R2 USERNAME
-  StrCpy $R0 "$INSTDIR\sensores-helper\tarefa-sensores.xml"
-  FileOpen $R3 "$R0" w
-  ${If} $R3 != ""
-    FileWriteWord $R3 "65279"
-    FileWriteUTF16LE $R3 '<?xml version="1.0" encoding="UTF-16"?>$\r$\n'
-    FileWriteUTF16LE $R3 '<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">$\r$\n'
-    FileWriteUTF16LE $R3 '<RegistrationInfo><Description>OtimizaAi: leitura de sensores (somente leitura). Criada pelo instalador e removida na desinstalacao.</Description></RegistrationInfo>$\r$\n'
-    FileWriteUTF16LE $R3 '<Triggers />$\r$\n'
-    FileWriteUTF16LE $R3 '<Principals><Principal id="Author"><UserId>$R1\$R2</UserId><LogonType>InteractiveToken</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>$\r$\n'
-    FileWriteUTF16LE $R3 '<Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><AllowHardTerminate>true</AllowHardTerminate><StartWhenAvailable>false</StartWhenAvailable><AllowStartOnDemand>true</AllowStartOnDemand><Enabled>true</Enabled><Hidden>false</Hidden><ExecutionTimeLimit>PT0S</ExecutionTimeLimit><Priority>7</Priority></Settings>$\r$\n'
-    FileWriteUTF16LE $R3 '<Actions Context="Author"><Exec><Command>$INSTDIR\sensores-helper\sensores-helper.exe</Command></Exec></Actions>$\r$\n'
-    FileWriteUTF16LE $R3 '</Task>$\r$\n'
-    FileClose $R3
-    nsExec::Exec '"$SYSDIR\schtasks.exe" /create /f /tn "OtimizaAi-Sensores" /xml "$R0"'
-    Pop $0
-    Delete "$R0"
+  ; Guarda 1 (D-035): tarefa elevada só se a instalação estiver em Program Files (gravável só por administrador).
+  ; Em pasta gravável por usuário comum seria código elevado sem UAC. $R4 = 1 quando pode registrar.
+  StrCpy $R4 "0"
+  StrCpy $R5 "$INSTDIR\"
+  StrCpy $R0 "$PROGRAMFILES64\"
+  StrLen $R6 "$R0"
+  StrCpy $R7 "$R5" $R6
+  ${If} $R7 == "$R0"
+    StrCpy $R4 "1"
   ${EndIf}
+  StrCpy $R0 "$PROGRAMFILES\"
+  StrLen $R6 "$R0"
+  StrCpy $R7 "$R5" $R6
+  ${If} $R7 == "$R0"
+    StrCpy $R4 "1"
+  ${EndIf}
+  ; Guarda 2: o XML leva domínio e usuário sem escape; com < > & " ' não registra
+  StrCpy $R5 "$R1$R2"
+  StrCpy $R6 "0"
+  ${While} $R4 == "1"
+    StrCpy $R7 "$R5" 1 $R6
+    ${If} $R7 == ""
+      ${Break}
+    ${EndIf}
+    ${If} $R7 == "<"
+    ${OrIf} $R7 == ">"
+    ${OrIf} $R7 == "&"
+    ${OrIf} $R7 == '"'
+    ${OrIf} $R7 == "'"
+      StrCpy $R4 "0"
+    ${EndIf}
+    IntOp $R6 $R6 + 1
+  ${EndWhile}
+  ${If} $R4 != "1"
+    ; Fora da regra: apaga tarefa antiga, não registra e segue instalando sem sensores
+    nsExec::Exec '"$SYSDIR\schtasks.exe" /delete /f /tn "OtimizaAi-Sensores"'
+    Pop $0
+  ${Else}
+    ; XML na pasta de instalação (só administrador grava ali): um processo comum não troca o arquivo entre escrever e registrar
+    StrCpy $R0 "$INSTDIR\sensores-helper\tarefa-sensores.xml"
+    FileOpen $R3 "$R0" w
+    ${If} $R3 != ""
+      FileWriteWord $R3 "65279"
+      FileWriteUTF16LE $R3 '<?xml version="1.0" encoding="UTF-16"?>$\r$\n'
+      FileWriteUTF16LE $R3 '<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">$\r$\n'
+      FileWriteUTF16LE $R3 '<RegistrationInfo><Description>OtimizaAi: leitura de sensores (somente leitura). Criada pelo instalador e removida na desinstalacao.</Description></RegistrationInfo>$\r$\n'
+      FileWriteUTF16LE $R3 '<Triggers />$\r$\n'
+      FileWriteUTF16LE $R3 '<Principals><Principal id="Author"><UserId>$R1\$R2</UserId><LogonType>InteractiveToken</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>$\r$\n'
+      FileWriteUTF16LE $R3 '<Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><AllowHardTerminate>true</AllowHardTerminate><StartWhenAvailable>false</StartWhenAvailable><AllowStartOnDemand>true</AllowStartOnDemand><Enabled>true</Enabled><Hidden>false</Hidden><ExecutionTimeLimit>PT0S</ExecutionTimeLimit><Priority>7</Priority></Settings>$\r$\n'
+      FileWriteUTF16LE $R3 '<Actions Context="Author"><Exec><Command>$INSTDIR\sensores-helper\sensores-helper.exe</Command></Exec></Actions>$\r$\n'
+      FileWriteUTF16LE $R3 '</Task>$\r$\n'
+      FileClose $R3
+      nsExec::Exec '"$SYSDIR\schtasks.exe" /create /f /tn "OtimizaAi-Sensores" /xml "$R0"'
+      Pop $0
+      Delete "$R0"
+    ${EndIf}
+  ${EndIf}
+  Pop $R7
+  Pop $R6
+  Pop $R5
+  Pop $R4
   Pop $R3
   Pop $R2
   Pop $R1
@@ -49,4 +96,9 @@
   Pop $0
   nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM sensores-helper.exe'
   Pop $0
+!macroend
+
+!macro NSIS_HOOK_POSTUNINSTALL
+  ; Só a pasta do app em %ProgramData% (saída dos sensores); nada fora dela
+  RMDir /r "$COMMONPROGRAMDATA\OtimizaAi"
 !macroend

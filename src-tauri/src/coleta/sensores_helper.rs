@@ -625,6 +625,10 @@ mod tests {
         let nsh = include_str!("../../instalador-hooks.nsh");
         assert!(nsh.contains(&format!("\"{NOME_TAREFA}\"")), "o .nsh precisa usar o mesmo nome da tarefa");
         assert!(nsh.contains("sensores-helper\\sensores-helper.exe"));
+        assert!(nsh.contains("HighestAvailable"));
+        assert!(nsh.contains("<Triggers />"), "tarefa sem gatilho");
+        assert!(!nsh.contains("<Triggers>"), "tarefa sem gatilho");
+        assert!(nsh.contains("$PROGRAMFILES64") && nsh.contains("$PROGRAMFILES\\"), "guarda de Program Files");
     }
 
     #[test]
