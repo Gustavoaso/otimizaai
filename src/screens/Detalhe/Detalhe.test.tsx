@@ -77,7 +77,7 @@ describe('telas de detalhe', () => {
     expect(dado('Núcleos / threads')).toBe('Núcleos / threads1 / 2')
     expect(dado('Base / máx.')).toBe('Base / máx.Indisponível')
     expect(screen.getByText('92%')).toBeInTheDocument()
-    expect(screen.getByText('2 de 2 threads ativas')).toBeInTheDocument()
+    expect(screen.getByText('55% de uso')).toBeInTheDocument()
     expect(screen.getByText(/ainda não coleta o uso de CPU por processo/)).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })

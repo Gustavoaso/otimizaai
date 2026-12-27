@@ -14,7 +14,6 @@ import {
   pontosNaJanela,
   rotulosEixoY,
   textoAtualizado,
-  threadsAtivas,
   trechosDe,
   JANELAS,
   JANELA_INICIAL,
@@ -128,9 +127,5 @@ describe('textos e notas', () => {
   })
   it('nota: 80 ou mais é bom, 50 ou mais atenção, abaixo disso crítico (health.rs)', () => {
     expect([100, 80, 79, 50, 49, 0].map(nivelDaNota)).toEqual(['ok', 'ok', 'warn', 'warn', 'crit', 'crit'])
-  })
-  it('thread ativa é núcleo com pelo menos 1% de uso; valores inválidos não contam', () => {
-    expect(threadsAtivas([0, 0.9, 1, 50, Number.NaN])).toBe(2)
-    expect(threadsAtivas([])).toBe(0)
   })
 })

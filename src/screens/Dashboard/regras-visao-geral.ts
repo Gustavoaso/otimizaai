@@ -161,11 +161,6 @@ export function nivelDaNota(nota: number): NivelNota {
   return nota >= 80 ? 'ok' : nota >= 50 ? 'warn' : 'crit'
 }
 
-/** PREMISSA: thread ativa = núcleo lógico com pelo menos 1% de uso na leitura atual */
-export function threadsAtivas(usoPorNucleo: number[]): number {
-  return usoPorNucleo.filter((u) => Number.isFinite(u) && u >= 1).length
-}
-
 export function gigahertz(mhz: number): string {
   return `${numero(mhz / 1000, 1)} GHz`
 }
