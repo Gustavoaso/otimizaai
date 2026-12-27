@@ -4,6 +4,7 @@ import type { AdaptadorDns, ListaDns, ServidorDns } from '../../hooks/dns'
 import { useDns } from '../../hooks/useDns'
 import { Chip } from './Chips'
 import { Confirmacao } from './Confirmacao'
+import { BarraIndeterminada } from '../../components/Progresso/BarraIndeterminada'
 import styles from './Otimizacoes.module.css'
 
 const PRIVACIDADE = 'ao trocar, as consultas de nome (os sites que você acessa) passam a ir ao servidor escolhido, um terceiro, e não ao seu provedor. O app não promete mudança de velocidade.'
@@ -221,7 +222,7 @@ export function SecaoDns() {
   if (dns.carga.tipo === 'carregando') {
     corpo = (
       <div role="status" className={styles.driversEstado}>
-        <div className={styles.progresso} aria-hidden="true"><i /></div>
+        <BarraIndeterminada />
         <span className={styles.muted}>Lendo os adaptadores de rede...</span>
       </div>
     )

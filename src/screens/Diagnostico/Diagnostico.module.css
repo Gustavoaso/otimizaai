@@ -21,11 +21,7 @@
 .numero { font-family: var(--font-display); font-size: 22px; line-height: 1; letter-spacing: 0.02em; }
 
 .seletorLinha { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.seletor { display: inline-flex; gap: 3px; background: var(--track); padding: 3px; border-radius: 10px; }
-.opcao { height: 28px; padding: 0 11px; border: 0; border-radius: 7px; background: transparent; color: var(--text-secondary); font-family: var(--font-body); font-weight: 600; font-size: 12px; cursor: pointer; }
-.opcaoAtiva { background: var(--surface); color: var(--text-primary); box-shadow: 0 0 0 1px var(--border); }
-.opcao:disabled { opacity: 0.55; cursor: not-allowed; border: 1px dashed var(--control-border); }
-.opcao:focus-visible, .botao:focus-visible, .link:focus-visible, .cabecalhoAchado:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.botao:focus-visible, .link:focus-visible, .cabecalhoAchado:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 
 .feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .cartao { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; border-left-width: 4px; }

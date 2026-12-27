@@ -27,7 +27,7 @@ describe('Otimizações: ajustes', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Lendo os ajustes…')
     await screen.findByRole('heading', { name: /Desempenho/ })
     expect(screen.queryByRole('group', { name: 'Perfis' })).not.toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'Ajustes' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /^Ajustes/ })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /Privacidade e conforto/ })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /chega na Onda 3/ })).toBeInTheDocument()
     expect(screen.getByText('4 ajustes disponíveis · nada muda sem o seu OK.')).toBeInTheDocument()
@@ -117,7 +117,7 @@ describe('Otimizações: apps de inicialização', () => {
 
   async function abrirAba() {
     await abrir()
-    fireEvent.click(screen.getByRole('tab', { name: 'Apps de inicialização' }))
+    fireEvent.click(screen.getByRole('tab', { name: /^Inicialização/ }))
   }
   const interruptor = (nome: string) => screen.getByRole('switch', { name: `Iniciar ${nome} com o sistema` })
 
@@ -163,9 +163,9 @@ describe('Otimizações: apps de inicialização', () => {
     await waitFor(() => expect(chamadas('desfazer_lote_otimizacao')).toEqual([['desfazer_lote_otimizacao', { loteId: 21 }]]))
   })
 
-  it('filtra por "Não iniciam" e busca por nome', async () => {
+  it('filtra por "Desligados" e busca por nome', async () => {
     await abrirAba()
-    fireEvent.click(screen.getByRole('button', { name: 'Não iniciam 1' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Desligados 1' }))
     expect(screen.getByText('Microsoft Teams')).toBeInTheDocument()
     expect(screen.queryByText('Spotify')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Todos 4' }))
@@ -176,7 +176,7 @@ describe('Otimizações: apps de inicialização', () => {
 
   it('sem apps na inicialização: explica e oferece "Verificar de novo"', async () => {
     await abrir({ get_inicializacao: { apps: [], ativos: 0 } })
-    fireEvent.click(screen.getByRole('tab', { name: 'Apps de inicialização' }))
+    fireEvent.click(screen.getByRole('tab', { name: /^Inicialização/ }))
     expect(screen.getByRole('heading', { name: 'Nenhum app inicia com o sistema' })).toBeInTheDocument()
     fireEvent.click(botao('Verificar de novo'))
     await waitFor(() => expect(chamadas('get_inicializacao').length).toBeGreaterThan(1))
@@ -189,7 +189,7 @@ describe('Otimizações: histórico', () => {
 
   it('lista os lotes dos últimos 30 dias e desfaz o lote', async () => {
     await abrir({ get_historico_otimizacoes: HISTORICO })
-    fireEvent.click(screen.getByRole('tab', { name: 'Histórico' }))
+    fireEvent.click(screen.getByRole('tab', { name: /^Histórico/ }))
     expect(await screen.findByText('Lote antigo (perfil jogo)')).toBeInTheDocument()
     expect(screen.getByText(/apps na inicialização: 3 para 2/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Desfazer o lote/ }))
@@ -198,7 +198,7 @@ describe('Otimizações: histórico', () => {
 
   it('sem registros mostra o estado vazio', async () => {
     await abrir()
-    fireEvent.click(screen.getByRole('tab', { name: 'Histórico' }))
+    fireEvent.click(screen.getByRole('tab', { name: /^Histórico/ }))
     expect(await screen.findByRole('heading', { name: 'Nenhuma otimização nos últimos 30 dias' })).toBeInTheDocument()
   })
 })

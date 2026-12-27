@@ -8,6 +8,7 @@ import { Confirmacao } from './Confirmacao'
 import { SecaoDns } from './SecaoDns'
 import { SecaoDrivers } from './SecaoDrivers'
 import { SecaoPagefile } from './SecaoPagefile'
+import { BarraIndeterminada } from '../../components/Progresso/BarraIndeterminada'
 import styles from './Otimizacoes.module.css'
 
 const ICONE_ITEM: Record<ItemAvancado, ReactNode> = {
@@ -168,7 +169,7 @@ export function AbaAvancado({ carga, plano, esperando, resultados, erro, ocupado
   if (carga.tipo === 'carregando') {
     return (
       <Centro papel="status" icone={<ShieldAlert size={24} strokeWidth={1.5} aria-hidden="true" />} titulo="Lendo o Avançado…" texto="O app só lê o registro. Nada é alterado.">
-        <div className={styles.progresso} aria-hidden="true"><i /></div>
+        <BarraIndeterminada />
       </Centro>
     )
   }

@@ -1,7 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-// @ts-expect-error sem @types/node no projeto (mesmo caso de tokens/theme.test.ts)
-import { readFileSync } from 'node:fs'
 import { invoke } from '@tauri-apps/api/core'
 import { Limpeza } from './Limpeza'
 import { HISTORICO, PLANO_VAZIO, RESULTADO_MOVER, responderLimpeza } from '../../testes/limpeza-simulado'
@@ -19,9 +17,6 @@ async function abrir(trocas: Record<string, unknown> = {}, erros: Record<string,
   await screen.findByRole('heading', { name: 'Temporários do usuário' })
 }
 
-// O jsdom não aplica CSS de módulo: lê o arquivo para provar que a animação existe
-const css = readFileSync('src/screens/Limpeza/Limpeza.module.css', 'utf8')
-
 describe('Limpeza: barra de progresso', () => {
   afterEach(cleanup)
 
@@ -32,10 +27,10 @@ describe('Limpeza: barra de progresso', () => {
     expect(barraAnalise).not.toHaveAttribute('aria-valuenow')
   })
 
-  it('o CSS anima a barra e para a animação com prefers-reduced-motion', () => {
-    expect(css).toMatch(/@keyframes correrBarra/)
-    expect(css).toMatch(/\.progresso > i \{[^}]*animation: correrBarra/)
-    expect(css).toMatch(/prefers-reduced-motion: reduce\)\s*\{\s*\.progresso > i \{[^}]*animation: none/)
+  it('mostra o tempo decorrido enquanto analisa', () => {
+    invokeMock.mockImplementation(responderLimpeza())
+    render(<Limpeza />)
+    expect(screen.getByRole('timer', { name: 'Tempo decorrido' })).toHaveTextContent('00:00')
   })
 })
 
@@ -216,7 +211,7 @@ describe('Limpeza: histórico', () => {
 
   it('lista as limpezas com o estado em texto e Desfazer só onde cabe', async () => {
     await abrir({ get_historico_limpeza: HISTORICO })
-    fireEvent.click(screen.getByRole('tab', { name: 'Histórico' }))
+    fireEvent.click(screen.getByRole('tab', { name: /^Histórico/ }))
     await screen.findByText('Desfazer disponível')
     expect(screen.getByText('Concluída')).toBeInTheDocument()
     expect(screen.getByText('Desfeita')).toBeInTheDocument()
@@ -225,7 +220,7 @@ describe('Limpeza: histórico', () => {
 
   it('"Ver itens" mostra cada item com chip de estado', async () => {
     await abrir({ get_historico_limpeza: HISTORICO })
-    fireEvent.click(screen.getByRole('tab', { name: 'Histórico' }))
+    fireEvent.click(screen.getByRole('tab', { name: /^Histórico/ }))
     const ver = await screen.findAllByRole('button', { name: /Ver itens da limpeza/ })
     fireEvent.click(ver[0] as HTMLElement)
     expect(screen.getByText('Na lixeira')).toBeInTheDocument()
@@ -234,7 +229,7 @@ describe('Limpeza: histórico', () => {
 
   it('Desfazer pelo histórico chama o backend e leva para o resultado', async () => {
     await abrir({ get_historico_limpeza: HISTORICO })
-    fireEvent.click(screen.getByRole('tab', { name: 'Histórico' }))
+    fireEvent.click(screen.getByRole('tab', { name: /^Histórico/ }))
     fireEvent.click(await screen.findByRole('button', { name: 'Desfazer limpeza' }))
     await screen.findByText('1 item restaurado; 1 continua na lixeira.')
     expect(invokeMock).toHaveBeenCalledWith('desfazer_limpeza', { limpezaId: 7 })
@@ -242,13 +237,13 @@ describe('Limpeza: histórico', () => {
 
   it('sem registros: estado vazio com texto', async () => {
     await abrir()
-    fireEvent.click(screen.getByRole('tab', { name: 'Histórico' }))
+    fireEvent.click(screen.getByRole('tab', { name: /^Histórico/ }))
     expect(await screen.findByText('Nenhuma limpeza nos últimos 30 dias')).toBeInTheDocument()
   })
 
   it('erro ao ler o histórico aparece como alerta', async () => {
     await abrir({}, { get_historico_limpeza: 'Não foi possível ler o histórico: x' })
-    fireEvent.click(screen.getByRole('tab', { name: 'Histórico' }))
+    fireEvent.click(screen.getByRole('tab', { name: /^Histórico/ }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível ler o histórico: x')
   })
 })

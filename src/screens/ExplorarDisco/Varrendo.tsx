@@ -2,10 +2,11 @@ import { Check, Clock, FolderSearch, LoaderCircle, X } from 'lucide-react'
 import { useExplorar, type MaiorParcial } from '../../hooks/explorar'
 import { Cabecalho, Recusa } from './Comum'
 import { formatarBytes, formatarCronometro, formatarInteiro } from './regras-explorar'
+import { BarraIndeterminada, classeGirar } from '../../components/Progresso/BarraIndeterminada'
 import styles from './ExplorarDisco.module.css'
 
-const SITUACAO_PARCIAL: Record<MaiorParcial['situacao'], { texto: string; classe: string; Icone: typeof Check }> = {
-  lendo: { texto: 'Lendo…', classe: styles.chipInfo ?? '', Icone: LoaderCircle },
+const SITUACAO_PARCIAL: Record<MaiorParcial['situacao'], { texto: string; classe: string; Icone: typeof Check; gira?: boolean }> = {
+  lendo: { texto: 'Lendo…', classe: styles.chipInfo ?? '', Icone: LoaderCircle, gira: true },
   concluida: { texto: 'Concluída', classe: styles.chipOk ?? '', Icone: Check },
   na_fila: { texto: 'Na fila', classe: styles.chipNeutro ?? '', Icone: Clock },
 }
@@ -49,17 +50,21 @@ export function Varrendo({ caminho }: { caminho: string }) {
         </div>
 
         <div className={styles.linhaProgresso}>
-          <div
-            className={`${styles.progresso} ${arredondado === null ? styles.progressoIndeterminado : ''}`}
-            role="progressbar"
-            aria-label="Progresso da varredura"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={arredondado ?? undefined}
-            aria-valuetext={arredondado === null ? 'Sem estimativa' : `${arredondado}%`}
-          >
-            <i style={{ width: `${arredondado ?? 100}%` }} />
-          </div>
+          {arredondado === null ? (
+            <BarraIndeterminada solta rotulo="Progresso da varredura" textoValor="Sem estimativa" />
+          ) : (
+            <div
+              className={styles.progresso}
+              role="progressbar"
+              aria-label="Progresso da varredura"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={arredondado}
+              aria-valuetext={`${arredondado}%`}
+            >
+              <i style={{ width: `${arredondado}%` }} />
+            </div>
+          )}
           <span className={styles.percentualGrande}>{arredondado === null ? '—' : `${arredondado}%`}</span>
         </div>
         <div className={styles.muted} style={{ marginTop: 6 }}>
@@ -95,14 +100,14 @@ export function Varrendo({ caminho }: { caminho: string }) {
           </thead>
           <tbody>
             {(progresso?.maiores ?? []).map((maior) => {
-              const { texto, classe, Icone } = SITUACAO_PARCIAL[maior.situacao]
+              const { texto, classe, Icone, gira } = SITUACAO_PARCIAL[maior.situacao]
               return (
                 <tr key={maior.nome}>
                   <td><b style={{ fontWeight: 600 }}>{maior.nome}</b></td>
                   <td className={styles.mono}>{maior.bytes > 0 || maior.situacao !== 'na_fila' ? formatarBytes(maior.bytes) : '—'}</td>
                   <td>
                     <span className={`${styles.chip} ${classe}`}>
-                      <Icone size={12} strokeWidth={1.5} aria-hidden="true" />
+                      <Icone size={12} strokeWidth={1.5} className={gira ? classeGirar : undefined} aria-hidden="true" />
                       {texto}
                     </span>
                   </td>

@@ -21,6 +21,7 @@ import { TEXTO_SELO, descreverProcesso, type Selo } from '../../hooks/processos-
 import { Centro } from './Centro'
 import { Chip } from './Chips'
 import { Confirmacao } from './Confirmacao'
+import { BarraIndeterminada } from '../../components/Progresso/BarraIndeterminada'
 import styles from './Otimizacoes.module.css'
 
 const TEXTO_ESTADO: Record<EstadoPrograma, string> = {
@@ -230,7 +231,7 @@ export function LiberarRam() {
   if (estado.tipo === 'carregando') {
     return (
       <Centro papel="status" icone={<MemoryStick size={24} strokeWidth={1.5} aria-hidden="true" />} titulo="Lendo os programas abertos…" texto="O app só lê nomes e consumo de memória. Nada é fechado.">
-        <div className={styles.progresso} aria-hidden="true"><i /></div>
+        <BarraIndeterminada />
       </Centro>
     )
   }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { CircleCheck, Clock, Hourglass, Info, OctagonAlert, PauseCircle, TriangleAlert } from 'lucide-react'
+import { Filtros } from '../../components/Abas/Abas'
 import { useDiagnostico } from '../../hooks/useDiagnostico'
 import {
   contarPorGravidade,
@@ -52,13 +53,12 @@ function Contadores({ resultado }: { resultado: ResultadoDiagnostico | null }) {
 function SeletorJanela({ janela, onEscolher }: { janela: number; onEscolher: (s: number) => void }) {
   return (
     <div className={styles.seletorLinha}>
-      <div className={styles.seletor} role="group" aria-label="Janela de análise">
-        {JANELAS.map((s) => (
-          <button key={s} type="button" className={`${styles.opcao} ${s === janela ? styles.opcaoAtiva : ''}`} aria-pressed={s === janela} onClick={() => onEscolher(s)}>
-            {textoJanela(s)}
-          </button>
-        ))}
-      </div>
+      <Filtros
+        rotulo="Janela de análise"
+        opcoes={JANELAS.map((s) => ({ id: String(s), titulo: textoJanela(s) }))}
+        ativo={String(janela)}
+        onEscolher={(id) => onEscolher(Number(id))}
+      />
     </div>
   )
 }

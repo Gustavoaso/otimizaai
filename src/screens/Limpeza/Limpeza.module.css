@@ -58,36 +58,9 @@
   padding: 16px;
 }
 
-/* Abas (Sugestões, Histórico, Automática) */
-.abas {
-  display: inline-flex;
-  gap: 3px;
-  background: var(--track);
-  padding: 3px;
-  border-radius: 10px;
-}
-
-.aba {
-  height: 28px;
-  padding: 0 11px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  border-radius: 7px;
-  font-family: var(--font-body);
-  font-weight: 600;
-  font-size: 12px;
-  color: var(--text-secondary);
-  white-space: nowrap;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-
-.abaAtiva {
-  background: var(--surface);
-  color: var(--text-primary);
-  box-shadow: 0 0 0 1px var(--border);
+/* Topo da página: subtítulo acima das abas (componente Abas, D-094) */
+.topoPagina {
+  padding: 16px 20px 14px;
 }
 
 /* Botões */
@@ -114,7 +87,6 @@
 }
 
 .botao:focus-visible,
-.aba:focus-visible,
 .linhaBotao:focus-visible,
 .caixa:focus-visible {
   outline: 2px solid var(--accent-text);
@@ -196,55 +168,22 @@
   align-items: center;
   text-align: center;
   gap: 8px;
-  padding: 48px 20px;
+  padding: 56px 20px;
 }
+
+.centro .h2 { font-size: 15px; }
+.centro .muted { font-size: 12.5px; }
 
 .circulo {
   width: 56px;
   height: 56px;
   border-radius: 14px;
-  border: 1px solid var(--control-border);
-  background: var(--track);
+  border: 1px solid var(--c-line);
+  background: var(--c-surface2);
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--text-secondary);
-}
-
-.progresso {
-  width: 100%;
-  max-width: 420px;
-  height: 10px;
-  border-radius: 5px;
-  background: var(--track);
-  overflow: hidden;
-  margin-top: 8px;
-}
-
-/* Barra indeterminada (a análise não tem percentual): o trecho hachurado
-   corre de um lado a outro. Hachura, não só cor. Causa do bug: o <i> tinha
-   só a hachura, sem largura própria nem animação, e ficava parado. */
-.progresso > i {
-  display: block;
-  width: 40%;
-  height: 100%;
-  border-radius: 5px;
-  background-color: var(--control-border);
-  background-image: repeating-linear-gradient(135deg, transparent 0 6px, var(--track) 6px 8px);
-  animation: correrBarra 1.4s ease-in-out infinite;
-}
-
-@keyframes correrBarra {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(250%); }
-}
-
-/* Sem movimento: o trecho fica parado e ocupa a barra toda, com a hachura */
-@media (prefers-reduced-motion: reduce) {
-  .progresso > i {
-    width: 100%;
-    animation: none;
-  }
 }
 
 /* Resumo no topo */

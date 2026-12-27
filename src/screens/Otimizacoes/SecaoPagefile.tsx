@@ -2,6 +2,7 @@ import { AlertTriangle, Eye, HardDrive, Info, Monitor, RefreshCw } from 'lucide-
 import { formatarGb, type PagefileVisivel } from '../../hooks/pagefile'
 import { usePagefile } from '../../hooks/usePagefile'
 import { Chip } from './Chips'
+import { BarraIndeterminada } from '../../components/Progresso/BarraIndeterminada'
 import styles from './Otimizacoes.module.css'
 
 function Gerenciado({ valor }: { valor: boolean | null }) {
@@ -59,7 +60,7 @@ export function SecaoPagefile() {
   if (carga.tipo === 'carregando') {
     corpo = (
       <div role="status" className={styles.driversEstado}>
-        <div className={styles.progresso} aria-hidden="true"><i /></div>
+        <BarraIndeterminada />
         <span className={styles.muted}>Lendo o arquivo de paginação...</span>
       </div>
     )
