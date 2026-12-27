@@ -221,11 +221,30 @@
   margin-top: 8px;
 }
 
-/* Hachura, não só cor: a análise não tem percentual */
+/* Barra indeterminada (a análise não tem percentual): o trecho hachurado
+   corre de um lado a outro. Hachura, não só cor. Causa do bug: o <i> tinha
+   só a hachura, sem largura própria nem animação, e ficava parado. */
 .progresso > i {
   display: block;
+  width: 40%;
   height: 100%;
-  background-image: repeating-linear-gradient(135deg, transparent 0 6px, var(--control-border) 6px 7px);
+  border-radius: 5px;
+  background-color: var(--control-border);
+  background-image: repeating-linear-gradient(135deg, transparent 0 6px, var(--track) 6px 8px);
+  animation: correrBarra 1.4s ease-in-out infinite;
+}
+
+@keyframes correrBarra {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+
+/* Sem movimento: o trecho fica parado e ocupa a barra toda, com a hachura */
+@media (prefers-reduced-motion: reduce) {
+  .progresso > i {
+    width: 100%;
+    animation: none;
+  }
 }
 
 /* Resumo no topo */

@@ -70,7 +70,7 @@ export function Limpeza() {
               </span>
               <h2 className={styles.h2}>Analisando…</h2>
               <p className={styles.muted}>O app lê só nomes, tamanhos e datas. Nada é alterado.</p>
-              <div className={styles.progresso} aria-hidden="true">
+              <div className={styles.progresso} role="progressbar" aria-label="Analisando">
                 <i />
               </div>
             </div>
@@ -123,7 +123,7 @@ export function Limpeza() {
               </span>
               <h2 className={styles.h2}>Trabalhando…</h2>
               <p className={styles.muted}>Confira o resultado quando terminar. Não feche o app.</p>
-              <div className={styles.progresso} aria-hidden="true">
+              <div className={styles.progresso} role="progressbar" aria-label="Trabalhando">
                 <i />
               </div>
             </div>
