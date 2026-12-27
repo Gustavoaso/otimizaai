@@ -1,10 +1,19 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { invoke } from '@tauri-apps/api/core'
 import { Limpeza } from './Limpeza'
 import { HISTORICO, PLANO_VAZIO, RESULTADO_MOVER, responderLimpeza } from '../../testes/limpeza-simulado'
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }))
+
+// Guarda quem ouve cada evento para o teste "emitir" como o Rust faz
+const ouvintes = vi.hoisted(() => new Map<string, (e: { payload: unknown }) => void>())
+vi.mock('@tauri-apps/api/event', () => ({
+  listen: vi.fn(async (nome: string, f: (e: { payload: unknown }) => void) => {
+    ouvintes.set(nome, f)
+    return () => ouvintes.delete(nome)
+  }),
+}))
 
 const invokeMock = vi.mocked(invoke)
 const chamadas = (nome: string) => invokeMock.mock.calls.filter(([c]) => c === nome)
@@ -298,5 +307,61 @@ describe('Limpeza: automática (aviso semanal)', () => {
     fireEvent.click(botao('Salvar'))
     expect(await screen.findByRole('alert')).toHaveTextContent('Limite fora da faixa.')
     expect(screen.queryByText('Configuração guardada')).not.toBeInTheDocument()
+  })
+})
+
+describe('Limpeza: progresso real da execução', () => {
+  beforeEach(() => vi.clearAllMocks())
+  afterEach(cleanup)
+
+  async function comecarLimpeza() {
+    let terminar: (v: unknown) => void = () => {}
+    await abrir()
+    const base = responderLimpeza()
+    invokeMock.mockImplementation(async (comando: string, args?: unknown) =>
+      comando === 'executar_limpeza' ? new Promise(r => (terminar = r)) : base(comando, args),
+    )
+    fireEvent.click(botao('Mover para a lixeira'))
+    const caixa = screen.getByRole('dialog')
+    fireEvent.click(within(caixa).getByRole('button', { name: 'Mover para a lixeira' }))
+    await screen.findByRole('heading', { name: 'Trabalhando…' })
+    return { terminar: (v: unknown) => terminar(v) }
+  }
+
+  const emitir = (payload: unknown) => act(() => ouvintes.get('limpeza-progresso')?.({ payload }))
+
+  it('sem aviso do backend a barra é indeterminada, com o cronômetro', async () => {
+    await comecarLimpeza()
+    expect(screen.getByRole('progressbar', { name: 'Trabalhando' })).not.toHaveAttribute('aria-valuenow')
+    expect(screen.getByRole('timer', { name: 'Tempo decorrido' })).toBeInTheDocument()
+  })
+
+  it('mostra a porcentagem e "X de Y itens" a cada aviso, também em texto', async () => {
+    await comecarLimpeza()
+    emitir({ feitos: 0, total: 8, bytes: 0 })
+    expect(screen.getByRole('progressbar', { name: 'Trabalhando' })).toHaveAttribute('aria-valuenow', '0')
+    expect(screen.getByText('0 de 8 itens')).toBeInTheDocument()
+
+    emitir({ feitos: 3, total: 8, bytes: 12_340_000 })
+    const barraTrab = screen.getByRole('progressbar', { name: 'Trabalhando' })
+    expect(barraTrab).toHaveAttribute('aria-valuenow', '37')
+    expect(barraTrab).toHaveAttribute('aria-valuetext', '3 de 8 itens, 37%')
+    expect(screen.getByText('3 de 8 itens')).toBeInTheDocument()
+    expect(screen.getByText(/· 37%/)).toBeInTheDocument()
+    expect(screen.getByText('12,3 MB liberados até agora')).toBeInTheDocument()
+
+    emitir({ feitos: 8, total: 8, bytes: 33_000_000 })
+    expect(screen.getByRole('progressbar', { name: 'Trabalhando' })).toHaveAttribute('aria-valuenow', '100')
+    expect(screen.getByText('8 de 8 itens')).toBeInTheDocument()
+  })
+
+  it('ignora aviso malformado e, ao terminar, mostra o resultado e para de ouvir', async () => {
+    const { terminar } = await comecarLimpeza()
+    emitir({ feitos: 5, total: 0, bytes: 1 })
+    emitir('lixo')
+    expect(screen.getByRole('progressbar', { name: 'Trabalhando' })).not.toHaveAttribute('aria-valuenow')
+    await act(async () => terminar(RESULTADO_MOVER))
+    expect(screen.queryByRole('heading', { name: 'Trabalhando…' })).not.toBeInTheDocument()
+    await waitFor(() => expect(ouvintes.has('limpeza-progresso')).toBe(false))
   })
 })

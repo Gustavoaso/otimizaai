@@ -30,6 +30,11 @@ pub trait Lixeira: Send + Sync {
     fn listar(&self) -> Result<Vec<EntradaLixeira>, String>;
     /// Apaga de vez um item que já está na lixeira
     fn apagar_de_vez(&self, referencia: &str) -> Result<(), String>;
+    /// Referências de itens já movidos (uma por caminho, na mesma ordem; vazia se não achou).
+    /// Para lixeiras cujo `mover` não devolve a referência: acha todas numa só consulta.
+    fn referencias(&self, caminhos: &[&Path]) -> Vec<String> {
+        vec![String::new(); caminhos.len()]
+    }
 }
 
 pub fn do_sistema() -> Box<dyn Lixeira> {
@@ -254,9 +259,28 @@ impl LixeiraWindows {
 impl Lixeira for LixeiraWindows {
     fn mover(&self, caminho: &Path) -> Result<String, String> {
         trash::delete(caminho).map_err(|e| format!("Não foi possível mover (o item pode estar em uso): {e}"))?;
-        // A crate não devolve o identificador: acha o item que acabou de entrar. Se não achar, o item
-        // foi movido do mesmo jeito; o Desfazer então o procura pelo caminho original
-        Ok(Self::achar("", caminho).ok().flatten().map(|i| i.id.to_string_lossy().into_owned()).unwrap_or_default())
+        // A crate não devolve o identificador e listar a lixeira inteira a cada item era O(n²) (causa da
+        // lentidão da limpeza). Fica vazio aqui e `referencias` resolve tudo de uma vez no fim; se não
+        // achar, o Desfazer procura o item pelo caminho original.
+        Ok(String::new())
+    }
+
+    fn referencias(&self, caminhos: &[&Path]) -> Vec<String> {
+        let vazio = || vec![String::new(); caminhos.len()];
+        let Ok(itens) = trash::os_limited::list() else { return vazio() };
+        let chave = |p: &Path| p.to_string_lossy().to_lowercase();
+        // Para cada caminho original, o item mais recente (o que acabou de entrar)
+        let mut recentes: std::collections::HashMap<String, &trash::TrashItem> = std::collections::HashMap::new();
+        for item in &itens {
+            let k = chave(&item.original_path());
+            match recentes.get(&k) {
+                Some(atual) if atual.time_deleted >= item.time_deleted => {}
+                _ => {
+                    recentes.insert(k, item);
+                }
+            }
+        }
+        caminhos.iter().map(|c| recentes.get(&chave(c)).map(|i| i.id.to_string_lossy().into_owned()).unwrap_or_default()).collect()
     }
 
     fn restaurar(&self, referencia: &str, original: &Path) -> Result<(), ErroRestaurar> {

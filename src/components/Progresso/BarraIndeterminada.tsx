@@ -25,7 +25,7 @@ function Tempo() {
       <div className={estilos.tempo}>
         Tempo <b role="timer" aria-label="Tempo decorrido">{formatarTempo(segundos)}</b>
       </div>
-      <div className={estilos.avisoMovimento}>Movimento reduzido: a barra fica parada; o tempo segue contando.</div>
+      <div className={estilos.avisoMovimento}>Movimento reduzido: a barra pulsa devagar, sem se mover; o tempo segue contando.</div>
     </>
   )
 }

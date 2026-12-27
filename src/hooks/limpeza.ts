@@ -46,6 +46,20 @@ export interface ResultadoLimpeza {
   resumo: string
 }
 
+/** Evento `limpeza-progresso` (espelha `ProgressoLimpeza` em execucao.rs) */
+export interface ProgressoLimpeza {
+  feitos: number
+  total: number
+  bytes: number
+}
+
+export function progressoLimpezaValido(valor: unknown): valor is ProgressoLimpeza {
+  if (typeof valor !== 'object' || valor === null) return false
+  const v = valor as Record<string, unknown>
+  const inteiro = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0
+  return inteiro(v.feitos) && inteiro(v.total) && inteiro(v.bytes) && v.total > 0 && v.feitos <= v.total
+}
+
 export interface ResultadoDesfazer {
   limpeza_id: number
   restaurados: number

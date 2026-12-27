@@ -4,7 +4,7 @@
 
 use super::alvos::{Ambiente, So, do_so};
 use super::automatica::{self, AgoraLocal, AvisoLimpeza, ConfigAutomatica};
-use super::execucao::{self, Contexto, ResultadoDesfazer, ResultadoLimpeza};
+use super::execucao::{self, Contexto, EVENTO_PROGRESSO, ProgressoLimpeza, ResultadoDesfazer, ResultadoLimpeza, sem_progresso};
 use super::lixeira;
 use super::plano;
 use super::registro::{self, RegistroLimpeza};
@@ -14,7 +14,7 @@ use crate::EstadoColeta;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_notification::NotificationExt;
 
 #[derive(Default)]
@@ -102,7 +102,11 @@ pub async fn executar_limpeza(app: AppHandle, ids: Vec<u32>) -> Result<Resultado
         let plano = plano_atual(&app)?;
         let lixeira = lixeira::do_sistema();
         let coleta = app.state::<EstadoColeta>();
-        let ctx = Contexto { db: &coleta.db, lixeira: lixeira.as_ref(), raizes_sistema: RAIZES_SISTEMA, agora: agora() };
+        // Se o evento não chegar à tela, a limpeza segue: o resultado final vem na resposta do command
+        let avisar = |p: ProgressoLimpeza| {
+            let _ = app.emit(EVENTO_PROGRESSO, p);
+        };
+        let ctx = Contexto { db: &coleta.db, lixeira: lixeira.as_ref(), raizes_sistema: RAIZES_SISTEMA, agora: agora(), ao_progredir: &avisar };
         execucao::executar(&ctx, &plano, &ids)
     })
     .await
@@ -115,7 +119,7 @@ pub async fn desfazer_limpeza(app: AppHandle, limpeza_id: i64) -> Result<Resulta
         let _trava = Trava::pegar(&estado.ocupada)?;
         let lixeira = lixeira::do_sistema();
         let coleta = app.state::<EstadoColeta>();
-        let ctx = Contexto { db: &coleta.db, lixeira: lixeira.as_ref(), raizes_sistema: RAIZES_SISTEMA, agora: agora() };
+        let ctx = Contexto { db: &coleta.db, lixeira: lixeira.as_ref(), raizes_sistema: RAIZES_SISTEMA, agora: agora(), ao_progredir: &sem_progresso };
         execucao::desfazer(&ctx, limpeza_id)
     })
     .await
@@ -130,7 +134,11 @@ pub async fn apagar_de_vez_limpeza(app: AppHandle, ids: Vec<u32>, confirmado: bo
         let plano = plano_atual(&app)?;
         let lixeira = lixeira::do_sistema();
         let coleta = app.state::<EstadoColeta>();
-        let ctx = Contexto { db: &coleta.db, lixeira: lixeira.as_ref(), raizes_sistema: RAIZES_SISTEMA, agora: agora() };
+        // Se o evento não chegar à tela, a limpeza segue: o resultado final vem na resposta do command
+        let avisar = |p: ProgressoLimpeza| {
+            let _ = app.emit(EVENTO_PROGRESSO, p);
+        };
+        let ctx = Contexto { db: &coleta.db, lixeira: lixeira.as_ref(), raizes_sistema: RAIZES_SISTEMA, agora: agora(), ao_progredir: &avisar };
         execucao::apagar_de_vez(&ctx, &plano, &ids, confirmado)
     })
     .await

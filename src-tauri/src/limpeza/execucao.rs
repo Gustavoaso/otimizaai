@@ -9,12 +9,48 @@ use crate::historico::db::Db;
 use serde::Serialize;
 use std::path::Path;
 use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+/// Andamento da limpeza para a tela: itens já tratados (movidos ou pulados), total e bytes liberados até agora
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct ProgressoLimpeza {
+    pub feitos: u32,
+    pub total: u32,
+    pub bytes: u64,
+}
+
+/// Evento Tauri com o andamento (ver `comandos.rs`)
+pub const EVENTO_PROGRESSO: &str = "limpeza-progresso";
+
+/// No máximo ~4 avisos por segundo: a tela não precisa de mais e o canal não enche
+const INTERVALO_PROGRESSO: Duration = Duration::from_millis(250);
+
+/// Decide quais avisos de progresso saem: o primeiro e o último sempre, os do meio só a cada intervalo
+struct Limitador {
+    intervalo: Duration,
+    ultimo: Option<Instant>,
+}
+
+impl Limitador {
+    fn liberar(&mut self, agora: Instant, ultimo_aviso: bool) -> bool {
+        let passou = self.ultimo.is_none_or(|u| agora.duration_since(u) >= self.intervalo);
+        if passou || ultimo_aviso {
+            self.ultimo = Some(agora);
+            return true;
+        }
+        false
+    }
+}
+
+/// Sem ouvinte (testes, Desfazer)
+pub fn sem_progresso(_: ProgressoLimpeza) {}
 
 pub struct Contexto<'a> {
     pub db: &'a Mutex<Db>,
     pub lixeira: &'a dyn Lixeira,
     pub raizes_sistema: &'a [&'a str],
     pub agora: i64,
+    pub ao_progredir: &'a (dyn Fn(ProgressoLimpeza) + Send + Sync),
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -130,18 +166,42 @@ fn processar(
     // Se não der para gravar o registro, nada é apagado
     let (limpeza_id, registros) = com_db(ctx.db, |db| registro::iniciar(db, ctx.agora, tipo, &novos))?;
 
+    let total = itens.len() as u32;
+    let mut limitador = Limitador { intervalo: INTERVALO_PROGRESSO, ultimo: None };
+    let mut avisar = |feitos: u32, bytes: u64| {
+        if limitador.liberar(Instant::now(), feitos == total) {
+            (ctx.ao_progredir)(ProgressoLimpeza { feitos, total, bytes });
+        }
+    };
+    avisar(0, 0);
     let (mut quantidade, mut bytes, mut pulados) = (0u32, 0u64, vec![]);
-    for (item, registro_id) in itens.iter().zip(registros) {
+    // Itens movidos cuja lixeira não devolveu referência: resolvidos todos de uma vez no fim
+    let mut sem_referencia: Vec<(i64, &str)> = vec![];
+    for (feitos, (item, registro_id)) in itens.iter().zip(registros).enumerate() {
         match conferir(ctx, item).and_then(|_| acao(item)) {
             Ok(referencia) => {
                 let ref_opcional = (!referencia.is_empty()).then_some(referencia.as_str());
                 com_db(ctx.db, |db| registro::marcar_item(db, registro_id, estado_final, ref_opcional, None))?;
+                if referencia.is_empty() && estado_final == EstadoItem::NaLixeira {
+                    sem_referencia.push((registro_id, item.caminho.as_str()));
+                }
                 quantidade += 1;
                 bytes += item.bytes;
             }
             Err(motivo) => {
                 com_db(ctx.db, |db| registro::marcar_item(db, registro_id, EstadoItem::Pulado, None, Some(&motivo)))?;
                 pulados.push(ItemPulado { id: item.id, caminho: item.caminho.clone(), motivo });
+            }
+        }
+        avisar(feitos as u32 + 1, bytes);
+    }
+    // Uma consulta à lixeira para todos (consultar item a item custava O(n) cada: O(n²) no total)
+    if !sem_referencia.is_empty() {
+        let caminhos: Vec<&Path> = sem_referencia.iter().map(|(_, c)| Path::new(*c)).collect();
+        let referencias = ctx.lixeira.referencias(&caminhos);
+        for ((registro_id, _), referencia) in sem_referencia.iter().zip(referencias) {
+            if !referencia.is_empty() {
+                com_db(ctx.db, |db| registro::marcar_item(db, *registro_id, estado_final, Some(&referencia), None))?;
             }
         }
     }
@@ -272,7 +332,7 @@ mod tests {
         }
 
         fn ctx(&self) -> Contexto<'_> {
-            Contexto { db: &self.db, lixeira: &self.lixeira, raizes_sistema: &[], agora: AGORA }
+            Contexto { db: &self.db, lixeira: &self.lixeira, raizes_sistema: &[], agora: AGORA, ao_progredir: &sem_progresso }
         }
 
         /// Arquivo velho em `<pasta>/<nome>` (temp = Alta, logs = Média)
@@ -357,7 +417,7 @@ mod tests {
         c.velho("temp", "b.tmp", 10);
         let plano = c.plano();
         let espia = Espia { interna: &c.lixeira, db: &c.db, estados_vistos: Mutex::new(vec![]) };
-        let ctx = Contexto { db: &c.db, lixeira: &espia, raizes_sistema: &[], agora: AGORA };
+        let ctx = Contexto { db: &c.db, lixeira: &espia, raizes_sistema: &[], agora: AGORA, ao_progredir: &sem_progresso };
         executar(&ctx, &plano, &[0, 1]).unwrap();
         // Ao mover o primeiro, o segundo (e ele mesmo) já estavam gravados como pendentes
         assert_eq!(*espia.estados_vistos.lock().unwrap(), [EstadoItem::Pendente, EstadoItem::Pendente]);
@@ -628,5 +688,109 @@ mod tests {
         assert!(!c.p.0.join("cache/Default/Cache").exists());
         desfazer(&c.ctx(), r.limpeza_id).unwrap();
         assert!(f.exists());
+    }
+    // ---- Progresso e lixeira em lote ----
+
+    #[test]
+    fn limitador_libera_o_primeiro_o_ultimo_e_um_por_intervalo() {
+        let t0 = Instant::now();
+        let mut l = Limitador { intervalo: Duration::from_millis(250), ultimo: None };
+        assert!(l.liberar(t0, false), "o primeiro sempre sai");
+        assert!(!l.liberar(t0 + Duration::from_millis(100), false));
+        assert!(!l.liberar(t0 + Duration::from_millis(249), false));
+        assert!(l.liberar(t0 + Duration::from_millis(250), false), "passou o intervalo");
+        assert!(l.liberar(t0 + Duration::from_millis(251), true), "o último sempre sai");
+    }
+
+    #[test]
+    fn executar_avisa_do_comeco_ao_fim_com_itens_e_bytes() {
+        let c = Cenario::novo("exec-progresso");
+        c.velho("temp", "a.tmp", 1000);
+        c.velho("temp", "b.tmp", 500);
+        c.velho("temp", "c.tmp", 200);
+        let plano = c.plano();
+        let avisos = Mutex::new(vec![]);
+        let ouvir = |p: ProgressoLimpeza| avisos.lock().unwrap().push(p);
+        let ctx = Contexto { ao_progredir: &ouvir, ..c.ctx() };
+        executar(&ctx, &plano, &[0, 1, 2]).unwrap();
+        let avisos = avisos.into_inner().unwrap();
+        assert_eq!(avisos.first(), Some(&ProgressoLimpeza { feitos: 0, total: 3, bytes: 0 }));
+        assert_eq!(avisos.last(), Some(&ProgressoLimpeza { feitos: 3, total: 3, bytes: 1700 }));
+        assert!(avisos.windows(2).all(|w| w[0].feitos <= w[1].feitos && w[0].bytes <= w[1].bytes));
+    }
+
+    #[test]
+    fn muitos_itens_nao_geram_um_aviso_por_item() {
+        let c = Cenario::novo("exec-progresso-muitos");
+        for i in 0..200 {
+            c.velho("temp", &format!("{i}.tmp"), 10);
+        }
+        let plano = c.plano();
+        let ids: Vec<u32> = plano.itens.iter().map(|i| i.id).collect();
+        let avisos = Mutex::new(vec![]);
+        let ouvir = |p: ProgressoLimpeza| avisos.lock().unwrap().push(p);
+        let ctx = Contexto { ao_progredir: &ouvir, ..c.ctx() };
+        let r = executar(&ctx, &plano, &ids).unwrap();
+        let avisos = avisos.into_inner().unwrap();
+        assert_eq!(r.quantidade, 200);
+        assert!(avisos.len() < 100, "limitado no tempo: {} avisos", avisos.len());
+        assert_eq!(avisos.last().map(|a| (a.feitos, a.total)), Some((200, 200)));
+    }
+
+    /// Como a lixeira do Windows: `mover` não devolve referência; `referencias` resolve em lote
+    struct EmLote {
+        interna: LixeiraFalsa,
+        movidos: Mutex<Vec<(PathBuf, String)>>,
+        consultas: std::sync::atomic::AtomicU32,
+    }
+
+    impl Lixeira for EmLote {
+        fn mover(&self, caminho: &Path) -> Result<String, String> {
+            let r = self.interna.mover(caminho)?;
+            self.movidos.lock().unwrap().push((caminho.to_path_buf(), r));
+            Ok(String::new())
+        }
+        fn restaurar(&self, r: &str, o: &Path) -> Result<(), ErroRestaurar> {
+            self.interna.restaurar(r, o)
+        }
+        fn existe(&self, r: &str) -> bool {
+            self.interna.existe(r)
+        }
+        fn listar(&self) -> Result<Vec<super::super::lixeira::EntradaLixeira>, String> {
+            self.interna.listar()
+        }
+        fn apagar_de_vez(&self, r: &str) -> Result<(), String> {
+            self.interna.apagar_de_vez(r)
+        }
+        fn referencias(&self, caminhos: &[&Path]) -> Vec<String> {
+            self.consultas.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            let movidos = self.movidos.lock().unwrap();
+            caminhos.iter().map(|c| movidos.iter().find(|(m, _)| m == c).map(|(_, r)| r.clone()).unwrap_or_default()).collect()
+        }
+    }
+
+    #[test]
+    fn referencias_da_lixeira_sao_resolvidas_numa_consulta_so() {
+        // Causa da lentidão no Windows: uma listagem da lixeira inteira por item (O(n²))
+        let c = Cenario::novo("exec-lote");
+        for i in 0..30 {
+            c.velho("temp", &format!("{i}.tmp"), 10);
+        }
+        let plano = c.plano();
+        let ids: Vec<u32> = plano.itens.iter().map(|i| i.id).collect();
+        let em_lote = EmLote {
+            interna: LixeiraFalsa::nova(c.p.0.join("lixeira2")),
+            movidos: Default::default(),
+            consultas: Default::default(),
+        };
+        let ctx = Contexto { lixeira: &em_lote, ..c.ctx() };
+        let r = executar(&ctx, &plano, &ids).unwrap();
+        assert_eq!(r.quantidade, 30);
+        assert_eq!(em_lote.consultas.load(std::sync::atomic::Ordering::SeqCst), 1);
+        let reg = c.registro(r.limpeza_id);
+        assert!(reg.itens.iter().all(|i| i.estado == EstadoItem::NaLixeira && i.referencia_lixeira.is_some()));
+        // O Desfazer usa a referência gravada em lote
+        let d = desfazer(&ctx, r.limpeza_id).unwrap();
+        assert_eq!(d.restaurados, 30);
     }
 }

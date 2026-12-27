@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { agoraLocal, agruparPlano, formatarMb, lerLimiteMb, marcadosIniciais, podeMover } from './limpeza'
+import { progressoLimpezaValido, agoraLocal, agruparPlano, formatarMb, lerLimiteMb, marcadosIniciais, podeMover } from './limpeza'
 import { PLANO, PLANO_VAZIO } from '../testes/limpeza-simulado'
 
 describe('formatarMb', () => {
@@ -48,5 +48,26 @@ describe('plano', () => {
     expect(podeMover({ categoria: 'lixeira_sistema' })).toBe(false)
     const lixeiraMarcada = { ...PLANO, itens: PLANO.itens.map(i => ({ ...i, pre_marcado: true })) }
     expect(marcadosIniciais(lixeiraMarcada).has(6)).toBe(false)
+  })
+})
+
+describe('progressoLimpezaValido', () => {
+  it('aceita o aviso do backend', () => {
+    expect(progressoLimpezaValido({ feitos: 0, total: 5, bytes: 0 })).toBe(true)
+    expect(progressoLimpezaValido({ feitos: 5, total: 5, bytes: 10 })).toBe(true)
+  })
+
+  it.each([
+    [null],
+    [undefined],
+    ['texto'],
+    [{ feitos: 1, total: 0, bytes: 0 }],
+    [{ feitos: 6, total: 5, bytes: 0 }],
+    [{ feitos: -1, total: 5, bytes: 0 }],
+    [{ feitos: 1.5, total: 5, bytes: 0 }],
+    [{ feitos: '1', total: 5, bytes: 0 }],
+    [{ feitos: 1, total: 5 }],
+  ])('recusa %j', valor => {
+    expect(progressoLimpezaValido(valor)).toBe(false)
   })
 })

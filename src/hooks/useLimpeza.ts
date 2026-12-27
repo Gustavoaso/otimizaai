@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
+import { listen } from '@tauri-apps/api/event'
 import {
   marcadosIniciais,
   podeMover,
+  progressoLimpezaValido,
+  type ProgressoLimpeza,
   type Categoria,
   type Plano,
   type RegistroLimpeza,
@@ -31,6 +34,8 @@ export function useLimpeza() {
   const [fase, setFase] = useState<FaseLimpeza>({ tipo: 'analisando' })
   const [selecionados, setSelecionados] = useState<ReadonlySet<number>>(new Set())
   const [erroAcao, setErroAcao] = useState<string | null>(null)
+  // Andamento da limpeza em curso; null enquanto o backend ainda não avisou (barra indeterminada)
+  const [progresso, setProgresso] = useState<ProgressoLimpeza | null>(null)
 
   const aplicarPlano = useCallback((plano: Plano) => {
     setSelecionados(marcadosIniciais(plano))
@@ -96,13 +101,21 @@ export function useLimpeza() {
       const plano = fase.tipo === 'sugestoes' ? fase.plano : null
       const antes = fase
       setErroAcao(null)
+      setProgresso(null)
       setFase({ tipo: 'executando', plano })
+      // O evento é só para mostrar o andamento; se falhar, o resultado final vem do command
+      let ativo = true
+      const registro = listen<unknown>('limpeza-progresso', ({ payload }) => {
+        if (ativo && progressoLimpezaValido(payload)) setProgresso(payload)
+      }).catch(() => () => {})
       try {
         setFase(terminar(await ao(plano)))
       } catch (erro) {
         setFase(antes)
         setErroAcao(mensagemDe(erro))
       } finally {
+        ativo = false
+        void registro.then(parar => parar())
         ocupada.current = false
       }
     },
@@ -137,7 +150,7 @@ export function useLimpeza() {
     [executar],
   )
 
-  return { fase, selecionados, erroAcao, analisar, alternarItem, marcarCategoria, moverParaLixeira, apagarDeVez, desfazer }
+  return { fase, selecionados, erroAcao, progresso, analisar, alternarItem, marcarCategoria, moverParaLixeira, apagarDeVez, desfazer }
 }
 
 export type EstadoHistorico =

@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { AlertTriangle, Eraser, History, Power, RefreshCw, Search } from 'lucide-react'
 import { Abas, type ItemAba } from '../../components/Abas/Abas'
+import { BarraDeterminada } from '../../components/Progresso/BarraDeterminada'
 import { BarraIndeterminada } from '../../components/Progresso/BarraIndeterminada'
+import { formatarMb } from '../../hooks/limpeza'
 import { useHistoricoLimpeza, useLimpeza } from '../../hooks/useLimpeza'
 import { Automatica } from './Automatica'
 import { Historico } from './Historico'
@@ -111,7 +113,14 @@ export function Limpeza() {
               </span>
               <h2 className={styles.h2}>Trabalhando…</h2>
               <p className={styles.muted}>Confira o resultado quando terminar. Não feche o app.</p>
-              <BarraIndeterminada rotulo="Trabalhando" />
+              {limpeza.progresso ? (
+                <>
+                  <BarraDeterminada rotulo="Trabalhando" feitos={limpeza.progresso.feitos} total={limpeza.progresso.total} />
+                  <p className={styles.muted}>{formatarMb(limpeza.progresso.bytes)} liberados até agora</p>
+                </>
+              ) : (
+                <BarraIndeterminada rotulo="Trabalhando" comTempo />
+              )}
             </div>
           )}
 
