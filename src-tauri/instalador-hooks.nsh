@@ -40,6 +40,19 @@
   ${If} $R7 == "$R0"
     StrCpy $R4 "1"
   ${EndIf}
+  ; Guarda 1b: caminho com ".." passaria no prefixo e sairia de Program Files. $R5 termina em "\", então
+  ; "\.." no fim também vira "\..\" e é pego aqui. Recusa se houver "\..\" em qualquer posição.
+  StrCpy $R6 "0"
+  ${While} $R4 == "1"
+    StrCpy $R7 "$R5" 4 $R6
+    ${If} $R7 == ""
+      ${Break}
+    ${EndIf}
+    ${If} $R7 == "\..\"
+      StrCpy $R4 "0"
+    ${EndIf}
+    IntOp $R6 $R6 + 1
+  ${EndWhile}
   ; Guarda 2: o XML leva domínio e usuário sem escape; com < > & " ' não registra
   StrCpy $R5 "$R1$R2"
   StrCpy $R6 "0"
@@ -100,5 +113,11 @@
 
 !macro NSIS_HOOK_POSTUNINSTALL
   ; Só a pasta do app em %ProgramData% (saída dos sensores); nada fora dela
-  RMDir /r "$COMMONPROGRAMDATA\OtimizaAi"
+  ; (a constante de ProgramData não existe no NSIS: lê a variável de ambiente; vazia, não apaga nada)
+  Push $R0
+  ReadEnvStr $R0 ProgramData
+  ${If} $R0 != ""
+    RMDir /r "$R0\OtimizaAi"
+  ${EndIf}
+  Pop $R0
 !macroend
