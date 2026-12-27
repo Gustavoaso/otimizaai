@@ -625,6 +625,13 @@ mod tests {
         let nsh = include_str!("../../instalador-hooks.nsh");
         assert!(nsh.contains(&format!("\"{NOME_TAREFA}\"")), "o .nsh precisa usar o mesmo nome da tarefa");
         assert!(nsh.contains("sensores-helper\\sensores-helper.exe"));
+        assert!(nsh.contains("HighestAvailable"));
+        assert!(nsh.contains("<Triggers />"), "tarefa sem gatilho");
+        assert!(!nsh.contains("<Triggers>"), "tarefa sem gatilho");
+        assert!(nsh.contains("$PROGRAMFILES64") && nsh.contains("$PROGRAMFILES\\"), "guarda de Program Files");
+        assert!(nsh.contains("ReadEnvStr $R0 ProgramData"), "pasta do ProgramData vem da variável de ambiente");
+        assert!(!nsh.contains("COMMONPROGRAMDATA"), "$COMMONPROGRAMDATA não existe no NSIS");
+        assert!(nsh.contains("\"\\..\\\""), "recusa caminho com \\..\\ na instalação");
     }
 
     #[test]
