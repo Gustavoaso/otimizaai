@@ -70,6 +70,9 @@ const CATALOGO: Record<string, DescricaoProcesso> = {
   launchd: { descricao: 'Inicia e supervisiona os programas do macOS. Não se encerra.', selo: 'cuidado' },
 }
 
+// Map: nomes como 'constructor' não casam com o protótipo do objeto
+const POR_CHAVE = new Map(Object.entries(CATALOGO))
+
 /** Nome do processo → chave do catálogo: sem `.exe`, minúsculo, sem sufixo " helper…" dos apps de Mac */
 function chaveDe(nome: string): string {
   return nome
@@ -81,6 +84,5 @@ function chaveDe(nome: string): string {
 
 export function descreverProcesso(nome: string | null | undefined): DescricaoProcesso {
   if (typeof nome !== 'string') return DESCRICAO_DESCONHECIDO
-  const achado = Object.hasOwn(CATALOGO, chaveDe(nome)) ? CATALOGO[chaveDe(nome)] : undefined
-  return achado ?? DESCRICAO_DESCONHECIDO
+  return POR_CHAVE.get(chaveDe(nome)) ?? DESCRICAO_DESCONHECIDO
 }
