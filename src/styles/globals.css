@@ -67,6 +67,8 @@
   --p-amber-100: #F8E7C6;
   --p-red-700: #B3261E;
   --p-red-100: #F8DAD7;
+  --p-sel-d: #4CC2FF;
+  --p-sel-l: #005FB8;
 }
 
 /* Camada 2: papéis semânticos, tema escuro (padrão) */
@@ -89,6 +91,10 @@
   --c-warnbg: var(--p-amber-950);
   --c-crit: var(--p-red-400);
   --c-critbg: var(--p-red-950);
+  /* Acento de seleção (D-094): só seleção, foco e progresso, nunca estado */
+  --c-sel: var(--p-sel-d);
+  --c-onsel: var(--p-gr-950);
+  --c-selbg: color-mix(in srgb, var(--p-sel-d) 14%, var(--p-gr-900));
   --g0: 0.32;
 }
 
@@ -112,6 +118,9 @@
   --c-warnbg: var(--p-amber-100);
   --c-crit: var(--p-red-700);
   --c-critbg: var(--p-red-100);
+  --c-sel: var(--p-sel-l);
+  --c-onsel: var(--p-pa-50);
+  --c-selbg: color-mix(in srgb, var(--p-sel-l) 10%, var(--p-pa-50));
   --g0: 0.22;
   color-scheme: light;
 }

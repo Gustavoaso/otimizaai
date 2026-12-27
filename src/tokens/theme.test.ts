@@ -80,6 +80,32 @@ describe('contraste (RN19)', () => {
   })
 })
 
+// Mistura como o `color-mix(in srgb, sel N%, superfície)` do CSS
+const misturar = (a: string, b: string, parteA: number) => {
+  const canal = (i: number) => Math.round(parseInt(a.slice(i, i + 2), 16) * parteA + parseInt(b.slice(i, i + 2), 16) * (1 - parteA))
+  return '#' + [1, 3, 5].map((i) => canal(i).toString(16).padStart(2, '0')).join('')
+}
+
+describe('acento de seleção (D-094)', () => {
+  const casos = [
+    { nome: 'escuro', t: escuro, selbg: misturar(escuro.sel, primitivos['gr-900'], 0.14), sobre: 8.9, texto: 9.6 },
+    { nome: 'claro', t: claro, selbg: misturar(claro.sel, primitivos['pa-50'], 0.1), sobre: 6.3, texto: 6.3 },
+  ]
+  it.each(casos)('tema $nome: contraste do mockup e do fundo tingido', ({ t, selbg, sobre, texto }) => {
+    // Números do mockup otimizacoes-menu-2026-12-27 (variação B)
+    expect(contraste(t.sel, t.surface)).toBeCloseTo(sobre, 0)
+    expect(contraste(t.onsel, t.sel)).toBeCloseTo(texto, 0)
+    // Ícone e linha do acento valem 3:1 sobre o fundo tingido; o texto da aba ativa, 4,5:1
+    expect(contraste(t.sel, selbg)).toBeGreaterThanOrEqual(3)
+    expect(contraste(t.text, selbg)).toBeGreaterThanOrEqual(4.5)
+    expect(contraste(t.sel, t.bg)).toBeGreaterThanOrEqual(3)
+  })
+  it('o CSS mistura o acento com a superfície nas proporções do mockup', () => {
+    expect(css).toContain('--c-selbg: color-mix(in srgb, var(--p-sel-d) 14%, var(--p-gr-900));')
+    expect(css).toContain('--c-selbg: color-mix(in srgb, var(--p-sel-l) 10%, var(--p-pa-50));')
+  })
+})
+
 describe('CSS de tela usa só tokens', () => {
   // Hex fixo em `color:` some do tema: sobre --accent (botão escuro no claro) fica ilegível
   const arquivos = (readdirSync('src', { recursive: true }) as string[]).filter((f) => f.endsWith('.module.css'))

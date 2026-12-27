@@ -53,9 +53,10 @@ Raios 6 / 10 / 14 px (chip e item de menu / controle / card) · espaçamento 4, 
 
 - Ícones: Lucide. Logo: só o nome "OtimizaAí" em texto no topo da sidebar.
 - Estado nunca só por cor (RN13).
+- **Abas (D-094):** componente único `src/components/Abas` (tablist, 44 px, barra de 3 px que desliza, contador em Plex Mono, setas/Home/End); filtros segmentados em `Filtros` (36 px). **Barra indeterminada** única em `src/components/Progresso` (trecho de 38% correndo em 1,5 s; com movimento reduzido, barra cheia hachurada e o tempo segue contando). Ícone `Loader` parado gira com `classeGirar`.
 - CSS de tela não usa hex fixo, só `var()` dos tokens. Texto sobre `--accent` usa `var(--on-accent)`; um teste em `src/tokens/theme.test.ts` falha se um `color:` levar hex.
 - Mockups da direção: `docs/mockups/redesign2-r2-2026-12-20.html`. Os mockups anteriores (`dashboard-a/b`, `detalhe-*`, `tema-claro-*`) mostram o visual antigo e servem só de histórico das telas.
 
 ## Exceções aprovadas
 
-Nenhuma.
+- **Acento de seleção (D-094, 2026-12-27):** a regra "cor só quando algo pede atenção" ganha uma exceção. Existe um único acento, `--c-sel` (`#4CC2FF` no escuro, `#005FB8` no claro), com `--c-onsel` (texto sobre o acento) e `--c-selbg` (fundo tingido da aba ativa). Só serve para **seleção, foco e progresso**: aba ativa, filtro marcado, interruptor ligado, anel de foco e barra de progresso. **Nunca para estado** (Normal, Atenção e Crítico seguem neutro, âmbar e vermelho). Mockup: [otimizacoes-menu-2026-12-27.html](mockups/otimizacoes-menu-2026-12-27.html), variação B.
